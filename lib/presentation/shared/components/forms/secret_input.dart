@@ -77,6 +77,7 @@ class SecretInput extends StatefulWidget {
     this.textInputAction,
     this.onSubmitted,
     this.copyable = false,
+    this.revealed = false,
   });
 
   final TextEditingController controller;
@@ -97,12 +98,21 @@ class SecretInput extends StatefulWidget {
   /// Shows a copy button while the content is revealed.
   final bool copyable;
 
+  /// Reveals the content when this turns true; the eye button still hides it.
+  final bool revealed;
+
   @override
   State<SecretInput> createState() => _SecretInputState();
 }
 
 class _SecretInputState extends State<SecretInput> {
-  bool _visible = false;
+  late bool _visible = widget.revealed;
+
+  @override
+  void didUpdateWidget(SecretInput old) {
+    super.didUpdateWidget(old);
+    if (widget.revealed && !old.revealed) _visible = true;
+  }
 
   @override
   Widget build(BuildContext context) {

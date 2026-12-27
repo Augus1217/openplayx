@@ -7,7 +7,7 @@
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Turn your voice into a message you can edit before sending.</string>
+	<string>Turn your voice into messages or media source details that you can edit before using them.</string>
 	<key>com.posthog.posthog.AUTO_INIT</key>
 	<false/>
 	<key>NSLocalNetworkUsageDescription</key>

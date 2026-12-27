@@ -5054,7 +5054,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeAddSourceHelp =>
-      'Add a media folder and your videos will appear here as they’re found.';
+      'Add a media source and your videos will appear here.';
 
   @override
   String get addVideo => 'Add videos';
@@ -8755,4 +8755,52 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get errOpenSubtitlesUnavailable =>
       'OpenSubtitles is temporarily unavailable.';
+
+  @override
+  String get sourceVoiceFill => 'Fill in by voice';
+
+  @override
+  String get sourceVoiceFillHint =>
+      'Say the address, username and password, then check them before connecting';
+
+  @override
+  String get sourceVoiceExample =>
+      'Say the type, address, username and password, for example: “Jellyfin, address 192.168.1.10, port 8096, username admin, password a b c 1 2 3”.';
+
+  @override
+  String get sourceVoiceCloudNotice =>
+      'Details like these mix digits, letters and symbols, so a cloud speech model recognizes them. Recording starts as soon as you tap OK. The recording goes through OpenPlayX to Microsoft Azure for recognition; OpenPlayX keeps neither the recording nor the result. You can leave out the password and say only the rest, or tap Cancel to fill in the form by hand.';
+
+  @override
+  String get sourceVoiceConfirm => 'OK';
+
+  @override
+  String get sourceVoiceFinish => 'Done speaking';
+
+  @override
+  String get sourceVoiceSpellHint =>
+      'Say usernames and passwords one character at a time, for example “capital K, hash, 3”.';
+
+  @override
+  String get sourceVoiceRecognizing => 'Recognizing…';
+
+  @override
+  String get sourceVoiceFilled =>
+      'Filled in from what was heard. Check it before connecting, especially the username and password.';
+
+  @override
+  String get sourceVoiceNothingHeard =>
+      'Nothing to fill in was heard. Say it again, or fill in the form by hand.';
+
+  @override
+  String get sourceVoiceUnavailable =>
+      'Voice recognition is unavailable right now. Try again later, or fill in the form by hand.';
+
+  @override
+  String get sourceVoiceFailed =>
+      'Recognition did not succeed. Check your network and try again, or fill in the form by hand.';
+
+  @override
+  String get sourceVoiceChooseType =>
+      'Your details are noted. Choose a source type and they go into its form.';
 }

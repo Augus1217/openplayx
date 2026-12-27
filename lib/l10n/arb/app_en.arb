@@ -2376,7 +2376,7 @@
   "sourceChooseMediaFolder": "Choose media folder",
   "sourceAddFolderToLibrary": "Add folder to library",
   "sourceConnect": "Connect",
-  "homeAddSourceHelp": "Add a media folder and your videos will appear here as they’re found.",
+  "homeAddSourceHelp": "Add a media source and your videos will appear here.",
   "addVideo": "Add videos",
   "addAndShowHome": "Add and show on Home",
   "homeScanScope": "Video folder or library",
@@ -3998,5 +3998,18 @@
   "errOpenSubtitlesNotFound": "Subtitle not found on OpenSubtitles.",
   "errOpenSubtitlesQuotaExceeded": "Daily OpenSubtitles download limit reached. Try again later or configure your own API key in Settings.",
   "errOpenSubtitlesRateLimited": "OpenSubtitles is rate-limiting requests. Try again shortly.",
-  "errOpenSubtitlesUnavailable": "OpenSubtitles is temporarily unavailable."
+  "errOpenSubtitlesUnavailable": "OpenSubtitles is temporarily unavailable.",
+  "sourceVoiceFill": "Fill in by voice",
+  "sourceVoiceFillHint": "Say the address, username and password, then check them before connecting",
+  "sourceVoiceExample": "Say the type, address, username and password, for example: “Jellyfin, address 192.168.1.10, port 8096, username admin, password a b c 1 2 3”.",
+  "sourceVoiceCloudNotice": "Details like these mix digits, letters and symbols, so a cloud speech model recognizes them. Recording starts as soon as you tap OK. The recording goes through OpenPlayX to Microsoft Azure for recognition; OpenPlayX keeps neither the recording nor the result. You can leave out the password and say only the rest, or tap Cancel to fill in the form by hand.",
+  "sourceVoiceConfirm": "OK",
+  "sourceVoiceFinish": "Done speaking",
+  "sourceVoiceSpellHint": "Say usernames and passwords one character at a time, for example “capital K, hash, 3”.",
+  "sourceVoiceRecognizing": "Recognizing…",
+  "sourceVoiceFilled": "Filled in from what was heard. Check it before connecting, especially the username and password.",
+  "sourceVoiceNothingHeard": "Nothing to fill in was heard. Say it again, or fill in the form by hand.",
+  "sourceVoiceUnavailable": "Voice recognition is unavailable right now. Try again later, or fill in the form by hand.",
+  "sourceVoiceFailed": "Recognition did not succeed. Check your network and try again, or fill in the form by hand.",
+  "sourceVoiceChooseType": "Your details are noted. Choose a source type and they go into its form."
 }

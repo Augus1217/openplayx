@@ -98,7 +98,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byType(HomePage), findsOneWidget);
-        expect(find.text('添加媒体文件夹，扫描发现的视频会陆续出现在这里。'), findsOneWidget);
+        expect(find.text('添加媒体源，视频会陆续出现在这里。'), findsOneWidget);
         expect(key('home-add-video').hitTestable(), findsOneWidget);
         expect(
           find.descendant(
@@ -142,6 +142,7 @@ void main() {
         size: const Size(1280, 720),
         television: true,
       );
+      expect(find.text('添加媒体源，视频会陆续出现在这里。'), findsOneWidget);
       expect(key('tv-home-add-video'), findsOneWidget);
       expect(key('home-open-local-file'), findsNothing);
       expect(find.text('打开文件'), findsNothing);

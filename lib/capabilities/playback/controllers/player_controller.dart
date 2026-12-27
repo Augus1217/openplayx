@@ -525,13 +525,17 @@ class PlayerController extends ChangeNotifier {
     try {
       final stats = await backend.getStats();
       if (!current()) return;
+      final size = backend.value.videoSize;
       if (stats != null && stats.displayedPictures > 0) {
         startup.context({'media_kind': 'video'});
         startup.presented(
           engine == 'mpv' ? 'estimated_frame' : 'displayed_frame',
           sampleIntervalMs: 100,
         );
-      } else if (backend.value.videoSize == null &&
+      } else if (disc.menuActive && size != null && !size.isEmpty) {
+        startup.context({'media_kind': 'video'});
+        startup.presented('disc_menu', sampleIntervalMs: 100);
+      } else if (size == null &&
           backend.value.status == PlaybackStatus.playing &&
           !backend.value.isBuffering) {
         if (_presentationAudioOnly == null) {

@@ -5138,7 +5138,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get homeAddSourceHelp =>
-      'Добавьте папку мультимедиа, и ваши видео будут появляться здесь по мере их нахождения.';
+      'Добавьте источник медиа, и ваши видео появятся здесь.';
 
   @override
   String get addVideo => 'Добавить видео';
@@ -8903,4 +8903,52 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get errOpenSubtitlesUnavailable =>
       'Сервис OpenSubtitles временно недоступен.';
+
+  @override
+  String get sourceVoiceFill => 'Заполнить голосом';
+
+  @override
+  String get sourceVoiceFillHint =>
+      'Назовите адрес, имя пользователя и пароль, затем проверьте их перед подключением';
+
+  @override
+  String get sourceVoiceExample =>
+      'Назовите тип, адрес, имя пользователя и пароль, например: «Jellyfin, адрес 192.168.1.10, порт 8096, имя пользователя admin, пароль a b c 1 2 3».';
+
+  @override
+  String get sourceVoiceCloudNotice =>
+      'В таких данных смешаны цифры, буквы и символы, поэтому их распознаёт облачная речевая модель. Запись начнётся сразу после нажатия «ОК» и будет отправлена через OpenPlayX в Microsoft Azure для распознавания; OpenPlayX не хранит ни запись, ни результат. Можно не называть пароль и сказать только остальное или нажать «Отмена» и заполнить форму вручную.';
+
+  @override
+  String get sourceVoiceConfirm => 'ОК';
+
+  @override
+  String get sourceVoiceFinish => 'Готово';
+
+  @override
+  String get sourceVoiceSpellHint =>
+      'Называйте имя пользователя и пароль по одному символу, например «заглавная K, решётка, 3».';
+
+  @override
+  String get sourceVoiceRecognizing => 'Распознавание…';
+
+  @override
+  String get sourceVoiceFilled =>
+      'Заполнено по услышанному. Проверьте перед подключением, особенно имя пользователя и пароль.';
+
+  @override
+  String get sourceVoiceNothingHeard =>
+      'Не удалось услышать данные для заполнения. Повторите или заполните форму вручную.';
+
+  @override
+  String get sourceVoiceUnavailable =>
+      'Распознавание речи сейчас недоступно. Повторите позже или заполните форму вручную.';
+
+  @override
+  String get sourceVoiceFailed =>
+      'Распознать не удалось. Проверьте сеть и повторите или заполните форму вручную.';
+
+  @override
+  String get sourceVoiceChooseType =>
+      'Данные записаны. Выберите тип источника, и они попадут в его форму.';
 }

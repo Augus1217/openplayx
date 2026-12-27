@@ -5020,8 +5020,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get sourceConnect => 'الاتصال';
 
   @override
-  String get homeAddSourceHelp =>
-      'إضافة ملف وسائل الإعلام وسوف تظهر فيديوك هنا كما تم العثور عليها.';
+  String get homeAddSourceHelp => 'أضف مصدر وسائط وستظهر فيديوهاتك هنا.';
 
   @override
   String get addVideo => 'ارفع الفيديو';
@@ -8710,4 +8709,52 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get errOpenSubtitlesUnavailable =>
       'خدمة OpenSubtitles غير متاحة مؤقتاً.';
+
+  @override
+  String get sourceVoiceFill => 'التعبئة بالصوت';
+
+  @override
+  String get sourceVoiceFillHint =>
+      'انطق العنوان واسم المستخدم وكلمة المرور، ثم راجعها قبل الاتصال';
+
+  @override
+  String get sourceVoiceExample =>
+      'انطق النوع والعنوان واسم المستخدم وكلمة المرور، مثلًا: «Jellyfin، العنوان 192.168.1.10، المنفذ 8096، اسم المستخدم admin، كلمة المرور a b c 1 2 3».';
+
+  @override
+  String get sourceVoiceCloudNotice =>
+      'تجمع هذه البيانات بين الأرقام والحروف والرموز، لذلك يتعرف عليها نموذج صوتي سحابي. يبدأ التسجيل فور الضغط على «موافق»، ويُرسل عبر OpenPlayX إلى Microsoft Azure للتعرف عليه، ولا يحتفظ OpenPlayX بالتسجيل ولا بالنتيجة. يمكنك ترك كلمة المرور ونطق الباقي فقط، أو الضغط على «إلغاء» لتعبئة النموذج يدويًا.';
+
+  @override
+  String get sourceVoiceConfirm => 'موافق';
+
+  @override
+  String get sourceVoiceFinish => 'انتهيت من الكلام';
+
+  @override
+  String get sourceVoiceSpellHint =>
+      'انطق اسم المستخدم وكلمة المرور حرفًا حرفًا، مثلًا «K كبير، علامة المربع، 3».';
+
+  @override
+  String get sourceVoiceRecognizing => 'جارٍ التعرف…';
+
+  @override
+  String get sourceVoiceFilled =>
+      'تمت التعبئة بما سُمع. راجعه قبل الاتصال، وخاصة اسم المستخدم وكلمة المرور.';
+
+  @override
+  String get sourceVoiceNothingHeard =>
+      'لم يُسمع ما يمكن تعبئته. تكلم مرة أخرى أو املأ النموذج يدويًا.';
+
+  @override
+  String get sourceVoiceUnavailable =>
+      'التعرف على الصوت غير متاح حاليًا. حاول لاحقًا أو املأ النموذج يدويًا.';
+
+  @override
+  String get sourceVoiceFailed =>
+      'لم ينجح التعرف. تحقق من الشبكة وحاول مجددًا، أو املأ النموذج يدويًا.';
+
+  @override
+  String get sourceVoiceChooseType =>
+      'تم حفظ ما قلته مؤقتًا. اختر نوع المصدر ليُعبأ في نموذجه.';
 }

@@ -1,3 +1,3 @@
 NSCameraUsageDescription = "QRコードをスキャンして、別のデバイスをOpenPlayXとペアリングします。";
-NSMicrophoneUsageDescription = "音声を、送信前に編集できるメッセージに変換します。";
+NSMicrophoneUsageDescription = "音声を、使う前に編集できるメッセージやメディアソースの設定内容に変換します。";
 NSLocalNetworkUsageDescription = "ローカルネットワーク上のサーバーにあるメディアを検索して再生します。";

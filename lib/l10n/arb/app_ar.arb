@@ -1487,7 +1487,7 @@
   "sourceChooseMediaFolder": "اختيار ملف وسائل الإعلام",
   "sourceAddFolderToLibrary": "إضافت ملفات إلى المكتبة",
   "sourceConnect": "الاتصال",
-  "homeAddSourceHelp": "إضافة ملف وسائل الإعلام وسوف تظهر فيديوك هنا كما تم العثور عليها.",
+  "homeAddSourceHelp": "أضف مصدر وسائط وستظهر فيديوهاتك هنا.",
   "addVideo": "ارفع الفيديو",
   "addAndShowHome": "إضافت و عرض على المنزل",
   "homeScanScope": "مقاطع الفيديو أو المكتبة",
@@ -2558,5 +2558,18 @@
   "errOpenSubtitlesNotFound": "لم يتم العثور على الترجمة في OpenSubtitles.",
   "errOpenSubtitlesQuotaExceeded": "تم بلوغ الحد اليومي لتنزيل الترجمات من OpenSubtitles. حاول لاحقاً أو أضف مفتاح API الخاص بك في الإعدادات.",
   "errOpenSubtitlesRateLimited": "يتم تقييد الطلبات من OpenSubtitles حالياً. حاول مرة أخرى بعد قليل.",
-  "errOpenSubtitlesUnavailable": "خدمة OpenSubtitles غير متاحة مؤقتاً."
+  "errOpenSubtitlesUnavailable": "خدمة OpenSubtitles غير متاحة مؤقتاً.",
+  "sourceVoiceFill": "التعبئة بالصوت",
+  "sourceVoiceFillHint": "انطق العنوان واسم المستخدم وكلمة المرور، ثم راجعها قبل الاتصال",
+  "sourceVoiceExample": "انطق النوع والعنوان واسم المستخدم وكلمة المرور، مثلًا: «Jellyfin، العنوان 192.168.1.10، المنفذ 8096، اسم المستخدم admin، كلمة المرور a b c 1 2 3».",
+  "sourceVoiceCloudNotice": "تجمع هذه البيانات بين الأرقام والحروف والرموز، لذلك يتعرف عليها نموذج صوتي سحابي. يبدأ التسجيل فور الضغط على «موافق»، ويُرسل عبر OpenPlayX إلى Microsoft Azure للتعرف عليه، ولا يحتفظ OpenPlayX بالتسجيل ولا بالنتيجة. يمكنك ترك كلمة المرور ونطق الباقي فقط، أو الضغط على «إلغاء» لتعبئة النموذج يدويًا.",
+  "sourceVoiceConfirm": "موافق",
+  "sourceVoiceFinish": "انتهيت من الكلام",
+  "sourceVoiceSpellHint": "انطق اسم المستخدم وكلمة المرور حرفًا حرفًا، مثلًا «K كبير، علامة المربع، 3».",
+  "sourceVoiceRecognizing": "جارٍ التعرف…",
+  "sourceVoiceFilled": "تمت التعبئة بما سُمع. راجعه قبل الاتصال، وخاصة اسم المستخدم وكلمة المرور.",
+  "sourceVoiceNothingHeard": "لم يُسمع ما يمكن تعبئته. تكلم مرة أخرى أو املأ النموذج يدويًا.",
+  "sourceVoiceUnavailable": "التعرف على الصوت غير متاح حاليًا. حاول لاحقًا أو املأ النموذج يدويًا.",
+  "sourceVoiceFailed": "لم ينجح التعرف. تحقق من الشبكة وحاول مجددًا، أو املأ النموذج يدويًا.",
+  "sourceVoiceChooseType": "تم حفظ ما قلته مؤقتًا. اختر نوع المصدر ليُعبأ في نموذجه."
 }

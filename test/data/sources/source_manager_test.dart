@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
+import 'package:openplayx/core/diagnostics/playback_startup.dart';
 import 'package:openplayx/data/configuration/source_configuration_service.dart';
 import 'package:openplayx/data/configuration/source_credential_broker.dart';
 import 'package:openplayx/data/sources/source_config.dart';
@@ -320,6 +322,60 @@ void main() {
     expect(host.impact(stored.id).playing, 0);
     await host.dispose();
   });
+
+  test(
+    'local bookmark resolve retries once after retiring stale runtime and records bookmark_retry',
+    () async {
+      if (!Platform.isMacOS && !Platform.isIOS) return;
+      final realDir = await Directory.systemTemp.createTemp('opx-bm-real-');
+      final missingPath = '${realDir.path}_missing';
+      final video = File('${realDir.path}/clip.mp4');
+      await video.writeAsBytes([7, 8, 9]);
+      addTearDown(() async {
+        if (await realDir.exists()) await realDir.delete(recursive: true);
+      });
+
+      var restoreCalls = 0;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            const MethodChannel('openplayx/source_access'),
+            (call) async {
+              if (call.method == 'restore') {
+                restoreCalls++;
+                // First restore points to a stale/missing path; retry restores realDir.
+                return restoreCalls == 1 ? missingPath : realDir.path;
+              }
+              return null;
+            },
+          );
+
+      service.save(
+        SourceConfig(
+          id: 'local-bm',
+          kind: SourceKind.local,
+          name: 'Local',
+          address: realDir.path,
+          bookmark: 'saved-bookmark',
+        ),
+        expectedRevision: 0,
+      );
+      final host = manager();
+      addTearDown(host.dispose);
+
+      final startup = PlaybackStartup(
+        emit: (_, _) {},
+        reportRequest: false,
+      );
+      final stream = await runZoned(
+        () => host.resolve(ResourceRef('local-bm', video.path)),
+        zoneValues: {PlaybackStartup.zoneKey: startup},
+      );
+      expect(restoreCalls, 2);
+      expect(startup.properties['bookmark_retry'], isTrue);
+      expect(await File.fromUri(stream.uri).readAsBytes(), [7, 8, 9]);
+      await stream.release();
+    },
+  );
 }
 
 class _RealHttp extends HttpOverrides {}

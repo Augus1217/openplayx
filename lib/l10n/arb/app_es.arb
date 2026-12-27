@@ -1487,7 +1487,7 @@
   "sourceChooseMediaFolder": "Seleccione la carpeta de medios",
   "sourceAddFolderToLibrary": "Agregar folletos a la biblioteca",
   "sourceConnect": "Conectado",
-  "homeAddSourceHelp": "Agregue una carpeta de medios y sus vídeos aparecerán aquí como se encuentran.",
+  "homeAddSourceHelp": "Agrega una fuente multimedia y tus videos aparecerán aquí.",
   "addVideo": "Añadir videos",
   "addAndShowHome": "Añadir y mostrar en Home",
   "homeScanScope": "Folleto de vídeo o biblioteca",
@@ -2558,5 +2558,18 @@
   "errOpenSubtitlesNotFound": "No se encontró el subtítulo en OpenSubtitles.",
   "errOpenSubtitlesQuotaExceeded": "Se alcanzó el límite diario de descargas de OpenSubtitles. Inténtalo más tarde o configura tu propia clave API en Ajustes.",
   "errOpenSubtitlesRateLimited": "OpenSubtitles está limitando las solicitudes. Inténtalo de nuevo en unos instantes.",
-  "errOpenSubtitlesUnavailable": "OpenSubtitles no está disponible temporalmente."
+  "errOpenSubtitlesUnavailable": "OpenSubtitles no está disponible temporalmente.",
+  "sourceVoiceFill": "Rellenar con la voz",
+  "sourceVoiceFillHint": "Di la dirección, el usuario y la contraseña, y revísalos antes de conectar",
+  "sourceVoiceExample": "Di el tipo, la dirección, el usuario y la contraseña, por ejemplo: «Jellyfin, dirección 192.168.1.10, puerto 8096, usuario admin, contraseña a b c 1 2 3».",
+  "sourceVoiceCloudNotice": "Estos datos mezclan números, letras y símbolos, por eso los reconoce un modelo de voz en la nube. La grabación empieza en cuanto toques Aceptar y se envía a través de OpenPlayX a Microsoft Azure para reconocerla; OpenPlayX no guarda ni la grabación ni el resultado. Puedes omitir la contraseña y decir solo lo demás, o tocar Cancelar para rellenar el formulario a mano.",
+  "sourceVoiceConfirm": "Aceptar",
+  "sourceVoiceFinish": "He terminado",
+  "sourceVoiceSpellHint": "Di el usuario y la contraseña carácter por carácter, por ejemplo «K mayúscula, almohadilla, 3».",
+  "sourceVoiceRecognizing": "Reconociendo…",
+  "sourceVoiceFilled": "Rellenado con lo que se ha oído. Revísalo antes de conectar, sobre todo el usuario y la contraseña.",
+  "sourceVoiceNothingHeard": "No se ha oído nada que rellenar. Dilo otra vez o rellena el formulario a mano.",
+  "sourceVoiceUnavailable": "El reconocimiento de voz no está disponible ahora. Inténtalo más tarde o rellena el formulario a mano.",
+  "sourceVoiceFailed": "No se ha podido reconocer. Comprueba la red e inténtalo de nuevo, o rellena el formulario a mano.",
+  "sourceVoiceChooseType": "Tus datos están anotados. Elige un tipo de fuente y se pondrán en su formulario."
 }

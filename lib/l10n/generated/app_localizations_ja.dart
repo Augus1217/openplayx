@@ -4809,7 +4809,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get sourceConnect => '接続';
 
   @override
-  String get homeAddSourceHelp => 'メディア フォルダを追加し、動画は見つかったようにここに表示されます。';
+  String get homeAddSourceHelp => 'メディアソースを追加すると、動画がここに表示されます。';
 
   @override
   String get addVideo => '動画追加';
@@ -8352,4 +8352,47 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get errOpenSubtitlesUnavailable => 'OpenSubtitles は一時的に利用できません。';
+
+  @override
+  String get sourceVoiceFill => '音声で入力';
+
+  @override
+  String get sourceVoiceFillHint => 'アドレス、ユーザー名、パスワードを話し、確認してから接続します';
+
+  @override
+  String get sourceVoiceExample =>
+      '種類、アドレス、ユーザー名、パスワードをそのまま話してください。例：「Jellyfin、アドレス 192.168.1.10、ポート 8096、ユーザー名 admin、パスワード a b c 1 2 3」';
+
+  @override
+  String get sourceVoiceCloudNotice =>
+      '数字、英字、記号が混ざる内容のため、クラウドの音声モデルで認識します。「OK」を押すとすぐに録音が始まり、録音は OpenPlayX を経由して Microsoft Azure に送られ、認識されます。OpenPlayX は録音も認識結果も保存しません。パスワードを省いてほかの項目だけ話すこともできます。「キャンセル」を押すと手動で入力できます。';
+
+  @override
+  String get sourceVoiceConfirm => 'OK';
+
+  @override
+  String get sourceVoiceFinish => '話し終えた';
+
+  @override
+  String get sourceVoiceSpellHint =>
+      'ユーザー名とパスワードは 1 文字ずつ話してください。例：「大文字の K、シャープ、3」';
+
+  @override
+  String get sourceVoiceRecognizing => '認識中…';
+
+  @override
+  String get sourceVoiceFilled => '聞き取った内容を入力しました。接続前に、特にユーザー名とパスワードを確認してください。';
+
+  @override
+  String get sourceVoiceNothingHeard =>
+      '入力できる内容が聞き取れませんでした。もう一度話すか、手動で入力してください。';
+
+  @override
+  String get sourceVoiceUnavailable => '音声認識は現在利用できません。後でもう一度試すか、手動で入力してください。';
+
+  @override
+  String get sourceVoiceFailed => '認識できませんでした。ネットワークを確認して再試行するか、手動で入力してください。';
+
+  @override
+  String get sourceVoiceChooseType => '話した内容を控えました。ソースの種類を選ぶとフォームに入力されます。';
 }

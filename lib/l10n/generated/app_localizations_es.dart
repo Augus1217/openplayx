@@ -5134,7 +5134,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get homeAddSourceHelp =>
-      'Agregue una carpeta de medios y sus vídeos aparecerán aquí como se encuentran.';
+      'Agrega una fuente multimedia y tus videos aparecerán aquí.';
 
   @override
   String get addVideo => 'Añadir videos';
@@ -8890,4 +8890,52 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get errOpenSubtitlesUnavailable =>
       'OpenSubtitles no está disponible temporalmente.';
+
+  @override
+  String get sourceVoiceFill => 'Rellenar con la voz';
+
+  @override
+  String get sourceVoiceFillHint =>
+      'Di la dirección, el usuario y la contraseña, y revísalos antes de conectar';
+
+  @override
+  String get sourceVoiceExample =>
+      'Di el tipo, la dirección, el usuario y la contraseña, por ejemplo: «Jellyfin, dirección 192.168.1.10, puerto 8096, usuario admin, contraseña a b c 1 2 3».';
+
+  @override
+  String get sourceVoiceCloudNotice =>
+      'Estos datos mezclan números, letras y símbolos, por eso los reconoce un modelo de voz en la nube. La grabación empieza en cuanto toques Aceptar y se envía a través de OpenPlayX a Microsoft Azure para reconocerla; OpenPlayX no guarda ni la grabación ni el resultado. Puedes omitir la contraseña y decir solo lo demás, o tocar Cancelar para rellenar el formulario a mano.';
+
+  @override
+  String get sourceVoiceConfirm => 'Aceptar';
+
+  @override
+  String get sourceVoiceFinish => 'He terminado';
+
+  @override
+  String get sourceVoiceSpellHint =>
+      'Di el usuario y la contraseña carácter por carácter, por ejemplo «K mayúscula, almohadilla, 3».';
+
+  @override
+  String get sourceVoiceRecognizing => 'Reconociendo…';
+
+  @override
+  String get sourceVoiceFilled =>
+      'Rellenado con lo que se ha oído. Revísalo antes de conectar, sobre todo el usuario y la contraseña.';
+
+  @override
+  String get sourceVoiceNothingHeard =>
+      'No se ha oído nada que rellenar. Dilo otra vez o rellena el formulario a mano.';
+
+  @override
+  String get sourceVoiceUnavailable =>
+      'El reconocimiento de voz no está disponible ahora. Inténtalo más tarde o rellena el formulario a mano.';
+
+  @override
+  String get sourceVoiceFailed =>
+      'No se ha podido reconocer. Comprueba la red e inténtalo de nuevo, o rellena el formulario a mano.';
+
+  @override
+  String get sourceVoiceChooseType =>
+      'Tus datos están anotados. Elige un tipo de fuente y se pondrán en su formulario.';
 }

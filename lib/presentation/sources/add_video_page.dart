@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../../assistant/voice/source_voice_service.dart';
 import '../../capabilities/library/library_service.dart';
 import '../../capabilities/sources/source_manager.dart';
 import '../../core/capabilities/source_capability.dart';
@@ -13,12 +14,15 @@ import '../../l10n/generated/app_localizations.dart';
 import '../shared/adaptive/app_page.dart';
 import '../shared/components/feedback/app_feedback.dart';
 import '../shared/components/settings/settings_section.dart';
+import '../shared/foundations/icons/app_icons.dart';
 import '../shared/foundations/tokens/app_spacing.dart';
 import 'connector_source_setup.dart';
+import 'controllers/source_voice_controller.dart';
 import 'scan_scope_page.dart';
 import 'source_instance_form.dart';
 import 'widgets/scan_progress_sheet.dart';
 import 'widgets/source_kind_icon.dart';
+import 'widgets/source_voice_dialog.dart';
 
 /// The one add entry, shared by Home and Sources: common sources, Connector
 /// sources, saved connections, and expanded protocol groups (media servers,
@@ -31,7 +35,9 @@ class AddVideoPage extends StatefulWidget {
     required this.sources,
     this.library,
     this.canSignIn = CloudOAuth.available,
+    this.voice = const SourceVoice(),
   });
+  final SourceVoice voice;
   final SourceManager sources;
   final LibraryService? library;
 
@@ -48,6 +54,10 @@ class _AddVideoPageState extends State<AddVideoPage> {
   bool _loading = true;
   bool _busy = false;
   String? _error;
+  late final bool _voiceSupported = _recorderSupported();
+
+  /// Heard before the type was known; goes into the form chosen next.
+  SourceVoiceDraft? _voiceDraft;
 
   @override
   void initState() {
@@ -148,6 +158,8 @@ class _AddVideoPageState extends State<AddVideoPage> {
   Future<bool> _add(SourceKind kind) async {
     if (_busy) return false;
     _analytics.selected(kind.name);
+    final voiceDraft = _voiceDraft;
+    _voiceDraft = null;
     setState(() => _busy = true);
     final added = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
@@ -156,6 +168,8 @@ class _AddVideoPageState extends State<AddVideoPage> {
           manager: widget.sources,
           initialKind: kind,
           providerSelected: true,
+          voice: widget.voice,
+          voiceDraft: voiceDraft,
           onAddToHome: widget.library == null ? null : (id) => _bind(id),
         ),
       ),
@@ -168,6 +182,24 @@ class _AddVideoPageState extends State<AddVideoPage> {
     if (await _add(kind) && mounted) {
       Navigator.pop(context, true);
     }
+  }
+
+  bool _recorderSupported() {
+    final recorder = widget.voice.recorder();
+    final supported = recorder.supported;
+    unawaited(recorder.dispose());
+    return supported;
+  }
+
+  Future<void> _fillByVoice() async {
+    if (_busy) return;
+    final draft = await showSourceVoiceDialog(context, widget.voice);
+    if (draft == null || !mounted) return;
+    setState(() => _voiceDraft = draft.hasFields ? draft : null);
+    final kind = draft.kind;
+    if (kind == null) return;
+    if (widget.canSignIn(kind)) return _selectKind(kind);
+    showAppToast(context, AppLocalizations.of(context).cloudNotConfigured);
   }
 
   Future<void> _existing(String id) async {
@@ -276,6 +308,26 @@ class _AddVideoPageState extends State<AddVideoPage> {
                             unawaited(_load());
                           },
                           child: Text(l.retry),
+                        ),
+                      ),
+                    if (_voiceSupported)
+                      SettingsSection(
+                        children: [
+                          SettingsRow(
+                            key: const ValueKey('add-video-voice'),
+                            title: l.sourceVoiceFill,
+                            description: l.sourceVoiceFillHint,
+                            icon: AppIcons.mic,
+                            onTap: _busy ? null : _fillByVoice,
+                          ),
+                        ],
+                      ),
+                    if (_voiceDraft != null)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                        child: AppAlert(
+                          key: const ValueKey('source-voice-choose-type'),
+                          title: l.sourceVoiceChooseType,
                         ),
                       ),
                     SettingsSection(

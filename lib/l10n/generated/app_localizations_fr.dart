@@ -505,7 +505,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get welcomeSharedEmptyAdmin =>
-      'Aucun média dans cet espace encore.Ajouter une source de médias.';
+      'Aucun média dans cet espace pour le moment. Ajoutez une source multimédia.';
 
   @override
   String get welcomeSharedEmptyMember =>
@@ -640,7 +640,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get renameLibrary => 'Bibliothèque renommée';
 
   @override
-  String get addSourceScope => 'Ajoutez une source de scope';
+  String get addSourceScope => 'Ajouter un dossier à analyser';
 
   @override
   String get deleteLibrary => 'Désactiver la bibliothèque';
@@ -678,7 +678,7 @@ class AppLocalizationsFr extends AppLocalizations {
       'Restaurer les éléments ignorés lors de la prochaine numérisation';
 
   @override
-  String get sourceNeedsSetup => 'La source requise';
+  String get sourceNeedsSetup => 'Configuration de la source requise';
 
   @override
   String get rescan => 'Sauveur';
@@ -773,7 +773,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get passwordCopied => 'Mot de passe copié';
 
   @override
-  String get address => 'adresse';
+  String get address => 'Adresse';
 
   @override
   String get addressHint => '192.168.1.10 ou https://media.example.com';
@@ -799,10 +799,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get port => 'Le port';
 
   @override
-  String get optionalPath => 'Le parcours (facultatif)';
+  String get optionalPath => 'Chemin (facultatif)';
 
   @override
-  String get smbPathHint => 'Partager / Vidéo';
+  String get smbPathHint => 'Partage/dossier-vidéo';
 
   @override
   String get serverPathHint => 'Par exemple, jellyfin; sinon laissez vide.';
@@ -891,13 +891,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get addSource => 'Ajouter une source multimédia';
 
   @override
-  String get editSource => 'Source médiatique Edit';
+  String get editSource => 'Modifier la source multimédia';
 
   @override
   String get type => 'type';
 
   @override
-  String get optionalName => 'Nom de famille (facultatif)';
+  String get optionalName => 'Nom (facultatif)';
 
   @override
   String get chooseFolder => 'Choisir un dossier';
@@ -908,7 +908,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get loadSourcesFailed =>
-      'Impossible de charger les sources. essayez à nouveau.';
+      'Impossible de charger les sources. Réessayez.';
 
   @override
   String get filePlayFailed => 'Je ne pouvais pas jouer ce fichier.';
@@ -917,21 +917,21 @@ class AppLocalizationsFr extends AppLocalizations {
   String get backToParent => 'Revenir à parent folder';
 
   @override
-  String get disableSourceConfirm => 'Une source médiatique désactivée ?';
+  String get disableSourceConfirm => 'Désactiver la source multimédia ?';
 
   @override
   String get disable => 'handicapés';
 
   @override
   String get toggleSourceFailed =>
-      'Impossible de modifier l\'état de la source. essayez à nouveau.';
+      'Impossible de modifier l\'état de la source. Réessayez.';
 
   @override
   String get connectionFailed => 'Échec de la connexion.';
 
   @override
   String get deleteSourceFailed =>
-      'Impossible de supprimer la source. essayez à nouveau.';
+      'Impossible de supprimer la source. Réessayez.';
 
   @override
   String get folderEmpty => 'Aucun média navigable dans ce dossier.';
@@ -5145,15 +5145,14 @@ class AppLocalizationsFr extends AppLocalizations {
   String get sourceChooseMediaFolder => 'Choisir un dossier médiatique';
 
   @override
-  String get sourceAddFolderToLibrary =>
-      'Ajouter des fichiers à la bibliothèque';
+  String get sourceAddFolderToLibrary => 'Ajouter le dossier à la bibliothèque';
 
   @override
-  String get sourceConnect => 'Connecté';
+  String get sourceConnect => 'Se connecter';
 
   @override
   String get homeAddSourceHelp =>
-      'Ajoutez un dossier multimédia et vos vidéos apparaîtront ici comme elles sont trouvées.';
+      'Ajoutez une source multimédia et vos vidéos apparaîtront ici.';
 
   @override
   String get addVideo => 'Ajouter des vidéos';
@@ -8589,7 +8588,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get diagSourceLastFailed =>
-      'La dernière connexion a échoué · Appuyez sur Vérifier pour réécouter';
+      'La dernière connexion a échoué · Appuyez sur Vérifier pour réessayer';
 
   @override
   String diagBatchVerifySummary(int healthy, int issues) {
@@ -8920,4 +8919,52 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get errOpenSubtitlesUnavailable =>
       'OpenSubtitles est temporairement indisponible.';
+
+  @override
+  String get sourceVoiceFill => 'Remplir à la voix';
+
+  @override
+  String get sourceVoiceFillHint =>
+      'Dites l’adresse, l’identifiant et le mot de passe, puis vérifiez-les avant de vous connecter';
+
+  @override
+  String get sourceVoiceExample =>
+      'Dites le type, l’adresse, l’identifiant et le mot de passe, par exemple : « Jellyfin, adresse 192.168.1.10, port 8096, identifiant admin, mot de passe a b c 1 2 3 ».';
+
+  @override
+  String get sourceVoiceCloudNotice =>
+      'Ces informations mêlent chiffres, lettres et symboles : un modèle vocal dans le cloud les reconnaît. L’enregistrement démarre dès que vous touchez OK. Il passe par OpenPlayX vers Microsoft Azure pour être reconnu ; OpenPlayX ne conserve ni l’enregistrement ni le résultat. Vous pouvez omettre le mot de passe et ne dire que le reste, ou toucher Annuler pour remplir le formulaire à la main.';
+
+  @override
+  String get sourceVoiceConfirm => 'OK';
+
+  @override
+  String get sourceVoiceFinish => 'J’ai terminé';
+
+  @override
+  String get sourceVoiceSpellHint =>
+      'Dites l’identifiant et le mot de passe caractère par caractère, par exemple « K majuscule, dièse, 3 ».';
+
+  @override
+  String get sourceVoiceRecognizing => 'Reconnaissance…';
+
+  @override
+  String get sourceVoiceFilled =>
+      'Rempli d’après ce qui a été entendu. Vérifiez avant de vous connecter, surtout l’identifiant et le mot de passe.';
+
+  @override
+  String get sourceVoiceNothingHeard =>
+      'Rien à remplir n’a été entendu. Répétez ou remplissez le formulaire à la main.';
+
+  @override
+  String get sourceVoiceUnavailable =>
+      'La reconnaissance vocale est indisponible pour le moment. Réessayez plus tard ou remplissez le formulaire à la main.';
+
+  @override
+  String get sourceVoiceFailed =>
+      'La reconnaissance n’a pas abouti. Vérifiez le réseau et réessayez, ou remplissez le formulaire à la main.';
+
+  @override
+  String get sourceVoiceChooseType =>
+      'Vos informations sont notées. Choisissez un type de source : elles iront dans son formulaire.';
 }

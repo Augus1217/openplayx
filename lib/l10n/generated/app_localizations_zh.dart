@@ -4721,7 +4721,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sourceConnect => '连接';
 
   @override
-  String get homeAddSourceHelp => '添加媒体文件夹，扫描发现的视频会陆续出现在这里。';
+  String get homeAddSourceHelp => '添加媒体源，视频会陆续出现在这里。';
 
   @override
   String get addVideo => '添加视频';
@@ -8137,6 +8137,47 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get errOpenSubtitlesUnavailable => 'OpenSubtitles 服务暂时不可用。';
+
+  @override
+  String get sourceVoiceFill => '用语音填写';
+
+  @override
+  String get sourceVoiceFillHint => '说出地址、用户名和密码，核对后再连接';
+
+  @override
+  String get sourceVoiceExample =>
+      '直接说出类型、地址、用户名和密码，例如：“Jellyfin，地址 192.168.1.10，端口 8096，用户名 admin，密码 a b c 1 2 3”。';
+
+  @override
+  String get sourceVoiceCloudNotice =>
+      '这类内容夹着数字、字母和符号，需要由云端的语音模型来识别。点“确定”后会立即开始录音，录音经 OpenPlayX 发送到 Microsoft Azure 识别，OpenPlayX 不保存录音和识别结果。不想说密码的话，只说其他部分也可以；点“取消”就手动填写。';
+
+  @override
+  String get sourceVoiceConfirm => '确定';
+
+  @override
+  String get sourceVoiceFinish => '说完了';
+
+  @override
+  String get sourceVoiceSpellHint => '用户名和密码请逐个字符说，例如“大写 K、井号、3”。';
+
+  @override
+  String get sourceVoiceRecognizing => '正在识别…';
+
+  @override
+  String get sourceVoiceFilled => '已按听到的内容填写，请核对后再连接，尤其是用户名和密码。';
+
+  @override
+  String get sourceVoiceNothingHeard => '没有听到可以填写的内容，请再说一次，或手动填写。';
+
+  @override
+  String get sourceVoiceUnavailable => '语音识别暂时不可用，请稍后再试，或手动填写。';
+
+  @override
+  String get sourceVoiceFailed => '识别没有成功，请检查网络后重试，或手动填写。';
+
+  @override
+  String get sourceVoiceChooseType => '已记下你说的内容，选择来源类型后会填进表单。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -12855,7 +12896,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get sourceConnect => '连接';
 
   @override
-  String get homeAddSourceHelp => '添加媒体文件夹，扫描发现的视频会陆续出现在这里。';
+  String get homeAddSourceHelp => '添加媒体源，视频会陆续出现在这里。';
 
   @override
   String get addVideo => '添加视频';
@@ -16271,6 +16312,47 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get errOpenSubtitlesUnavailable => 'OpenSubtitles 服务暂时不可用。';
+
+  @override
+  String get sourceVoiceFill => '用语音填写';
+
+  @override
+  String get sourceVoiceFillHint => '说出地址、用户名和密码，核对后再连接';
+
+  @override
+  String get sourceVoiceExample =>
+      '直接说出类型、地址、用户名和密码，例如：“Jellyfin，地址 192.168.1.10，端口 8096，用户名 admin，密码 a b c 1 2 3”。';
+
+  @override
+  String get sourceVoiceCloudNotice =>
+      '这类内容夹着数字、字母和符号，需要由云端的语音模型来识别。点“确定”后会立即开始录音，录音经 OpenPlayX 发送到 Microsoft Azure 识别，OpenPlayX 不保存录音和识别结果。不想说密码的话，只说其他部分也可以；点“取消”就手动填写。';
+
+  @override
+  String get sourceVoiceConfirm => '确定';
+
+  @override
+  String get sourceVoiceFinish => '说完了';
+
+  @override
+  String get sourceVoiceSpellHint => '用户名和密码请逐个字符说，例如“大写 K、井号、3”。';
+
+  @override
+  String get sourceVoiceRecognizing => '正在识别…';
+
+  @override
+  String get sourceVoiceFilled => '已按听到的内容填写，请核对后再连接，尤其是用户名和密码。';
+
+  @override
+  String get sourceVoiceNothingHeard => '没有听到可以填写的内容，请再说一次，或手动填写。';
+
+  @override
+  String get sourceVoiceUnavailable => '语音识别暂时不可用，请稍后再试，或手动填写。';
+
+  @override
+  String get sourceVoiceFailed => '识别没有成功，请检查网络后重试，或手动填写。';
+
+  @override
+  String get sourceVoiceChooseType => '已记下你说的内容，选择来源类型后会填进表单。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -20990,7 +21072,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get sourceConnect => '連線';
 
   @override
-  String get homeAddSourceHelp => '新增媒體資料夾，掃描找到的影片會陸續出現在這裡。';
+  String get homeAddSourceHelp => '新增媒體來源，影片會陸續出現在這裡。';
 
   @override
   String get addVideo => '新增影片';
@@ -24408,4 +24490,45 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get errOpenSubtitlesUnavailable => 'OpenSubtitles 服務暫時無法使用。';
+
+  @override
+  String get sourceVoiceFill => '用語音填寫';
+
+  @override
+  String get sourceVoiceFillHint => '說出位址、使用者名稱和密碼，核對後再連線';
+
+  @override
+  String get sourceVoiceExample =>
+      '直接說出類型、位址、使用者名稱和密碼，例如：「Jellyfin，位址 192.168.1.10，連接埠 8096，使用者名稱 admin，密碼 a b c 1 2 3」。';
+
+  @override
+  String get sourceVoiceCloudNotice =>
+      '這類內容夾雜數字、字母和符號，需要由雲端的語音模型來辨識。點「確定」後會立即開始錄音，錄音經 OpenPlayX 傳送到 Microsoft Azure 辨識，OpenPlayX 不保存錄音和辨識結果。不想說密碼的話，只說其他部分也可以；點「取消」就手動填寫。';
+
+  @override
+  String get sourceVoiceConfirm => '確定';
+
+  @override
+  String get sourceVoiceFinish => '說完了';
+
+  @override
+  String get sourceVoiceSpellHint => '使用者名稱和密碼請逐個字元說，例如「大寫 K、井號、3」。';
+
+  @override
+  String get sourceVoiceRecognizing => '正在辨識…';
+
+  @override
+  String get sourceVoiceFilled => '已按聽到的內容填寫，請核對後再連線，尤其是使用者名稱和密碼。';
+
+  @override
+  String get sourceVoiceNothingHeard => '沒有聽到可以填寫的內容，請再說一次，或手動填寫。';
+
+  @override
+  String get sourceVoiceUnavailable => '語音辨識暫時無法使用，請稍後再試，或手動填寫。';
+
+  @override
+  String get sourceVoiceFailed => '辨識沒有成功，請檢查網路後重試，或手動填寫。';
+
+  @override
+  String get sourceVoiceChooseType => '已記下你說的內容，選擇來源類型後會填進表單。';
 }

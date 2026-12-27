@@ -9043,7 +9043,7 @@ abstract class AppLocalizations {
   /// No description provided for @homeAddSourceHelp.
   ///
   /// In en, this message translates to:
-  /// **'Add a media folder and your videos will appear here as they’re found.'**
+  /// **'Add a media source and your videos will appear here.'**
   String get homeAddSourceHelp;
 
   /// No description provided for @addVideo.
@@ -15471,6 +15471,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'OpenSubtitles is temporarily unavailable.'**
   String get errOpenSubtitlesUnavailable;
+
+  /// No description provided for @sourceVoiceFill.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill in by voice'**
+  String get sourceVoiceFill;
+
+  /// No description provided for @sourceVoiceFillHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Say the address, username and password, then check them before connecting'**
+  String get sourceVoiceFillHint;
+
+  /// No description provided for @sourceVoiceExample.
+  ///
+  /// In en, this message translates to:
+  /// **'Say the type, address, username and password, for example: “Jellyfin, address 192.168.1.10, port 8096, username admin, password a b c 1 2 3”.'**
+  String get sourceVoiceExample;
+
+  /// No description provided for @sourceVoiceCloudNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Details like these mix digits, letters and symbols, so a cloud speech model recognizes them. Recording starts as soon as you tap OK. The recording goes through OpenPlayX to Microsoft Azure for recognition; OpenPlayX keeps neither the recording nor the result. You can leave out the password and say only the rest, or tap Cancel to fill in the form by hand.'**
+  String get sourceVoiceCloudNotice;
+
+  /// No description provided for @sourceVoiceConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get sourceVoiceConfirm;
+
+  /// No description provided for @sourceVoiceFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'Done speaking'**
+  String get sourceVoiceFinish;
+
+  /// No description provided for @sourceVoiceSpellHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Say usernames and passwords one character at a time, for example “capital K, hash, 3”.'**
+  String get sourceVoiceSpellHint;
+
+  /// No description provided for @sourceVoiceRecognizing.
+  ///
+  /// In en, this message translates to:
+  /// **'Recognizing…'**
+  String get sourceVoiceRecognizing;
+
+  /// No description provided for @sourceVoiceFilled.
+  ///
+  /// In en, this message translates to:
+  /// **'Filled in from what was heard. Check it before connecting, especially the username and password.'**
+  String get sourceVoiceFilled;
+
+  /// No description provided for @sourceVoiceNothingHeard.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to fill in was heard. Say it again, or fill in the form by hand.'**
+  String get sourceVoiceNothingHeard;
+
+  /// No description provided for @sourceVoiceUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice recognition is unavailable right now. Try again later, or fill in the form by hand.'**
+  String get sourceVoiceUnavailable;
+
+  /// No description provided for @sourceVoiceFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Recognition did not succeed. Check your network and try again, or fill in the form by hand.'**
+  String get sourceVoiceFailed;
+
+  /// No description provided for @sourceVoiceChooseType.
+  ///
+  /// In en, this message translates to:
+  /// **'Your details are noted. Choose a source type and they go into its form.'**
+  String get sourceVoiceChooseType;
 }
 
 class _AppLocalizationsDelegate

@@ -5038,7 +5038,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get homeAddSourceHelp =>
-      'एक मीडिया फ़ोल्डर जोड़ें और आपके वीडियो यहां दिखाई देंगे जैसे वे पाए जाते हैं।';
+      'एक मीडिया स्रोत जोड़ें और आपके वीडियो यहां दिखाई देंगे।';
 
   @override
   String get addVideo => 'वीडियो जोड़ें';
@@ -8758,4 +8758,52 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get errOpenSubtitlesUnavailable =>
       'OpenSubtitles अस्थायी रूप से अनुपलब्ध है।';
+
+  @override
+  String get sourceVoiceFill => 'बोलकर भरें';
+
+  @override
+  String get sourceVoiceFillHint =>
+      'पता, यूज़रनेम और पासवर्ड बोलें, फिर कनेक्ट करने से पहले जाँच लें';
+
+  @override
+  String get sourceVoiceExample =>
+      'प्रकार, पता, यूज़रनेम और पासवर्ड बोलें, जैसे: “Jellyfin, पता 192.168.1.10, पोर्ट 8096, यूज़रनेम admin, पासवर्ड a b c 1 2 3”।';
+
+  @override
+  String get sourceVoiceCloudNotice =>
+      'ऐसी जानकारी में अंक, अक्षर और चिह्न मिले होते हैं, इसलिए इसे क्लाउड का स्पीच मॉडल पहचानता है। “ठीक है” दबाते ही रिकॉर्डिंग शुरू हो जाती है। रिकॉर्डिंग पहचान के लिए OpenPlayX से होकर Microsoft Azure को भेजी जाती है; OpenPlayX न रिकॉर्डिंग रखता है, न परिणाम। आप पासवर्ड छोड़कर बाकी जानकारी बोल सकते हैं, या “रद्द करें” दबाकर फ़ॉर्म खुद भर सकते हैं।';
+
+  @override
+  String get sourceVoiceConfirm => 'ठीक है';
+
+  @override
+  String get sourceVoiceFinish => 'बोल लिया';
+
+  @override
+  String get sourceVoiceSpellHint =>
+      'यूज़रनेम और पासवर्ड एक-एक अक्षर करके बोलें, जैसे “बड़ा K, हैश, 3”।';
+
+  @override
+  String get sourceVoiceRecognizing => 'पहचाना जा रहा है…';
+
+  @override
+  String get sourceVoiceFilled =>
+      'जो सुना गया, वह भर दिया गया है। कनेक्ट करने से पहले जाँच लें, खासकर यूज़रनेम और पासवर्ड।';
+
+  @override
+  String get sourceVoiceNothingHeard =>
+      'भरने लायक कुछ सुनाई नहीं दिया। फिर से बोलें या फ़ॉर्म खुद भरें।';
+
+  @override
+  String get sourceVoiceUnavailable =>
+      'आवाज़ की पहचान अभी उपलब्ध नहीं है। बाद में कोशिश करें या फ़ॉर्म खुद भरें।';
+
+  @override
+  String get sourceVoiceFailed =>
+      'पहचान नहीं हो सकी। नेटवर्क जाँचकर फिर कोशिश करें, या फ़ॉर्म खुद भरें।';
+
+  @override
+  String get sourceVoiceChooseType =>
+      'आपकी जानकारी दर्ज कर ली गई है। स्रोत का प्रकार चुनें, यह उसके फ़ॉर्म में भर जाएगी।';
 }

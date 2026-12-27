@@ -1487,7 +1487,7 @@
   "sourceChooseMediaFolder": "メディアフォルダーを選択",
   "sourceAddFolderToLibrary": "フォルダーをライブラリに追加",
   "sourceConnect": "接続",
-  "homeAddSourceHelp": "メディア フォルダを追加し、動画は見つかったようにここに表示されます。",
+  "homeAddSourceHelp": "メディアソースを追加すると、動画がここに表示されます。",
   "addVideo": "動画追加",
   "addAndShowHome": "Add and Show on Home ホーム",
   "homeScanScope": "動画フォルダーまたはライブラリ",
@@ -2558,5 +2558,18 @@
   "errOpenSubtitlesNotFound": "OpenSubtitles に字幕が見つかりませんでした。",
   "errOpenSubtitlesQuotaExceeded": "OpenSubtitles の 1 日のダウンロード上限に達しました。しばらくしてから再試行するか、設定でご自身の API キーを登録してください。",
   "errOpenSubtitlesRateLimited": "OpenSubtitles のリクエスト制限に達しました。しばらくしてから再試行してください。",
-  "errOpenSubtitlesUnavailable": "OpenSubtitles は一時的に利用できません。"
+  "errOpenSubtitlesUnavailable": "OpenSubtitles は一時的に利用できません。",
+  "sourceVoiceFill": "音声で入力",
+  "sourceVoiceFillHint": "アドレス、ユーザー名、パスワードを話し、確認してから接続します",
+  "sourceVoiceExample": "種類、アドレス、ユーザー名、パスワードをそのまま話してください。例：「Jellyfin、アドレス 192.168.1.10、ポート 8096、ユーザー名 admin、パスワード a b c 1 2 3」",
+  "sourceVoiceCloudNotice": "数字、英字、記号が混ざる内容のため、クラウドの音声モデルで認識します。「OK」を押すとすぐに録音が始まり、録音は OpenPlayX を経由して Microsoft Azure に送られ、認識されます。OpenPlayX は録音も認識結果も保存しません。パスワードを省いてほかの項目だけ話すこともできます。「キャンセル」を押すと手動で入力できます。",
+  "sourceVoiceConfirm": "OK",
+  "sourceVoiceFinish": "話し終えた",
+  "sourceVoiceSpellHint": "ユーザー名とパスワードは 1 文字ずつ話してください。例：「大文字の K、シャープ、3」",
+  "sourceVoiceRecognizing": "認識中…",
+  "sourceVoiceFilled": "聞き取った内容を入力しました。接続前に、特にユーザー名とパスワードを確認してください。",
+  "sourceVoiceNothingHeard": "入力できる内容が聞き取れませんでした。もう一度話すか、手動で入力してください。",
+  "sourceVoiceUnavailable": "音声認識は現在利用できません。後でもう一度試すか、手動で入力してください。",
+  "sourceVoiceFailed": "認識できませんでした。ネットワークを確認して再試行するか、手動で入力してください。",
+  "sourceVoiceChooseType": "話した内容を控えました。ソースの種類を選ぶとフォームに入力されます。"
 }

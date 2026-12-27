@@ -1087,18 +1087,40 @@ class SourceManager {
     } catch (_) {}
   }
 
-  Future<PlayableStream> resolve(ResourceRef resource) => _call(
-    resource.instanceId,
-    (runtime) async {
-      final stream = await runtime.provider.resolve(
-        ResolveRequest(resource, startup: PlaybackStartup.current),
-        CallContext.forInstance(resource.instanceId),
-      );
-      return _retainPlaybackStream(runtime, stream);
-    },
-    releaseLate: (stream) => stream.release(),
-    priority: true,
-  );
+  Future<PlayableStream> resolve(ResourceRef resource) async {
+    Future<PlayableStream> attempt() => _call(
+      resource.instanceId,
+      (runtime) async {
+        final stream = await runtime.provider.resolve(
+          ResolveRequest(resource, startup: PlaybackStartup.current),
+          CallContext.forInstance(resource.instanceId),
+        );
+        return _retainPlaybackStream(runtime, stream);
+      },
+      releaseLate: (stream) => stream.release(),
+      priority: true,
+    );
+    try {
+      return await attempt();
+    } on PluginException catch (error) {
+      final config = _configs
+          .where((c) => c.id == resource.instanceId)
+          .firstOrNull;
+      final canRestoreBookmark =
+          _usesBookmarks &&
+          config != null &&
+          config.kind == SourceKind.local &&
+          config.bookmark != null &&
+          (error.code == 'permissionDenied' ||
+              error.code == 'notFound' ||
+              (error.code == 'networkUnavailable' &&
+                  error.reason == 'source_missing'));
+      if (!canRestoreBookmark) rethrow;
+      PlaybackStartup.current?.context({'bookmark_retry': true});
+      await _retire(resource.instanceId);
+      return attempt();
+    }
+  }
 
   PlayableStream _retainPlaybackStream(_SourceRuntime runtime, PlayableStream stream) {
     runtime.streams++;

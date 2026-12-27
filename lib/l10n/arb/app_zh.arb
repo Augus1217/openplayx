@@ -1616,7 +1616,7 @@
   "sourceChooseMediaFolder": "选择媒体文件夹",
   "sourceAddFolderToLibrary": "将文件夹加入媒体库",
   "sourceConnect": "连接",
-  "homeAddSourceHelp": "添加媒体文件夹，扫描发现的视频会陆续出现在这里。",
+  "homeAddSourceHelp": "添加媒体源，视频会陆续出现在这里。",
   "addVideo": "添加视频",
   "addAndShowHome": "添加并显示到首页",
   "homeScanScope": "视频文件夹或媒体库",
@@ -2893,5 +2893,18 @@
   "errOpenSubtitlesNotFound": "在 OpenSubtitles 上未找到该字幕。",
   "errOpenSubtitlesQuotaExceeded": "已达到 OpenSubtitles 每日下载上限，请稍后再试或在设置中配置自己的 API Key。",
   "errOpenSubtitlesRateLimited": "OpenSubtitles 请求过于频繁，请稍后重试。",
-  "errOpenSubtitlesUnavailable": "OpenSubtitles 服务暂时不可用。"
+  "errOpenSubtitlesUnavailable": "OpenSubtitles 服务暂时不可用。",
+  "sourceVoiceFill": "用语音填写",
+  "sourceVoiceFillHint": "说出地址、用户名和密码，核对后再连接",
+  "sourceVoiceExample": "直接说出类型、地址、用户名和密码，例如：“Jellyfin，地址 192.168.1.10，端口 8096，用户名 admin，密码 a b c 1 2 3”。",
+  "sourceVoiceCloudNotice": "这类内容夹着数字、字母和符号，需要由云端的语音模型来识别。点“确定”后会立即开始录音，录音经 OpenPlayX 发送到 Microsoft Azure 识别，OpenPlayX 不保存录音和识别结果。不想说密码的话，只说其他部分也可以；点“取消”就手动填写。",
+  "sourceVoiceConfirm": "确定",
+  "sourceVoiceFinish": "说完了",
+  "sourceVoiceSpellHint": "用户名和密码请逐个字符说，例如“大写 K、井号、3”。",
+  "sourceVoiceRecognizing": "正在识别…",
+  "sourceVoiceFilled": "已按听到的内容填写，请核对后再连接，尤其是用户名和密码。",
+  "sourceVoiceNothingHeard": "没有听到可以填写的内容，请再说一次，或手动填写。",
+  "sourceVoiceUnavailable": "语音识别暂时不可用，请稍后再试，或手动填写。",
+  "sourceVoiceFailed": "识别没有成功，请检查网络后重试，或手动填写。",
+  "sourceVoiceChooseType": "已记下你说的内容，选择来源类型后会填进表单。"
 }

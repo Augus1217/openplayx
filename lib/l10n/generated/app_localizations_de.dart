@@ -5156,7 +5156,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get homeAddSourceHelp =>
-      'Fügen Sie einen Medienordner hinzu und Ihre Videos werden hier angezeigt, wie sie gefunden werden.';
+      'Fügen Sie eine Medienquelle hinzu, und Ihre Videos erscheinen hier.';
 
   @override
   String get addVideo => 'Videos hinzufügen';
@@ -8907,4 +8907,52 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get errOpenSubtitlesUnavailable =>
       'OpenSubtitles ist vorübergehend nicht erreichbar.';
+
+  @override
+  String get sourceVoiceFill => 'Per Sprache ausfüllen';
+
+  @override
+  String get sourceVoiceFillHint =>
+      'Adresse, Benutzername und Passwort sagen, dann vor dem Verbinden prüfen';
+
+  @override
+  String get sourceVoiceExample =>
+      'Sagen Sie Typ, Adresse, Benutzername und Passwort, zum Beispiel: „Jellyfin, Adresse 192.168.1.10, Port 8096, Benutzername admin, Passwort a b c 1 2 3“.';
+
+  @override
+  String get sourceVoiceCloudNotice =>
+      'Solche Angaben mischen Ziffern, Buchstaben und Symbole, deshalb erkennt sie ein Sprachmodell in der Cloud. Die Aufnahme beginnt, sobald Sie auf OK tippen, und geht über OpenPlayX zur Erkennung an Microsoft Azure; OpenPlayX speichert weder Aufnahme noch Ergebnis. Sie können das Passwort weglassen und nur den Rest sagen oder auf Abbrechen tippen und das Formular von Hand ausfüllen.';
+
+  @override
+  String get sourceVoiceConfirm => 'OK';
+
+  @override
+  String get sourceVoiceFinish => 'Fertig gesprochen';
+
+  @override
+  String get sourceVoiceSpellHint =>
+      'Sagen Sie Benutzername und Passwort Zeichen für Zeichen, zum Beispiel „großes K, Raute, 3“.';
+
+  @override
+  String get sourceVoiceRecognizing => 'Wird erkannt …';
+
+  @override
+  String get sourceVoiceFilled =>
+      'Nach dem Gehörten ausgefüllt. Prüfen Sie es vor dem Verbinden, vor allem Benutzername und Passwort.';
+
+  @override
+  String get sourceVoiceNothingHeard =>
+      'Es war nichts zum Ausfüllen zu hören. Sagen Sie es noch einmal oder füllen Sie das Formular von Hand aus.';
+
+  @override
+  String get sourceVoiceUnavailable =>
+      'Die Spracherkennung ist gerade nicht verfügbar. Versuchen Sie es später erneut oder füllen Sie das Formular von Hand aus.';
+
+  @override
+  String get sourceVoiceFailed =>
+      'Die Erkennung war nicht erfolgreich. Prüfen Sie das Netzwerk und versuchen Sie es erneut, oder füllen Sie das Formular von Hand aus.';
+
+  @override
+  String get sourceVoiceChooseType =>
+      'Ihre Angaben sind notiert. Wählen Sie einen Quellentyp, dann kommen sie in dessen Formular.';
 }

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show Size;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/capabilities/playback/controllers/player_controller.dart';
@@ -12,10 +13,13 @@ import 'player_page_test.dart' show FakeBackend;
 class Frames extends FakeBackend {
   int frames = 0;
   Completer<PlayerStats?>? pendingStats;
+  PlayerDiscState? discState;
   @override
   Future<PlayerStats?> getStats() async => pendingStats == null
       ? PlayerStats(displayedPictures: frames)
       : pendingStats!.future;
+  @override
+  Future<PlayerDiscState?> getDiscState() async => discState;
 }
 
 void main() {
@@ -113,6 +117,43 @@ void main() {
       backend.frames = 1;
       await tester.pump(const Duration(milliseconds: 100));
       expect(newEvents.where((e) => e == 'playback_started').length, 1);
+      controller.endMedia();
+    },
+  );
+
+  testWidgets(
+    'DVD still menu completes startup when video size is ready even at 0 frames',
+    (tester) async {
+      final events = <(String, Map<String, Object>)>[];
+      var clock = const Duration(milliseconds: 200);
+      final startup = PlaybackStartup(
+        clock: () => clock,
+        emit: (e, p) => events.add((e, p)),
+        initial: {'source_type': 'local'},
+      );
+      backend.discState = const PlayerDiscState(
+        titles: [PlayerDiscTitle(id: 0, isMenu: true)],
+        current: 0,
+        menuActive: true,
+      );
+      controller.beginMedia('DVD', startup: startup);
+      await controller.openSelection(
+        SourceSelection(
+          'DVD',
+          PlayableStream(Uri.parse('dvd:///movie/VIDEO_TS'), startup: startup),
+        ),
+      );
+      backend.value = const PlayerSnapshot(
+        status: PlaybackStatus.playing,
+        videoSize: Size(768, 576),
+      );
+      // Allow DiscController's 500ms poll + 100ms presentation poll to run.
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pump(const Duration(milliseconds: 100));
+      final result = events.where((e) => e.$1 == 'playback_started').single.$2;
+      expect(result['startup_boundary'], 'disc_menu');
+      expect(result['media_kind'], 'video');
+      expect(result['startup_ms'], 200);
       controller.endMedia();
     },
   );

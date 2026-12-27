@@ -5,6 +5,7 @@ import '../space/space_model.dart';
 import '../sync/space_events_lifecycle.dart';
 
 import '../../data/analytics/analytics_service.dart';
+import '../../data/analytics/failure_category.dart';
 import '../../data/diagnostics/diagnostics_bootstrap.dart';
 
 import 'dart:io';
@@ -946,6 +947,8 @@ class LibraryService {
   Future<void> scan(String fileSource, SourceManager sources) async {
     if (!_running.add(fileSource)) throw StateError(appStrings.errScanRunning);
     var analyticsSuccess = false;
+    var analyticsSourceType = 'unknown';
+    String? analyticsErrorCategory;
     final analyticsTimer = Stopwatch()..start();
     var analyticsCount = 0;
     var batch = _id();
@@ -956,6 +959,7 @@ class LibraryService {
       await sources.load();
       final source = b['source'] as String;
       final config = sources.configs.firstWhere((c) => c.id == source);
+      analyticsSourceType = config.kind.name;
       if (!config.enabled || config.scanMode == ScanMode.disabled) {
         throw StateError(appStrings.errSourceScanDisabled);
       }
@@ -1050,6 +1054,13 @@ class LibraryService {
       _sync.captureScanClock(fileSource);
       analyticsSuccess = true;
     } catch (error) {
+      analyticsErrorCategory = analyticsFailureCategory(
+        error is PluginException
+            ? error.code
+            : error is TimeoutException
+            ? 'timeout'
+            : null,
+      );
       try {
         await write(_markScanFailed, (
           error is PluginException
@@ -1067,8 +1078,11 @@ class LibraryService {
       unawaited(
         AnalyticsService.instance.capture('library_scan_completed', {
           'success': analyticsSuccess,
+          'source_type': analyticsSourceType,
           'duration_ms': analyticsTimer.elapsedMilliseconds,
           'item_count': analyticsCount,
+          if (!analyticsSuccess && analyticsErrorCategory != null)
+            'error_category': analyticsErrorCategory,
         }),
       );
       if (_closeRequested && _running.isEmpty) _closeDatabase();

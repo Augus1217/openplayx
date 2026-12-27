@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../platform/network/local_network_access.dart';
 import 'widgets/source_kind_icon.dart';
+import 'widgets/source_voice_dialog.dart';
 
 import 'package:shadcn_ui/shadcn_ui.dart';
 
@@ -19,6 +20,7 @@ import '../shared/foundations/tokens/app_semantic_colors.dart';
 import '../shared/foundations/tokens/app_spacing.dart';
 import '../shared/foundations/icons/app_icons.dart';
 
+import '../../assistant/voice/source_voice_service.dart';
 import '../../data/sources/cloud_file_source.dart';
 import '../../data/sources/cloud_oauth.dart';
 import '../../data/sources/source_config.dart';
@@ -29,6 +31,7 @@ import '../../capabilities/sources/source_manager.dart';
 import '../../data/sources/source_sign_in.dart';
 import '../shared/components/feedback/app_feedback.dart';
 import 'controllers/source_form_controller.dart';
+import 'controllers/source_voice_controller.dart';
 
 class SourceInstanceForm extends StatefulWidget {
   const SourceInstanceForm({
@@ -46,7 +49,14 @@ class SourceInstanceForm extends StatefulWidget {
     this.cloudProviderFactory,
     this.onAddToHome,
     this.providerSelected = false,
+    this.voice = const SourceVoice(),
+    this.voiceDraft,
   });
+
+  final SourceVoice voice;
+
+  /// Heard on the previous page, filled into the new connection.
+  final SourceVoiceDraft? voiceDraft;
 
   /// Saves the confirmed scope and schedules indexing before dismissing.
   final Future<bool> Function(String id)? onAddToHome;
@@ -108,6 +118,7 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
 
   bool get _managed => widget.initial?.remote?.accountId != null;
   final _addressFocus = FocusNode();
+  late final bool _voiceSupported = _recorderSupported();
   bool _localNetworkRequested = false;
   bool _submitting = false;
   String? _failure;
@@ -115,6 +126,7 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
   @override
   void initState() {
     super.initState();
+    if (widget.voiceDraft case final draft?) _c.fillFromVoice(draft);
     _c.addListener(_changed);
     _c.address.addListener(_onAddressChanged);
     _requestLocalNetworkAfterFrame();
@@ -187,6 +199,48 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
     }
   }
 
+  bool _recorderSupported() {
+    final recorder = widget.voice.recorder();
+    final supported = recorder.supported;
+    unawaited(recorder.dispose());
+    return supported;
+  }
+
+  Future<void> _fillByVoice() async {
+    FocusScope.of(context).unfocus();
+    final draft = await showSourceVoiceDialog(context, widget.voice);
+    if (draft == null || !mounted) return;
+    if (draft.hasFields) {
+      _c.fillFromVoice(draft);
+    } else {
+      showAppToast(context, l.sourceVoiceNothingHeard);
+    }
+  }
+
+  List<Widget> _voiceSection() => [
+    SettingsSection(
+      children: [
+        SettingsRow(
+          key: const ValueKey('source-voice-fill'),
+          title: l.sourceVoiceFill,
+          description: l.sourceVoiceFillHint,
+          icon: AppIcons.mic,
+          accent: true,
+          onTap: _c.busy || _submitting ? null : _fillByVoice,
+        ),
+      ],
+    ),
+    if (_c.filledByVoice)
+      Padding(
+        padding: const EdgeInsets.only(bottom: AppSpacing.md),
+        child: AppAlert(
+          key: const ValueKey('source-voice-filled'),
+          kind: FeedbackKind.info,
+          title: l.sourceVoiceFilled,
+        ),
+      ),
+  ];
+
   String _kindName(SourceKind kind) =>
       kind == SourceKind.local ? l.localFolder : kind.label;
 
@@ -209,6 +263,8 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
             controller: c,
             enabled: !_c.busy,
             placeholder: hint,
+            // Heard passwords are often a letter off; show them for checking.
+            revealed: identical(c, _c.password) && _c.filledByVoice,
           )
         : SettingsTextInput(
             key: key ?? ValueKey(label),
@@ -1029,6 +1085,7 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
                       ),
                     ],
                   ),
+                if (_voiceSupported && _c.canFillByVoice) ..._voiceSection(),
                 // A Connector-published Plex server signs in with a token;
                 // the relay already fixes its address.
                 if (_managed && _c.kind == SourceKind.plex)

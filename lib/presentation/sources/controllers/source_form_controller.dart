@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../assistant/voice/source_voice_service.dart';
 import '../../../capabilities/sources/source_manager.dart';
 import '../../../core/capabilities/source_capability.dart';
 import '../../../data/analytics/onboarding_analytics.dart';
@@ -304,6 +305,7 @@ class SourceFormController extends ChangeNotifier {
     _devices = null;
     _device = null;
     _localPickStatus = LocalFolderPickStatus.idle;
+    _filledByVoice = false;
     for (final c in [
       address,
       username,
@@ -350,6 +352,42 @@ class SourceFormController extends ChangeNotifier {
   void setS3AccessMode(S3AccessMode mode) {
     if (_s3AccessMode == mode) return;
     _s3AccessMode = mode;
+    _notify();
+  }
+
+  /// Whether what the user says can fill this form: a new connection made of
+  /// an address and an account.
+  bool get canFillByVoice =>
+      initial == null &&
+      switch (_kind) {
+        SourceKind.jellyfin ||
+        SourceKind.emby ||
+        SourceKind.smb ||
+        SourceKind.webdav ||
+        SourceKind.ftp ||
+        SourceKind.sftp => true,
+        _ => false,
+      };
+
+  bool _filledByVoice = false;
+  bool get filledByVoice => _filledByVoice;
+
+  /// Fills in what was heard and keeps everything else. The chosen type
+  /// stays; the user checks the fields before connecting.
+  void fillFromVoice(SourceVoiceDraft draft) {
+    if (!canFillByVoice || !draft.hasFields) return;
+    if (draft.address case final value?) {
+      address.text = value;
+      normalizeAddress(notify: false);
+    }
+    if (draft.port case final value?) {
+      port.text = '$value';
+      // The port sits under Advanced: show it, so it is checked as well.
+      if (value != (_kind.standardPort ?? _kind.defaultPort)) _advanced = true;
+    }
+    if (draft.username case final value?) username.text = value;
+    if (draft.password case final value?) password.text = value;
+    _filledByVoice = true;
     _notify();
   }
 

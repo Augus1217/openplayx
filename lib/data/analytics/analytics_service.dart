@@ -176,6 +176,7 @@ class AnalyticsService with WidgetsBindingObserver {
     'startup_boundary': {
       'displayed_frame',
       'estimated_frame',
+      'disc_menu',
       'audio_output',
       'playing_state',
     },
@@ -283,6 +284,7 @@ class AnalyticsService with WidgetsBindingObserver {
       ({
             'success',
             'completed',
+            'bookmark_retry',
             'connector_source',
             'remote_source',
             'physical_device',
