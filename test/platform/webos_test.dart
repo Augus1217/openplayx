@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -73,5 +75,14 @@ void main() {
     expect(resized.single['dstRect'], [0, 0, 1920, 1080]);
     // Applied by VideoPlayerController after every open; must not throw.
     await platform.setVolume(1, 1);
+  });
+
+  // Flutter's engine keeps Dart workers running after it unloads their code,
+  // so the runner must end the process instead of destroying the engine.
+  test('closing the window ends the process before the engine unloads', () {
+    final runner = File('webos/runner/main.cc').readAsStringSync();
+    final close = RegExp(r'void OnDestroy\(\) override \{([^}]*)\}')
+        .firstMatch(runner);
+    expect(close?.group(1)?.trim(), '_exit(0);');
   });
 }

@@ -18,6 +18,12 @@ class App : public FlutterWindow {
     RegisterPlugins(GetRegistrar());
     return true;
   }
+
+  // Destroying the engine unloads the compiled Dart code while the VM and its
+  // worker isolates keep running, which then crash (SIGSEGV in a DartWorker).
+  // The system also closes the next window of an app that ends slowly.
+  // SQLite keeps its files consistent when a process ends at any time.
+  void OnDestroy() override { _exit(0); }
 };
 
 std::string LibraryDirectory() {
