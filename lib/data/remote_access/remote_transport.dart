@@ -315,9 +315,16 @@ class RemoteTransport {
     required int reconnectAttempts,
     required int reconnectDelayMs,
   }) {
-    selector.probeTimeout = Duration(milliseconds: probeTimeoutMs);
-    selector.stabilityWindow = Duration(seconds: stabilitySeconds);
-    networkChanged();
+    final probeTimeout = Duration(milliseconds: probeTimeoutMs);
+    final stabilityWindow = Duration(seconds: stabilitySeconds);
+    // The profile refresh calls this every 30 s. Only a real change may drop
+    // the known paths: without them the next connection waits for a LAN probe.
+    if (selector.probeTimeout != probeTimeout ||
+        selector.stabilityWindow != stabilityWindow) {
+      selector.probeTimeout = probeTimeout;
+      selector.stabilityWindow = stabilityWindow;
+      networkChanged();
+    }
     _allowCellular = allowCellular;
     _retryAttempts = reconnectAttempts;
     _retryDelayMs = reconnectDelayMs;
@@ -411,7 +418,9 @@ class RemoteTransport {
     final c = access;
     final startup = PlaybackStartup.current;
     startup?.context({'startup_stage': 'route_selection'});
-    if (await selector.useLocal(id, c, policy: policy)) {
+    final local = await selector.useLocal(id, c, policy: policy);
+    startup?.mark('route_ms');
+    if (local) {
       selectPath(id, true);
       startup?.context({'route': 'direct', 'startup_stage': 'source_connection'});
       return RemotePathLease(
@@ -471,6 +480,7 @@ class RemoteTransport {
 
     try {
       final (_, port, session) = await entry.ready;
+      startup?.mark('relay_core_ms');
       selectPath(id, false);
       startup?.context({'startup_stage': 'source_connection'});
       final releasePath = _holdPath(id);

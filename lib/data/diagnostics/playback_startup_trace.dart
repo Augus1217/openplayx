@@ -60,6 +60,9 @@ Future<void> reportPlaybackStartup(
     }
     for (final (operation, startKey, endKey) in [
       ('source.connection', '', 'connection_ms'),
+      ('relay.session', 'route_ms', 'relay_session_ms'),
+      ('relay.session_ready', 'relay_session_ms', 'relay_session_ready_ms'),
+      ('relay.core', 'relay_session_ready_ms', 'relay_core_ms'),
       ('source.first_read', 'first_source_read_ms', 'first_source_byte_ms'),
       ('player.ready', 'open_started_ms', 'ready_ms'),
     ]) {

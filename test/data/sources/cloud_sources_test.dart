@@ -911,5 +911,57 @@ void main() {
       expect(await response.expand((c) => c).toList(), [1, 2, 3]);
       await stream.release();
     });
+
+    test('range requests do not repeat the ancestry check', () async {
+      var moved = false;
+      var checks = 0;
+      final client = Client((r) {
+        if (r.uri.queryParameters['alt'] == 'media') {
+          return Response(
+            206,
+            [1, 2, 3],
+            raw: true,
+            headers: {'content-range': 'bytes 0-2/42', 'content-length': '3'},
+          );
+        }
+        checks++;
+        if (moved && r.uri.pathSegments.last == 'movie') {
+          return Response(200, {...file('movie', 'movie.mp4'), 'trashed': true});
+        }
+        return drive().handler(r);
+      });
+      final source = GoogleDriveSource(
+        config(SourceKind.googledrive),
+        session(SourceKind.googledrive),
+        client: client,
+      );
+      addTearDown(source.dispose);
+      final stream = await source.resolve(
+        const ResolveRequest(ResourceRef('account-a', 'movie')),
+        context,
+      );
+      addTearDown(stream.release);
+      final reader = HttpClient();
+      addTearDown(() => reader.close(force: true));
+      Future<int> read() async {
+        final request = await reader.getUrl(stream.uri);
+        request.headers.set('Range', 'bytes=0-2');
+        final response = await request.close();
+        await response.drain<void>();
+        return response.statusCode;
+      }
+
+      final afterResolve = checks;
+      for (var i = 0; i < 5; i++) {
+        expect(await read(), 206);
+      }
+      expect(checks, afterResolve);
+
+      // Once the check is due again, a removed file is no longer served.
+      moved = true;
+      source.streamCheckInterval = Duration.zero;
+      expect(await read(), HttpStatus.badGateway);
+      expect(checks, greaterThan(afterResolve));
+    });
   });
 }

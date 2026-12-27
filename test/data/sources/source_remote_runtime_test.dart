@@ -93,4 +93,72 @@ void main() {
       expect(directSockets, 0);
     },
   );
+
+  test('a new Relay node prepares the source connections again', () async {
+    final configuration = SourceConfigurationService(sqlite3.openInMemory());
+    var node = 'node_a';
+    final sessionNodes = <Object?>[];
+    Map<String, dynamic> response() => {
+      ...profile(readyNode: node),
+      'meteringRequired': true,
+      'services': [
+        {'serviceId': 'smb', 'remotePort': 18445},
+      ],
+      'serviceStatus': [
+        {
+          'serviceId': 'smb',
+          'readyNodeIds': [node],
+        },
+      ],
+    };
+    final remote = RemoteAccessService(
+      configuration.db,
+      spaceSubscription: RelaySubscription(
+        configuration.db,
+        namespace: 'sync_space',
+        client: MockClient((request) async {
+          if (request.url.path.contains('playback-sessions')) {
+            sessionNodes.add((jsonDecode(request.body) as Map)['nodeId']);
+            return http.Response('{"error":"fixture"}', 409);
+          }
+          return http.Response(jsonEncode(response()), 200);
+        }),
+      ),
+    );
+    await joinSpace(remote);
+    final manager = SourceManager(
+      configuration: configuration,
+      remoteAccess: remote,
+    );
+    addTearDown(() async {
+      await manager.dispose();
+      configuration.close();
+    });
+    await manager.save(
+      const SourceConfig(
+        id: 'remote-smb',
+        kind: SourceKind.smb,
+        name: 'Remote SMB',
+        address: 'smb://192.0.2.200/share',
+        username: 'fixture-user',
+        remote: SourceRemote(proxy: 'smb'),
+      ),
+      'fixture-smb-password',
+    );
+    await manager.warmUp();
+    expect(sessionNodes, isNotEmpty);
+    expect(sessionNodes.toSet(), {'node_a'});
+
+    // An unchanged profile prepares nothing.
+    sessionNodes.clear();
+    await remote.refreshPlatform();
+    await pumpEventQueue();
+    expect(sessionNodes, isEmpty);
+
+    node = 'node_b';
+    await remote.refreshPlatform();
+    await pumpEventQueue();
+    expect(sessionNodes, isNotEmpty);
+    expect(sessionNodes.toSet(), {'node_b'});
+  });
 }

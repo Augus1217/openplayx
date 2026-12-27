@@ -332,7 +332,11 @@ class SourceManager {
   static const _bookmarks = MethodChannel('openplayx/source_access');
 
   /// Local folders outside the sandbox need a security-scoped bookmark.
-  static bool get _usesBookmarks => Platform.isMacOS || Platform.isIOS;
+  /// Apple TV (tvOS) does not implement the `openplayx/source_access` channel
+  /// and only accesses local files inside its own sandbox.
+  static bool get _usesBookmarks =>
+      Platform.isMacOS ||
+      (Platform.isIOS && Platform.operatingSystem != 'tvos');
 
   /// Asks the user for a local folder; null when cancelled. iOS and Android use
   /// native pickers so iOS starts a security scope and Android persists a SAF
@@ -489,11 +493,22 @@ class SourceManager {
       hasSecret: previous?.hasSecret ?? false,
     );
     if (_usesBookmarks && config.kind == SourceKind.local) {
-      final bookmark =
-          previous?.address == config.address && previous?.bookmark != null
-          ? previous!.bookmark
-          : await _bookmarks.invokeMethod<String>('create', config.address);
-      saved = saved.copyWith(bookmark: bookmark);
+      String? bookmark;
+      if (previous?.address == config.address && previous?.bookmark != null) {
+        bookmark = previous!.bookmark;
+      } else {
+        try {
+          bookmark = await _bookmarks.invokeMethod<String>(
+            'create',
+            config.address,
+          );
+        } on MissingPluginException {
+          bookmark = null;
+        }
+      }
+      if (bookmark != null) {
+        saved = saved.copyWith(bookmark: bookmark);
+      }
     }
     String? newSecret;
     if (config.kind != SourceKind.local &&
@@ -1308,7 +1323,15 @@ class SourceManager {
     final remote = await remoteSettings;
     _migrateDiscoveredSources(remote);
     final next = _configuration!.load().map(remote.attach).toList();
+    final routes = {
+      for (final c in _configs) c.id: jsonEncode(c.remoteAccess?.toJson()),
+    };
+    var rerouted = false;
     for (final source in next) {
+      if (source.remoteAccess != null &&
+          routes[source.id] != jsonEncode(source.remoteAccess!.toJson())) {
+        rerouted = true;
+      }
       if (jsonEncode(_runtimes[source.id]?.config.remoteAccess?.toJson()) !=
           jsonEncode(source.remoteAccess?.toJson())) {
         await _retire(source.id);
@@ -1318,6 +1341,9 @@ class SourceManager {
       ..clear()
       ..addAll(next);
     announce(const SourceDirectoryChanged());
+    // A new route (another node, or the first one after opening the App)
+    // dropped the prepared connections: prepare them again.
+    if (_warm && rerouted) unawaited(warmUp());
   }
 
   /// Prepares connections to sources reached over a Relay (session, tunnel,
@@ -1536,7 +1562,13 @@ class SourceManager {
       session.$2.close();
     }
     _cloudSessions.clear();
-    if (_hasBookmarks) await _bookmarks.invokeMethod<void>('releaseAll');
+    if (_hasBookmarks) {
+      try {
+        await _bookmarks.invokeMethod<void>('releaseAll');
+      } on MissingPluginException {
+        // Platform does not register `openplayx/source_access` (e.g. tvOS).
+      }
+    }
     if (_ownsConfiguration) _configuration?.close();
     if (_ownsState) _state?.db.close();
   }

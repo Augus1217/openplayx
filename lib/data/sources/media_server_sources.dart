@@ -12,7 +12,9 @@ import '../../core/capabilities/source_capability.dart';
 import '../../core/capabilities/media_chapter.dart';
 import '../../core/capabilities/media_preview_capability.dart';
 import '../../core/capabilities/metadata_capability.dart';
+import '../../core/diagnostics/playback_startup.dart';
 import 'file_sources.dart';
+import 'playback_warmup.dart';
 import 'source_config.dart';
 import 'source_schema.dart';
 import 'stream_gateway.dart';
@@ -372,7 +374,7 @@ class SourceHttp {
   // connection, pinged every 10 s while the App is in the foreground.
   bool _cold = true;
   _SourceHttpConnection? _warmBase, _spare;
-  Future<void>? _sparing;
+  final _warmup = PlaybackWarmup();
   Timer? _keepAlive;
   String? _pingPath;
 
@@ -445,7 +447,7 @@ class SourceHttp {
     ]);
   }
 
-  Future<void> _prepareSpare() => _sparing ??= () async {
+  Future<void> _prepareSpare() => _warmup.run(() async {
     if (_cold || _spare != null) return;
     final spare = await _connect(playback: true);
     try {
@@ -459,7 +461,7 @@ class SourceHttp {
       return;
     }
     _spare = spare;
-  }().whenComplete(() => _sparing = null);
+  });
 
   Future<void> coolDown() async {
     _cold = true;
@@ -476,8 +478,17 @@ class SourceHttp {
     Map<String, String> query = const {},
     String? filename,
   }) async {
+    var warmUse = 'ready';
+    if (_spare == null) {
+      warmUse = await _warmup.join() && _spare != null ? 'joined' : 'none';
+    }
     final spare = _spare;
     _spare = null;
+    if (_playbackScoped) {
+      PlaybackStartup.current?.context({
+        'warm_connection': spare?._closed == true ? 'stale' : warmUse,
+      });
+    }
     if (!_cold && _playbackScoped) {
       unawaited(_prepareSpare().catchError((Object _) {}));
     }

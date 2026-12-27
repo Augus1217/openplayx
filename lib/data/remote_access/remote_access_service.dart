@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:sqlite3/sqlite3.dart';
 
+import '../../core/diagnostics/playback_startup.dart';
 import '../configuration/configuration_database.dart';
 import '../sources/source_config.dart';
 import 'remote_config.dart';
@@ -645,6 +646,8 @@ class RemoteAccessService {
       scope['spaceId']!,
       body,
     );
+    final startup = PlaybackStartup.current;
+    startup?.mark('relay_session_ms');
     final sessionId = value['sessionId'] as String;
     try {
       for (var attempt = 0; value['ready'] != true; attempt++) {
@@ -663,6 +666,7 @@ class RemoteAccessService {
       );
       rethrow;
     }
+    startup?.mark('relay_session_ready_ms');
     var expires = DateTime.parse(value['expiresAt'] as String),
         closed = false,
         renewing = false;

@@ -136,6 +136,7 @@ class AnalyticsService with WidgetsBindingObserver {
       'unknown',
     },
     'cache_status': {'hit', 'miss', 'disabled', 'unknown'},
+    'warm_connection': {'ready', 'joined', 'stale', 'none'},
     'startup_boundary': {
       'displayed_frame',
       'estimated_frame',
@@ -177,6 +178,10 @@ class AnalyticsService with WidgetsBindingObserver {
     'first_source_byte_ms',
     'first_source_read_ms',
     'connection_ms',
+    'route_ms',
+    'relay_session_ms',
+    'relay_session_ready_ms',
+    'relay_core_ms',
     'sample_interval_ms',
     'cache_read_bytes',
     'source_read_bytes',

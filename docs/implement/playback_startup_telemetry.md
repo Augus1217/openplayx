@@ -50,6 +50,11 @@ additive durations:
 
 - `resolve_ms`: source resolution completed.
 - `connection_ms`: SMB connection and file stat completed (may use a warm lease).
+- `route_ms`: LAN or Relay chosen, including any wait for the LAN probe.
+- `relay_session_ms`: the server granted a metered Relay session.
+- `relay_session_ready_ms`: the Relay node confirmed that session. Nodes fetch
+  their configuration every 5 s, so this step usually dominates a cold start.
+- `relay_core_ms`: the local tunnel is running.
 - `open_started_ms`: the player starts opening the media.
 - `ready_ms`: the first non-buffering playing state.
 - `first_source_read_ms` / `first_source_byte_ms`: first media READ started /
@@ -57,6 +62,12 @@ additive durations:
 - `first_byte_ms`: first nonempty bytes available through the SMB gateway,
   including RAM or disk cache.
 - `startup_ms`: first output observation on successful attempts.
+
+`warm_connection` tells how a metered Relay playback got its connection:
+`ready` (prepared earlier), `joined` (waited for the one being prepared),
+`stale` (the prepared one failed, a new one was opened) or `none` (opened from
+zero). The `route_ms` and `relay_*_ms` steps are recorded only for connections
+opened by the playback itself, so they are absent for `ready` and `joined`.
 
 `source_type`, `route=local|direct|relay|unknown`, `playback_engine=vlc|mpv|unknown`
 and the analytics service's existing platform/app-version context support

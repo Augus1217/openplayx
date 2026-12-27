@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+
 import '../analytics/failure_reason.dart';
 import '../../core/capabilities/source_capability.dart';
 import '../../l10n/l10n.dart';
@@ -67,6 +69,12 @@ abstract class CloudFileSource
   /// Human-readable signed-in account label (email or display name), if known.
   Future<String?> get accountName async => null;
   final _pages = <String, Map<int, String?>>{};
+
+  /// How long one open stream relies on its last ancestry check. Players send
+  /// many range requests while starting; checking each one again costs several
+  /// API round trips and made cloud playback take about 9 s to start.
+  @visibleForTesting
+  Duration streamCheckInterval = const Duration(minutes: 1);
 
   @override
   PluginManifest get manifest => SourceSchemas.forKind(config.kind);
@@ -174,7 +182,8 @@ abstract class CloudFileSource
   }
 
   /// Re-evaluate ancestry on each operation, including restored library refs.
-  /// Files moved outside the selected root stop being accessible immediately.
+  /// Files moved outside the selected root stop being accessible immediately;
+  /// an open stream notices within [streamCheckInterval].
   Future<CloudFile> checked(String? id) async {
     final selected = await root();
     if (id == null || id == selected.id) return selected;
@@ -336,8 +345,16 @@ abstract class CloudFileSource
     if (file.folder) {
       throw PluginException('invalidInput', appStrings.errChooseFolder);
     }
-    return StreamGateway.serve((request) async {
+    final sinceCheck = Stopwatch()..start();
+    Future<void>? checking;
+    // A file moved outside the selected root stops being served at the next
+    // check. A failed check is not remembered: the next request asks again.
+    Future<void> recheck() => checking ??= () async {
       await checked(file.id);
+      sinceCheck.reset();
+    }().whenComplete(() => checking = null);
+    return StreamGateway.serve((request) async {
+      if (sinceCheck.elapsed >= streamCheckInterval) await recheck();
       final upstream = await content(
         request.method,
         file.id,

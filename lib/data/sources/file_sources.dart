@@ -22,6 +22,7 @@ import 'mp4_index_cache.dart';
 import 'video_cache_pool.dart';
 import 'cached_video_reader.dart';
 import 'cached_file_range.dart';
+import 'playback_warmup.dart';
 import 'disc_directory.dart';
 import 'android_saf_access.dart';
 import '../../l10n/l10n.dart';
@@ -654,7 +655,14 @@ class SmbPlugin
     if (_playbackScoped) {
       // A playback connection prepared by [warmUp] skips the session, tunnel
       // and SMB login; another one is prepared for the next playback.
-      final warm = _takeWarmPlayback();
+      var warm = _takeWarmPlayback();
+      var warmUse = 'ready';
+      if (warm == null) {
+        warmUse = await _warmup.join() ? 'joined' : 'none';
+        warm = _takeWarmPlayback();
+        if (warm == null) warmUse = 'none';
+      }
+      request.startup?.context({'warm_connection': warmUse});
       if (!_cold) unawaited(_prepareWarmPlayback().catchError((Object _) {}));
       if (warm != null) {
         final dedicated = SmbPlugin.withAccess(
@@ -683,6 +691,7 @@ class SmbPlugin
           // The prepared connection went stale: fall through to a new one.
           await dedicated.dispose();
         }
+        request.startup?.context({'warm_connection': 'stale'});
       }
       final scoped = config.copyWith(
             remoteAccess: config.remoteAccess!.forPlaybackSession(),
@@ -1015,7 +1024,7 @@ class SmbPlugin
   // [dispose] closes whatever is prepared and not in use.
   bool _cold = true;
   SmbAccess? _warmPlayback;
-  Future<void>? _warming;
+  final _warmup = PlaybackWarmup();
   Timer? _keepAlive;
 
   /// Echo interval: below [SmbAccess.idleBeforeProbe], so a prepared
@@ -1036,7 +1045,7 @@ class SmbPlugin
     ]);
   }
 
-  Future<void> _prepareWarmPlayback() => _warming ??= () async {
+  Future<void> _prepareWarmPlayback() => _warmup.run(() async {
     if (_cold || _warmPlayback != null) return;
     final scoped = config.copyWith(
       remoteAccess: config.remoteAccess!.forPlaybackSession(),
@@ -1057,7 +1066,7 @@ class SmbPlugin
       return;
     }
     _warmPlayback = access;
-  }().whenComplete(() => _warming = null);
+  });
 
   SmbAccess? _takeWarmPlayback() {
     final warm = _warmPlayback;

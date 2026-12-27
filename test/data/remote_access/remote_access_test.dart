@@ -466,4 +466,22 @@ void main() {
     RemoteTransport.networkChanged();
     expect(RemoteTransport.selectedPaths.containsKey('held'), isFalse);
   });
+
+  test('re-applying the same policy keeps the known paths', () {
+    addTearDown(() => RemoteTransport.selectedPaths.remove('idle'));
+    void apply(int probeTimeoutMs) => RemoteTransport.configurePolicy(
+      probeTimeoutMs: probeTimeoutMs,
+      stabilitySeconds: 30,
+      allowCellular: true,
+      reconnectAttempts: 0,
+      reconnectDelayMs: 1000,
+    );
+    addTearDown(() => apply(2000));
+    apply(2000);
+    RemoteTransport.selectPath('idle', false);
+    apply(2000); // The profile refresh does this every 30 s.
+    expect(RemoteTransport.selectedPaths['idle']?.$1, isFalse);
+    apply(1500);
+    expect(RemoteTransport.selectedPaths.containsKey('idle'), isFalse);
+  });
 }

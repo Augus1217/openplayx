@@ -11,6 +11,7 @@ import 'package:xml/xml.dart';
 import '../analytics/failure_reason.dart';
 import '../../core/capabilities/source_capability.dart';
 import 'file_sources.dart';
+import 'playback_warmup.dart';
 import 'source_config.dart';
 import 'source_schema.dart';
 import 'stream_gateway.dart';
@@ -103,7 +104,7 @@ abstract class RemoteFilePlugin
   // the foreground; a playback takes the spare and another is prepared.
   bool _cold = true;
   RemoteFilePlugin? _spare;
-  Future<void>? _sparing;
+  final _warmup = PlaybackWarmup();
   Timer? _keepAlive;
   static const keepAliveInterval = Duration(seconds: 10);
 
@@ -125,7 +126,7 @@ abstract class RemoteFilePlugin
     ]);
   }
 
-  Future<void> _prepareSpare() => _sparing ??= () async {
+  Future<void> _prepareSpare() => _warmup.run(() async {
     if (_cold || _spare != null) return;
     final spare = playbackPlugin(
       config.copyWith(remoteAccess: config.remoteAccess!.forPlaybackSession()),
@@ -142,7 +143,7 @@ abstract class RemoteFilePlugin
       return;
     }
     _spare = spare;
-  }().whenComplete(() => _sparing = null);
+  });
 
   @override
   Future<void> coolDown() async {
@@ -231,8 +232,13 @@ abstract class RemoteFilePlugin
     checkOwnership(config.id, request.resource, context);
     final path = paths.check(request.resource.id);
     if (_playbackScoped) {
+      var warmUse = 'ready';
+      if (_spare == null) {
+        warmUse = await _warmup.join() && _spare != null ? 'joined' : 'none';
+      }
       final spare = _spare;
       _spare = null;
+      request.startup?.context({'warm_connection': warmUse});
       if (!_cold) unawaited(_prepareSpare().catchError((Object _) {}));
       if (spare != null) {
         try {
@@ -242,6 +248,7 @@ abstract class RemoteFilePlugin
         } catch (_) {
           // The prepared connection went stale: open a new one.
         }
+        request.startup?.context({'warm_connection': 'stale'});
       }
       final dedicated = playbackPlugin(
         config.copyWith(
