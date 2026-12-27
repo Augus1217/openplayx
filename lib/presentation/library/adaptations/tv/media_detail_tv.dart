@@ -3,7 +3,7 @@ part of '../../media_detail_page.dart';
 /// Television detail page, after tvOS: the artwork fills the screen, the
 /// title, facts and a white focused play button sit at its lower left with
 /// short credits at the right, and the seasons, episode stills, collection,
-/// extras and cast follow below. Files without catalog data keep this layout
+/// extras, cast and genres follow below. Files without catalog data keep this layout
 /// and show what is known about the file. Shares the controller, summary, resource resolution and
 /// season selection with phone and desktop.
 extension _TvMediaDetail on _MediaDetailPageState {
@@ -25,6 +25,10 @@ extension _TvMediaDetail on _MediaDetailPageState {
     final versions = summary.versions;
     final collection = _series ? const <MediaItem>[] : _c.collection;
     final extras = _c.extras;
+    final genres = {
+      for (final g in fields['genres'] as List? ?? [])
+        if (g is String && g.trim().isNotEmpty) g,
+    };
     final overview = fields['overview']?.toString().trim() ?? '';
     final credits = _credits(summary);
     final versionLabel = _versionLabel2(summary);
@@ -462,6 +466,41 @@ extension _TvMediaDetail on _MediaDetailPageState {
                                   padding: const EdgeInsets.only(right: 28),
                                   child: _tvPerson(person),
                                 ),
+                          ],
+                        ),
+                      ),
+                    ],
+                    if (genres.isNotEmpty) ...[
+                      const SizedBox(height: 28),
+                      Padding(
+                        padding: edge.add(const EdgeInsets.only(bottom: 18)),
+                        child: Text(l.detailGenres, style: headline),
+                      ),
+                      Padding(
+                        padding: edge,
+                        child: Wrap(
+                          key: const ValueKey('tv-detail-genres'),
+                          spacing: 12,
+                          runSpacing: 12,
+                          children: [
+                            for (final genre in genres)
+                              TvAction(
+                                key: ValueKey('tv-genre-$genre'),
+                                primary: true,
+                                shape: const StadiumBorder(),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 20,
+                                  vertical: 10,
+                                ),
+                                onPressed: () => _openGenre(genre),
+                                child: Text(
+                                  genre,
+                                  style: const TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
                           ],
                         ),
                       ),

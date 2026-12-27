@@ -6,6 +6,7 @@ import 'package:openplayx/capabilities/library/library_service.dart';
 import 'package:openplayx/core/capabilities/metadata_capability.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
 import 'package:openplayx/presentation/library/media_detail_page.dart';
+import 'package:openplayx/presentation/library/media_tiles.dart';
 import 'package:openplayx/presentation/shared/adaptive/app_experience.dart';
 import 'package:sqlite3/sqlite3.dart';
 
@@ -174,8 +175,75 @@ void main() {
     await _open(tester, library, id);
     expect(_key('tv-detail-collection'), findsNothing);
     expect(_key('tv-detail-extras'), findsNothing);
+    expect(_key('tv-detail-genres'), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
+
+  testWidgets(
+    'TV shows genre tags, opens same-genre poster wall, and restores focus',
+    (tester) async {
+      final library = LibraryService(sqlite3.openInMemory(), startSync: false);
+      addTearDown(library.close);
+      final id = _movie(
+        library,
+        'Solaris',
+        fields: {
+          'genres': ['剧情', '科幻'],
+          'overview': 'Short.',
+          'cast': [
+            {'name': 'Kris', 'role': 'Psychologist'},
+          ],
+        },
+      );
+      _movie(
+        library,
+        'Arrival',
+        fields: {
+          'genres': ['Science Fiction'],
+        },
+      );
+      _movie(
+        library,
+        'Comedy Night',
+        fields: {
+          'genres': ['喜剧'],
+        },
+      );
+      final remote = await _open(tester, library, id);
+      expect(_focused('tv-detail-play'), isTrue);
+
+      // Navigate down past cast to the first genre tag, then right to 科幻.
+      await remote.press(_down);
+      await remote.press(_down);
+      expect(find.text('风格'), findsOneWidget);
+      expect(_key('tv-detail-genres'), findsOneWidget);
+      expect(_focused('tv-genre-剧情'), isTrue);
+      _expectOnScreen(tester);
+      await remote.press(_right);
+      expect(_focused('tv-genre-科幻'), isTrue);
+      _expectOnScreen(tester);
+
+      // OK opens the same-genre poster wall, matching across genre languages.
+      await remote.press(_ok);
+      await tester.pumpAndSettle();
+      expect(find.byType(LibraryGridPage), findsOneWidget);
+      expect(find.byType(LibraryPosterTile), findsNWidgets(2));
+      expect(find.text('Solaris'), findsOneWidget);
+      expect(find.text('Arrival'), findsOneWidget);
+      expect(find.text('Comedy Night'), findsNothing);
+      expect(await remote.page(), isEmpty);
+
+      // Back returns to the detail page with focus on the original genre tag.
+      await remote.menu();
+      await tester.pumpAndSettle();
+      expect(find.byType(LibraryGridPage), findsNothing);
+      expect(find.byType(MediaDetailPage), findsOneWidget);
+      expect(_focused('tv-genre-科幻'), isTrue);
+      expect(await remote.page(), isEmpty);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
 
   testWidgets('TV plays extras of a series with the remote', (tester) async {
     final series = SeriesLibrary.season(8);
