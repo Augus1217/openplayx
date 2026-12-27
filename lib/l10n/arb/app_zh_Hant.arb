@@ -2909,6 +2909,7 @@
   "sourceVoiceFilled": "已按聽到的內容填寫，請核對後再連線，尤其是使用者名稱和密碼。",
   "sourceVoiceNothingHeard": "沒有聽到可以填寫的內容，請再說一次，或手動填寫。",
   "sourceVoiceUnavailable": "語音辨識暫時無法使用，請稍後再試，或手動填寫。",
+  "sourceVoiceQuotaExceeded": "今天的語音辨識次數已用完，請明天再試，或手動填寫。",
   "sourceVoiceFailed": "辨識沒有成功，請檢查網路後重試，或手動填寫。",
   "sourceVoiceChooseType": "已記下你說的內容，選擇來源類型後會填進表單。"
 }

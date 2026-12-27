@@ -9001,6 +9001,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Die Spracherkennung ist gerade nicht verfügbar. Versuchen Sie es später erneut oder füllen Sie das Formular von Hand aus.';
 
   @override
+  String get sourceVoiceQuotaExceeded =>
+      'Die Spracherkennungen für heute sind aufgebraucht. Versuchen Sie es morgen erneut oder füllen Sie das Formular von Hand aus.';
+
+  @override
   String get sourceVoiceFailed =>
       'Die Erkennung war nicht erfolgreich. Prüfen Sie das Netzwerk und versuchen Sie es erneut, oder füllen Sie das Formular von Hand aus.';
 

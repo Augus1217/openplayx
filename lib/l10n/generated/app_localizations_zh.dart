@@ -8216,6 +8216,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sourceVoiceUnavailable => '语音识别暂时不可用，请稍后再试，或手动填写。';
 
   @override
+  String get sourceVoiceQuotaExceeded => '今天的语音识别次数已用完，请明天再试，或手动填写。';
+
+  @override
   String get sourceVoiceFailed => '识别没有成功，请检查网络后重试，或手动填写。';
 
   @override
@@ -16431,6 +16434,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get sourceVoiceUnavailable => '语音识别暂时不可用，请稍后再试，或手动填写。';
+
+  @override
+  String get sourceVoiceQuotaExceeded => '今天的语音识别次数已用完，请明天再试，或手动填写。';
 
   @override
   String get sourceVoiceFailed => '识别没有成功，请检查网络后重试，或手动填写。';
@@ -24651,6 +24657,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get sourceVoiceUnavailable => '語音辨識暫時無法使用，請稍後再試，或手動填寫。';
+
+  @override
+  String get sourceVoiceQuotaExceeded => '今天的語音辨識次數已用完，請明天再試，或手動填寫。';
 
   @override
   String get sourceVoiceFailed => '辨識沒有成功，請檢查網路後重試，或手動填寫。';

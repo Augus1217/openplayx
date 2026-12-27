@@ -8434,6 +8434,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get sourceVoiceUnavailable => '音声認識は現在利用できません。後でもう一度試すか、手動で入力してください。';
 
   @override
+  String get sourceVoiceQuotaExceeded =>
+      '本日の音声認識の利用回数を使い切りました。明日もう一度試すか、手動で入力してください。';
+
+  @override
   String get sourceVoiceFailed => '認識できませんでした。ネットワークを確認して再試行するか、手動で入力してください。';
 
   @override

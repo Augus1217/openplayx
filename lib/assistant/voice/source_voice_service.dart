@@ -87,6 +87,8 @@ class CloudSourceVoiceRecognizer implements SourceVoiceRecognizer {
           throw const VoiceFailure('tooLarge');
         case 422:
           throw const VoiceFailure('empty');
+        case 429 when _dailyQuotaExceeded(response):
+          throw const VoiceFailure('dailyQuotaExceeded');
         case 429 || 503:
           throw const VoiceFailure('unavailable');
         default:
@@ -106,6 +108,19 @@ class CloudSourceVoiceRecognizer implements SourceVoiceRecognizer {
     } finally {
       if (identical(_client, client)) _client = null;
       client.close();
+    }
+  }
+
+  /// Other 429s pass within a minute; this one lasts until the next day.
+  static bool _dailyQuotaExceeded(http.Response response) {
+    try {
+      final json = jsonDecode(utf8.decode(response.bodyBytes));
+      return switch (json) {
+        {'error': {'code': 'platform_quota_exceeded'}} => true,
+        _ => false,
+      };
+    } on FormatException {
+      return false;
     }
   }
 

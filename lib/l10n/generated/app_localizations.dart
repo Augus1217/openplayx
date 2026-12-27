@@ -15622,6 +15622,12 @@ abstract class AppLocalizations {
   /// **'Voice recognition is unavailable right now. Try again later, or fill in the form by hand.'**
   String get sourceVoiceUnavailable;
 
+  /// No description provided for @sourceVoiceQuotaExceeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s voice recognitions are used up. Try again tomorrow, or fill in the form by hand.'**
+  String get sourceVoiceQuotaExceeded;
+
   /// No description provided for @sourceVoiceFailed.
   ///
   /// In en, this message translates to:

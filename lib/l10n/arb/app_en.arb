@@ -4024,6 +4024,7 @@
   "sourceVoiceFilled": "Filled in from what was heard. Check it before connecting, especially the username and password.",
   "sourceVoiceNothingHeard": "Nothing to fill in was heard. Say it again, or fill in the form by hand.",
   "sourceVoiceUnavailable": "Voice recognition is unavailable right now. Try again later, or fill in the form by hand.",
+  "sourceVoiceQuotaExceeded": "Today's voice recognitions are used up. Try again tomorrow, or fill in the form by hand.",
   "sourceVoiceFailed": "Recognition did not succeed. Check your network and try again, or fill in the form by hand.",
   "sourceVoiceChooseType": "Your details are noted. Choose a source type and they go into its form."
 }

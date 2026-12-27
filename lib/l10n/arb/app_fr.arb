@@ -2584,6 +2584,7 @@
   "sourceVoiceFilled": "Rempli d’après ce qui a été entendu. Vérifiez avant de vous connecter, surtout l’identifiant et le mot de passe.",
   "sourceVoiceNothingHeard": "Rien à remplir n’a été entendu. Répétez ou remplissez le formulaire à la main.",
   "sourceVoiceUnavailable": "La reconnaissance vocale est indisponible pour le moment. Réessayez plus tard ou remplissez le formulaire à la main.",
+  "sourceVoiceQuotaExceeded": "Le nombre de reconnaissances vocales du jour est épuisé. Réessayez demain ou remplissez le formulaire à la main.",
   "sourceVoiceFailed": "La reconnaissance n’a pas abouti. Vérifiez le réseau et réessayez, ou remplissez le formulaire à la main.",
   "sourceVoiceChooseType": "Vos informations sont notées. Choisissez un type de source : elles iront dans son formulaire."
 }

@@ -132,9 +132,24 @@ void main() {
 
     test('maps failures', () async {
       await expectLater(ask(200, {'intent': 'other'}), fails('nothingHeard'));
-      await expectLater(ask(422, {'error': <String, Object?>{}}), fails('empty'));
+      await expectLater(
+        ask(422, {'error': <String, Object?>{}}),
+        fails('empty'),
+      );
       await expectLater(ask(413, ''), fails('tooLarge'));
       await expectLater(ask(429, ''), fails('unavailable'));
+      await expectLater(
+        ask(429, {
+          'error': {'code': 'rate_limit_exceeded'},
+        }),
+        fails('unavailable'),
+      );
+      await expectLater(
+        ask(429, {
+          'error': {'code': 'platform_quota_exceeded'},
+        }),
+        fails('dailyQuotaExceeded'),
+      );
       await expectLater(ask(503, ''), fails('unavailable'));
       await expectLater(ask(502, 'error code: 502'), fails('recognition'));
       await expectLater(ask(200, 'not json'), fails('recognition'));
@@ -273,6 +288,37 @@ void main() {
     await tap(tester, 'source-voice-retry');
     expect(key('source-voice-finish'), findsOneWidget);
     expect(recorder.starts, 2);
+  });
+
+  testWidgets('a used-up daily quota offers no retry, only closing', (
+    tester,
+  ) async {
+    recognizer.failure = 'dailyQuotaExceeded';
+    await pumpForm(tester);
+    await tap(tester, 'source-voice-fill');
+    await tap(tester, 'source-voice-confirm');
+    await tap(tester, 'source-voice-finish');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('今天的语音识别次数已用完'), findsOneWidget);
+    expect(key('source-voice-retry'), findsNothing);
+    expect(key('source-voice-cancel'), findsNothing);
+    // A remote closes it without moving the focus.
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(key('source-voice-dialog'), findsNothing);
+    expect(find.byType(SourceInstanceForm), findsOneWidget);
+    expect(recorder.starts, 1);
+  });
+
+  testWidgets('a temporary failure can be retried', (tester) async {
+    recognizer.failure = 'unavailable';
+    await pumpForm(tester);
+    await tap(tester, 'source-voice-fill');
+    await tap(tester, 'source-voice-confirm');
+    await tap(tester, 'source-voice-finish');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('语音识别暂时不可用'), findsOneWidget);
+    expect(key('source-voice-retry'), findsOneWidget);
   });
 
   testWidgets('stops and recognizes by itself at the time limit', (

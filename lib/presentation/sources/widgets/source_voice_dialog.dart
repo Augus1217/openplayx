@@ -69,6 +69,7 @@ class _SourceVoiceDialogState extends State<_SourceVoiceDialog> {
     'empty' => l.voiceEmpty,
     'nothingHeard' => l.sourceVoiceNothingHeard,
     'unavailable' => l.sourceVoiceUnavailable,
+    'dailyQuotaExceeded' => l.sourceVoiceQuotaExceeded,
     _ => l.sourceVoiceFailed,
   };
 
@@ -93,6 +94,9 @@ class _SourceVoiceDialogState extends State<_SourceVoiceDialog> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final theme = ShadTheme.of(context);
+    // Recording again cannot succeed today, so closing is the only action.
+    final exhausted =
+        _c.step == SourceVoiceStep.failed && _c.error == 'dailyQuotaExceeded';
     final (Widget body, Widget? primary) = switch (_c.step) {
       SourceVoiceStep.notice => (
         Column(
@@ -145,6 +149,15 @@ class _SourceVoiceDialogState extends State<_SourceVoiceDialog> {
       ),
       SourceVoiceStep.recognizing ||
       SourceVoiceStep.done => (_waiting(l.sourceVoiceRecognizing), null),
+      SourceVoiceStep.failed when exhausted => (
+        AppAlert.error(title: _failure(l)),
+        ShadButton(
+          key: const ValueKey('source-voice-close'),
+          autofocus: true,
+          onPressed: () => Navigator.pop(context),
+          child: Text(l.close),
+        ),
+      ),
       SourceVoiceStep.failed => (
         AppAlert.error(title: _failure(l)),
         ShadButton(
@@ -160,11 +173,12 @@ class _SourceVoiceDialogState extends State<_SourceVoiceDialog> {
       constraints: const BoxConstraints(maxWidth: 480),
       title: Text(l.sourceVoiceFill),
       actions: [
-        ShadButton.outline(
-          key: const ValueKey('source-voice-cancel'),
-          onPressed: () => Navigator.pop(context),
-          child: Text(l.cancel),
-        ),
+        if (!exhausted)
+          ShadButton.outline(
+            key: const ValueKey('source-voice-cancel'),
+            onPressed: () => Navigator.pop(context),
+            child: Text(l.cancel),
+          ),
         ?primary,
       ],
       child: Padding(

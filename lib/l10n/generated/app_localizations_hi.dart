@@ -8848,6 +8848,10 @@ class AppLocalizationsHi extends AppLocalizations {
       'आवाज़ की पहचान अभी उपलब्ध नहीं है। बाद में कोशिश करें या फ़ॉर्म खुद भरें।';
 
   @override
+  String get sourceVoiceQuotaExceeded =>
+      'आज के लिए आवाज़ पहचान की सीमा पूरी हो गई है। कल फिर कोशिश करें या फ़ॉर्म खुद भरें।';
+
+  @override
   String get sourceVoiceFailed =>
       'पहचान नहीं हो सकी। नेटवर्क जाँचकर फिर कोशिश करें, या फ़ॉर्म खुद भरें।';
 

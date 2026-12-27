@@ -8985,6 +8985,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'El reconocimiento de voz no está disponible ahora. Inténtalo más tarde o rellena el formulario a mano.';
 
   @override
+  String get sourceVoiceQuotaExceeded =>
+      'Se han agotado los reconocimientos de voz de hoy. Inténtalo mañana o rellena el formulario a mano.';
+
+  @override
   String get sourceVoiceFailed =>
       'No se ha podido reconocer. Comprueba la red e inténtalo de nuevo, o rellena el formulario a mano.';
 

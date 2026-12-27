@@ -8994,6 +8994,10 @@ class AppLocalizationsRu extends AppLocalizations {
       'Распознавание речи сейчас недоступно. Повторите позже или заполните форму вручную.';
 
   @override
+  String get sourceVoiceQuotaExceeded =>
+      'Лимит распознаваний речи на сегодня исчерпан. Повторите завтра или заполните форму вручную.';
+
+  @override
   String get sourceVoiceFailed =>
       'Распознать не удалось. Проверьте сеть и повторите или заполните форму вручную.';
 

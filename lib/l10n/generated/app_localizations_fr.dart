@@ -9013,6 +9013,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'La reconnaissance vocale est indisponible pour le moment. Réessayez plus tard ou remplissez le formulaire à la main.';
 
   @override
+  String get sourceVoiceQuotaExceeded =>
+      'Le nombre de reconnaissances vocales du jour est épuisé. Réessayez demain ou remplissez le formulaire à la main.';
+
+  @override
   String get sourceVoiceFailed =>
       'La reconnaissance n’a pas abouti. Vérifiez le réseau et réessayez, ou remplissez le formulaire à la main.';
 

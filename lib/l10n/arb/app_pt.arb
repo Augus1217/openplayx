@@ -2584,6 +2584,7 @@
   "sourceVoiceFilled": "Preenchido com o que foi ouvido. Confira antes de conectar, principalmente o usuário e a senha.",
   "sourceVoiceNothingHeard": "Nada para preencher foi ouvido. Fale de novo ou preencha o formulário manualmente.",
   "sourceVoiceUnavailable": "O reconhecimento de voz não está disponível agora. Tente mais tarde ou preencha o formulário manualmente.",
+  "sourceVoiceQuotaExceeded": "Os reconhecimentos de voz de hoje acabaram. Tente novamente amanhã ou preencha o formulário manualmente.",
   "sourceVoiceFailed": "O reconhecimento não funcionou. Verifique a rede e tente de novo, ou preencha o formulário manualmente.",
   "sourceVoiceChooseType": "Seus dados foram anotados. Escolha um tipo de fonte e eles irão para o formulário."
 }

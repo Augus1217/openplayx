@@ -8846,6 +8846,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Voice recognition is unavailable right now. Try again later, or fill in the form by hand.';
 
   @override
+  String get sourceVoiceQuotaExceeded =>
+      'Today\'s voice recognitions are used up. Try again tomorrow, or fill in the form by hand.';
+
+  @override
   String get sourceVoiceFailed =>
       'Recognition did not succeed. Check your network and try again, or fill in the form by hand.';
 

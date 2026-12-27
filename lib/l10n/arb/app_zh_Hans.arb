@@ -2919,6 +2919,7 @@
   "sourceVoiceFilled": "已按听到的内容填写，请核对后再连接，尤其是用户名和密码。",
   "sourceVoiceNothingHeard": "没有听到可以填写的内容，请再说一次，或手动填写。",
   "sourceVoiceUnavailable": "语音识别暂时不可用，请稍后再试，或手动填写。",
+  "sourceVoiceQuotaExceeded": "今天的语音识别次数已用完，请明天再试，或手动填写。",
   "sourceVoiceFailed": "识别没有成功，请检查网络后重试，或手动填写。",
   "sourceVoiceChooseType": "已记下你说的内容，选择来源类型后会填进表单。"
 }

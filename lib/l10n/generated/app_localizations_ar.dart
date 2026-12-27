@@ -8798,6 +8798,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'التعرف على الصوت غير متاح حاليًا. حاول لاحقًا أو املأ النموذج يدويًا.';
 
   @override
+  String get sourceVoiceQuotaExceeded =>
+      'استُنفدت مرات التعرف على الصوت لهذا اليوم. حاول غدًا أو املأ النموذج يدويًا.';
+
+  @override
   String get sourceVoiceFailed =>
       'لم ينجح التعرف. تحقق من الشبكة وحاول مجددًا، أو املأ النموذج يدويًا.';
 
