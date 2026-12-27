@@ -528,8 +528,13 @@ class ControlledBackend extends FakeBackend {
     _emit(volume: volume);
   }
 
+  /// Counters of the engine; without it only [reportsFrames] counts.
+  PlayerStats Function()? stats;
+
   @override
-  Future<PlayerStats?> getStats() => reportsFrames
+  Future<PlayerStats?> getStats() => stats != null
+      ? Future.value(stats!())
+      : reportsFrames
       ? Future.value(PlayerStats(displayedPictures: _displayed))
       : super.getStats();
 

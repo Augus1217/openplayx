@@ -449,12 +449,25 @@ extension _TvPlayer on PlayerPageState {
   }
 
   /// Up from the controls reaches the skip prompt above them, down leaves it.
-  /// It never comes to the viewer by itself.
+  /// It never comes to the viewer by itself. The button for an easier version
+  /// of the video is above it.
   bool _tvFocusSkip(TraversalDirection direction) {
-    if (_panel != PlayerPanel.none || _skipFocus.context == null) return false;
+    final skip = _skipFocus.context != null;
+    final strain = _strainFocus.context != null;
+    if (_panel != PlayerPanel.none || !skip && !strain) return false;
+    if (_strainFocus.hasFocus) {
+      if (direction == TraversalDirection.down) {
+        (skip ? _skipFocus : _tvFocus['play']!).requestFocus();
+      }
+      return true;
+    }
     final focused = FocusManager.instance.primaryFocus?.context
         ?.findAncestorWidgetOfExactType<PlayerSkipPrompt>();
     if (focused != null) {
+      if (strain && direction == TraversalDirection.up) {
+        _strainFocus.requestFocus();
+        return true;
+      }
       if (direction != TraversalDirection.down) return false;
       _tvFocus['play']!.requestFocus();
       return true;
@@ -464,7 +477,7 @@ extension _TvPlayer on PlayerPageState {
         _tvFocus['back']!.hasFocus) {
       return false;
     }
-    _skipFocus.requestFocus();
+    (skip ? _skipFocus : _strainFocus).requestFocus();
     return true;
   }
 

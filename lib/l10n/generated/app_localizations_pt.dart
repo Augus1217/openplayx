@@ -2797,6 +2797,24 @@ class AppLocalizationsPt extends AppLocalizations {
   String get plSeekTimedOut => 'Tempo esgotado ao pular';
 
   @override
+  String get plTooSlow =>
+      'Este vídeo exige demais para ser reproduzido com fluidez neste dispositivo. Tente uma versão com taxa de bits menor ou um dispositivo mais potente.';
+
+  @override
+  String plTooSlowSwitch(String quality) {
+    return 'Mudar para $quality';
+  }
+
+  @override
+  String get plTooSlowSwitchLighter => 'Mudar para uma taxa de bits menor';
+
+  @override
+  String get plTooSlowDismiss => 'Entendi';
+
+  @override
+  String get plTooSlowFailed => 'Não foi possível trocar de versão';
+
+  @override
   String plSeekDone(String time) {
     return 'Posição: $time';
   }

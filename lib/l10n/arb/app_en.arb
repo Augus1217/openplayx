@@ -1330,6 +1330,18 @@
   "plSeekBuffering": "Buffering…",
   "plSeekFailed": "Seek failed",
   "plSeekTimedOut": "Seek timed out",
+  "plTooSlow": "This video is too demanding for this device to play smoothly. Try a version with a lower bit rate or a more powerful device.",
+  "plTooSlowSwitch": "Switch to {quality}",
+  "@plTooSlowSwitch": {
+    "placeholders": {
+      "quality": {
+        "type": "String"
+      }
+    }
+  },
+  "plTooSlowSwitchLighter": "Switch to a lower bit rate",
+  "plTooSlowDismiss": "Got it",
+  "plTooSlowFailed": "Could not switch versions",
   "plSeekDone": "Moved to {time}",
   "@plSeekDone": {
     "placeholders": {

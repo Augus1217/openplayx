@@ -2659,6 +2659,24 @@ class AppLocalizationsJa extends AppLocalizations {
   String get plSeekTimedOut => '移動がタイムアウトしました';
 
   @override
+  String get plTooSlow =>
+      'この端末では、この高画質動画を滑らかに再生できない可能性があります。ビットレートの低いバージョンか、より高性能な端末をお試しください。';
+
+  @override
+  String plTooSlowSwitch(String quality) {
+    return '$quality に切り替え';
+  }
+
+  @override
+  String get plTooSlowSwitchLighter => '低ビットレート版に切り替え';
+
+  @override
+  String get plTooSlowDismiss => 'OK';
+
+  @override
+  String get plTooSlowFailed => 'バージョンを切り替えられませんでした';
+
+  @override
   String plSeekDone(String time) {
     return '$time に移動しました';
   }

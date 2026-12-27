@@ -2752,6 +2752,24 @@ class AppLocalizationsHi extends AppLocalizations {
   String get plSeekTimedOut => 'स्थान पर जाने का समय समाप्त';
 
   @override
+  String get plTooSlow =>
+      'यह वीडियो इस डिवाइस पर सुचारू रूप से चलने के लिए बहुत भारी है। कम बिटरेट वाला संस्करण या अधिक शक्तिशाली डिवाइस आज़माएँ।';
+
+  @override
+  String plTooSlowSwitch(String quality) {
+    return '$quality पर जाएँ';
+  }
+
+  @override
+  String get plTooSlowSwitchLighter => 'कम बिटरेट पर जाएँ';
+
+  @override
+  String get plTooSlowDismiss => 'ठीक है';
+
+  @override
+  String get plTooSlowFailed => 'संस्करण बदला नहीं जा सका';
+
+  @override
   String plSeekDone(String time) {
     return '$time पर पहुँचे';
   }

@@ -2628,6 +2628,23 @@ class AppLocalizationsZh extends AppLocalizations {
   String get plSeekTimedOut => '定位超时';
 
   @override
+  String get plTooSlow => '当前设备可能无法流畅播放这么高清的视频，建议换用码率更低的版本，或性能更强的设备。';
+
+  @override
+  String plTooSlowSwitch(String quality) {
+    return '切换到 $quality';
+  }
+
+  @override
+  String get plTooSlowSwitchLighter => '切换到更低码率版本';
+
+  @override
+  String get plTooSlowDismiss => '知道了';
+
+  @override
+  String get plTooSlowFailed => '无法切换版本';
+
+  @override
   String plSeekDone(String time) {
     return '已定位到 $time';
   }
@@ -10737,6 +10754,23 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get plSeekTimedOut => '定位超时';
+
+  @override
+  String get plTooSlow => '当前设备可能无法流畅播放这么高清的视频，建议换用码率更低的版本，或性能更强的设备。';
+
+  @override
+  String plTooSlowSwitch(String quality) {
+    return '切换到 $quality';
+  }
+
+  @override
+  String get plTooSlowSwitchLighter => '切换到更低码率版本';
+
+  @override
+  String get plTooSlowDismiss => '知道了';
+
+  @override
+  String get plTooSlowFailed => '无法切换版本';
 
   @override
   String plSeekDone(String time) {
@@ -18849,6 +18883,23 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get plSeekTimedOut => '定位逾時';
+
+  @override
+  String get plTooSlow => '目前裝置可能無法流暢播放這麼高畫質的影片，建議改用位元率較低的版本，或效能更強的裝置。';
+
+  @override
+  String plTooSlowSwitch(String quality) {
+    return '切換至 $quality';
+  }
+
+  @override
+  String get plTooSlowSwitchLighter => '切換至較低位元率版本';
+
+  @override
+  String get plTooSlowDismiss => '知道了';
+
+  @override
+  String get plTooSlowFailed => '無法切換版本';
 
   @override
   String plSeekDone(String time) {

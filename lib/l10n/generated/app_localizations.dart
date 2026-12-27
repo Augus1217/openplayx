@@ -5092,6 +5092,36 @@ abstract class AppLocalizations {
   /// **'Seek timed out'**
   String get plSeekTimedOut;
 
+  /// No description provided for @plTooSlow.
+  ///
+  /// In en, this message translates to:
+  /// **'This video is too demanding for this device to play smoothly. Try a version with a lower bit rate or a more powerful device.'**
+  String get plTooSlow;
+
+  /// No description provided for @plTooSlowSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to {quality}'**
+  String plTooSlowSwitch(String quality);
+
+  /// No description provided for @plTooSlowSwitchLighter.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to a lower bit rate'**
+  String get plTooSlowSwitchLighter;
+
+  /// No description provided for @plTooSlowDismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it'**
+  String get plTooSlowDismiss;
+
+  /// No description provided for @plTooSlowFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not switch versions'**
+  String get plTooSlowFailed;
+
   /// No description provided for @plSeekDone.
   ///
   /// In en, this message translates to:

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
@@ -306,6 +307,99 @@ class StreamGateway {
         await stream.release();
         if (sharedClient == null) client.close(force: true);
       },
+    );
+  }
+
+  static final _credential = RegExp(
+    r'(?:api_?key|token|x-emby-token)=[^&"\s]*&?',
+    caseSensitive: false,
+  );
+
+  /// Serves the HLS stream at [uri]. Its playlists name their parts relative
+  /// to themselves, so everything below the folder of [uri] is served, and
+  /// nothing else. [headers] sign every request; credentials that the server
+  /// writes into a playlist never reach the player.
+  static Future<PlayableStream> hls(
+    Uri uri,
+    Map<String, String> headers, {
+    required HttpClient client,
+  }) async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    final port = server.port;
+    final random = Random.secure();
+    final key = List.generate(
+      32,
+      (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+    ).join();
+    final folder = uri.pathSegments.sublist(0, uri.pathSegments.length - 1);
+    Future<void> forward(HttpRequest request) async {
+      final parts = request.uri.pathSegments;
+      if (parts.length < 2 ||
+          parts.first != key ||
+          parts.contains('..') ||
+          !['GET', 'HEAD'].contains(request.method)) {
+        request.response.statusCode = HttpStatus.notFound;
+        return;
+      }
+      final upstream = await client.openUrl(
+        request.method,
+        Uri(
+          scheme: uri.scheme,
+          host: uri.host,
+          port: uri.port,
+          pathSegments: [...folder, ...parts.skip(1)],
+          query: request.uri.hasQuery ? request.uri.query : null,
+        ),
+      );
+      // Do not forward credentials to redirects, even to a LAN host.
+      upstream.followRedirects = false;
+      headers.forEach(upstream.headers.set);
+      final range = request.headers.value('range');
+      if (range != null) upstream.headers.set('Range', range);
+      final result = await upstream.close();
+      if (result.isRedirect) {
+        request.response.statusCode = HttpStatus.badGateway;
+        await result.drain<void>();
+        return;
+      }
+      request.response.statusCode = result.statusCode;
+      final type = result.headers.value('content-type');
+      if (type != null) request.response.headers.set('content-type', type);
+      if (parts.last.endsWith('.m3u8')) {
+        final text = await utf8.decoder.bind(result).join();
+        request.response.write(text.replaceAll(_credential, ''));
+        return;
+      }
+      for (final name in ['content-length', 'content-range', 'accept-ranges']) {
+        final value = result.headers.value(name);
+        if (value != null) request.response.headers.set(name, value);
+      }
+      await request.response.addStream(result);
+    }
+
+    server.listen((request) async {
+      try {
+        await forward(request);
+      } catch (_) {
+        // Never forward exception text (it can contain upstream credentials).
+        try {
+          request.response.statusCode = HttpStatus.badGateway;
+        } catch (_) {}
+      } finally {
+        try {
+          await request.response.close();
+        } catch (_) {}
+      }
+    });
+    return PlayableStream(
+      Uri(
+        scheme: 'http',
+        host: '127.0.0.1',
+        port: port,
+        pathSegments: [key, uri.pathSegments.last],
+        query: uri.hasQuery ? uri.query : null,
+      ),
+      release: () async => server.close(force: true),
     );
   }
 }

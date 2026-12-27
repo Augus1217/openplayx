@@ -2,11 +2,17 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:openplayx/capabilities/sources/source_manager.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
+import 'package:openplayx/data/configuration/source_configuration_service.dart';
 import 'package:openplayx/data/sources/media_server_sources.dart';
 import 'package:openplayx/data/sources/source_config.dart';
+import 'package:sqlite3/sqlite3.dart';
 
 void main() {
+  // The source manager needs the binding, which blocks HTTP by default.
+  TestWidgetsFlutterBinding.ensureInitialized();
+  HttpOverrides.global = null;
   late HttpServer server;
   late JellyfinPlugin plugin;
   late List<Map<String, dynamic>> negotiations;
@@ -14,11 +20,13 @@ void main() {
   late List<(String, Map<String, dynamic>)> reports;
   late String transcodingUrl;
   late int bytesRequested;
+  late List<Uri> hlsRequests;
   setUp(() async {
     negotiations = [];
     stopped = [];
     reports = [];
     bytesRequested = 0;
+    hlsRequests = [];
     transcodingUrl = '/base/Videos/movie/stream.ts?VideoCodec=copy&AudioCodec=copy&ApiKey=secret';
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     plugin = JellyfinPlugin(
@@ -52,6 +60,50 @@ void main() {
               {'Id': 'source'},
             ],
           };
+        case '/base/Users/user/Items/film':
+          response = {
+            'Id': 'film',
+            'MediaType': 'Video',
+            'MediaSources': [
+              {'Id': 'uhd'},
+            ],
+          };
+        case '/base/Items/film/PlaybackInfo':
+          expect(r.contentLength, isPositive, reason: 'Emby needs it');
+          final body = jsonDecode(
+            await utf8.decoder.bind(r).join(),
+          ) as Map<String, dynamic>;
+          negotiations.add(body);
+          final profile = body['DeviceProfile'] as Map<String, dynamic>;
+          final hls = (profile['TranscodingProfiles'] as List).any(
+            (p) => (p as Map)['Protocol'] == 'hls',
+          );
+          response = {
+            'PlaySessionId': 'session-${negotiations.length}',
+            'MediaSources': [
+              {
+                'Id': 'uhd',
+                'Container': 'mkv',
+                'SupportsDirectPlay': body['EnableDirectPlay'],
+                'SupportsTranscoding': hls,
+                'TranscodingSubProtocol': 'hls',
+                'TranscodingUrl': transcodingUrl,
+              },
+            ],
+          };
+        case '/base/videos/film/master.m3u8':
+          hlsRequests.add(r.uri);
+          r.response.headers.contentType = ContentType('application', 'x-mpegURL');
+          r.response.write(
+            '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1\n'
+            'main.m3u8?MediaSourceId=uhd&ApiKey=secret&VideoBitrate=5\n',
+          );
+        case '/base/videos/film/hls1/main/0.ts':
+          hlsRequests.add(r.uri);
+          r.response.add([7, 8, 9]);
+        case '/base/videos/film/moved.ts':
+          r.response.statusCode = 302;
+          r.response.headers.set('location', 'http://foreign.invalid/x');
         case '/base/Items/movie/PlaybackInfo':
           final body = jsonDecode(
             await utf8.decoder.bind(r).join(),
@@ -213,4 +265,125 @@ void main() {
       expect(stopped, ['session-1', 'session-2']);
     },
   );
+
+  group('a version converted by the server', () {
+    setUp(
+      () => transcodingUrl =
+          '/base/videos/film/master.m3u8?MediaSourceId=uhd&ApiKey=secret',
+    );
+    Future<PlayableStream> film() => plugin.resolve(
+      const ResolveRequest(ResourceRef('jf', 'film')),
+      CallContext.forInstance('jf'),
+    );
+    Future<(int, String)> get(Uri uri) async {
+      final client = HttpClient();
+      try {
+        final response = await (await client.getUrl(uri)).close();
+        return (
+          response.statusCode,
+          await latin1.decoder.bind(response).join(),
+        );
+      } finally {
+        client.close(force: true);
+      }
+    }
+
+    test('is asked for with a size and a bit rate, as a playlist', () async {
+      final direct = await film();
+      final lighter = await direct.lighter!(1080);
+      expect(lighter.playbackMethod, 'Transcode');
+      expect(lighter.lighter, isNull);
+      final asked = negotiations.last;
+      expect(asked['MediaSourceId'], 'uhd');
+      expect(asked['MaxStreamingBitrate'], 10000000);
+      expect(asked['EnableDirectPlay'], isFalse);
+      expect(asked['EnableDirectStream'], isFalse);
+      expect(asked['AllowVideoStreamCopy'], isFalse);
+      expect(
+        jsonEncode(asked['DeviceProfile']),
+        allOf(
+          contains('"Property":"Width","Value":"1920"'),
+          contains('"Property":"Height","Value":"1080"'),
+        ),
+      );
+      final smaller = await direct.lighter!(720);
+      expect(negotiations.last['MaxStreamingBitrate'], 5000000);
+      await lighter.release();
+      await smaller.release();
+      await direct.release();
+      expect(stopped, ['session-2', 'session-3', 'session-1']);
+    });
+
+    test('reaches the player without the credentials', () async {
+      final direct = await film();
+      final lighter = await direct.lighter!(1080);
+      expect(lighter.uri.host, '127.0.0.1');
+      expect(lighter.uri.toString(), isNot(contains('secret')));
+      final (status, playlist) = await get(lighter.uri);
+      expect(status, 200);
+      expect(playlist, isNot(contains('secret')));
+      expect(playlist, contains('main.m3u8?MediaSourceId=uhd&VideoBitrate=5\n'));
+      expect(hlsRequests.single.toString(), isNot(contains('secret')));
+      expect(await get(lighter.uri.resolve('hls1/main/0.ts')), (
+        200,
+        '\x07\x08\x09',
+      ));
+      await lighter.release();
+      await direct.release();
+      await expectLater(get(lighter.uri), throwsA(isA<SocketException>()));
+    });
+
+    test('opens nothing but its own folder and follows no redirect', () async {
+      final direct = await film();
+      final lighter = await direct.lighter!(1080);
+      expect((await get(lighter.uri.resolve('moved.ts'))).$1, 502);
+      expect((await get(lighter.uri.resolve('/Users/user/Items/film'))).$1, 404);
+      final key = lighter.uri.pathSegments.first;
+      expect(
+        (await get(
+          Uri.parse('http://127.0.0.1:${lighter.uri.port}/$key/%2E%2E/movie/stream'),
+        )).$1,
+        404,
+      );
+      expect(
+        (await get(
+          Uri.parse(
+            'http://127.0.0.1:${lighter.uri.port}/$key/..%2F..%2FUsers',
+          ),
+        )).$1,
+        404,
+      );
+      await lighter.release();
+      await direct.release();
+    });
+
+    test('is offered by the source manager', () async {
+      final service = SourceConfigurationService(sqlite3.openInMemory());
+      final manager = SourceManager(configuration: service);
+      addTearDown(() async {
+        await manager.dispose();
+        service.close();
+      });
+      await manager.save(plugin.config, 'secret');
+      final direct = await manager.resolve(const ResourceRef('jf', 'film'));
+      final lighter = await direct.lighter!(1080);
+      expect(lighter.playbackMethod, 'Transcode');
+      expect((await get(lighter.uri)).$1, 200);
+      await direct.release();
+      expect((await get(lighter.uri)).$1, 200);
+      await lighter.release();
+      expect(stopped, ['session-1', 'session-2']);
+    });
+
+    test('fails and ends its session when the server refuses', () async {
+      transcodingUrl = 'https://foreign.invalid/master.m3u8?ApiKey=secret';
+      final direct = await film();
+      await expectLater(
+        direct.lighter!(1080),
+        throwsA(isA<PluginException>()),
+      );
+      expect(stopped, ['session-2']);
+      await direct.release();
+    });
+  });
 }

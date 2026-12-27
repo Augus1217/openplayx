@@ -131,6 +131,7 @@ class PlayableStream {
     this.uri, {
     Future<void> Function()? release,
     this.fallback,
+    this.lighter,
     this.playbackMethod,
     this.progress,
     this.startup,
@@ -145,6 +146,11 @@ class PlayableStream {
 
   /// One controlled server-side retry, after stopping the current backend.
   final Future<PlayableStream> Function()? fallback;
+
+  /// Another stream of the same media that the source converts to at most
+  /// this many lines, for a device that is too slow for the original. Null
+  /// when the source cannot. This handle stays usable.
+  final Future<PlayableStream> Function(int lines)? lighter;
   final String? playbackMethod;
   final PlaybackProgressReport? progress;
 

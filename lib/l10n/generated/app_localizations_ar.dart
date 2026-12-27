@@ -2761,6 +2761,24 @@ class AppLocalizationsAr extends AppLocalizations {
   String get plSeekTimedOut => 'انتهت مهلة الانتقال';
 
   @override
+  String get plTooSlow =>
+      'هذا الفيديو يتطلب إمكانات أعلى من أن يشغّله هذا الجهاز بسلاسة. جرّب نسخة بمعدل بت أقل أو جهازًا أقوى.';
+
+  @override
+  String plTooSlowSwitch(String quality) {
+    return 'التبديل إلى $quality';
+  }
+
+  @override
+  String get plTooSlowSwitchLighter => 'التبديل إلى معدل بت أقل';
+
+  @override
+  String get plTooSlowDismiss => 'حسنًا';
+
+  @override
+  String get plTooSlowFailed => 'تعذّر تبديل النسخة';
+
+  @override
   String plSeekDone(String time) {
     return 'تم الانتقال إلى $time';
   }

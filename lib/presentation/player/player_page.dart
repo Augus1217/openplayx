@@ -56,6 +56,7 @@ import 'widgets/player_segmented_tabs.dart';
 import 'widgets/online_subtitle_panel.dart';
 import 'widgets/subtitle_alignment_panel.dart';
 import 'widgets/player_skip_prompt.dart';
+import 'widgets/player_strain_notice.dart';
 import '../../platform/window/window_fullscreen.dart';
 import '../../app/snapshot_tour.dart';
 import '../../core/format/byte_size.dart';
@@ -590,6 +591,11 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   };
   final _skipKey = GlobalKey();
   final _skipFocus = FocusNode(debugLabel: 'player-skip');
+  final _strainFocus = FocusNode(debugLabel: 'player-strain');
+  Timer? _strainHide;
+
+  /// The notice goes away by itself, but not from under the focus.
+  static const _strainHold = Duration(seconds: 20);
   final _tvPanelScope = FocusScopeNode(
     debugLabel: 'tv-player-panel',
     traversalEdgeBehavior: TraversalEdgeBehavior.closedLoop,
@@ -1600,6 +1606,9 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     _osdMedia = _player.mediaEpoch;
     _osd.addListener(_osdChanged);
     _tvFocus['retry']!.addListener(_syncOsdHold);
+    _player
+      ..addListener(_syncStrain)
+      ..refreshRate = () => mounted ? View.of(context).display.refreshRate : 0;
     _contextMenu.addListener(_menuChanged);
     // After the controller, which tracks the position first.
     _backend.addListener(_syncOsd);
@@ -1755,6 +1764,8 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     // "hidden" when minimised or covered by another window; like VLC they keep
     // playing.
     _appAway = away;
+    _player.pictureVisible =
+        !away && (state != AppLifecycleState.inactive || !_mobileDisplay);
     // Native breadcrumbs already record the app lifecycle; this snapshot adds
     // the player state needed to investigate surface recreation on resume.
     _recordViewLifecycle('app_${state.name}');
@@ -1989,7 +2000,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> playSelection(SourceSelection selection) {
+  Future<void> playSelection(SourceSelection selection, {Duration? at}) {
     if (_closing || _busy) return selection.stream.release();
     final ref = selection.ref;
     _diagnosticResource = ref;
@@ -2010,7 +2021,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
               await _playSelection(replacement, retryPosition: position);
             }
           };
-    return _openingMedia = _playSelection(selection);
+    return _openingMedia = _playSelection(selection, retryPosition: at);
   }
 
   Future<void> _playSelection(
@@ -2103,6 +2114,8 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     _playerFocus.dispose();
     _contextMenu.dispose();
     _skipFocus.dispose();
+    _strainHide?.cancel();
+    _strainFocus.dispose();
     _tvPanelScope.dispose();
     _tvErrorScope.dispose();
     for (final node in _tvFocus.values) {
@@ -2903,15 +2916,54 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   );
 
   /// Keeps its state where the TV controls move it.
-  Widget _skipPrompt() => PlayerSkipPrompt(
-    key: _skipKey,
-    backend: _backend,
-    ref: _history.session.ref,
-    enabled: !_locked && _player.canControlMedia,
-    seek: _seekAbsolute,
-    focusNode: _skipFocus,
-    onFocusLost: _focusReturns,
+  Widget _skipPrompt() => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.end,
+    children: [
+      if (_player.strained && !_locked && _player.canControlMedia)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: _strainNotice(),
+        ),
+      PlayerSkipPrompt(
+        key: _skipKey,
+        backend: _backend,
+        ref: _history.session.ref,
+        enabled: !_locked && _player.canControlMedia,
+        seek: _seekAbsolute,
+        focusNode: _skipFocus,
+        onFocusLost: _focusReturns,
+      ),
+    ],
   );
+
+  Widget _strainNotice() {
+    final lighter = _player.lighter;
+    return PlayerStrainNotice(
+      television: _television,
+      lines: lighter?.lines,
+      focusNode: _strainFocus,
+      onSwitch: lighter == null ? null : () => unawaited(_playLighter()),
+      onDismiss: _dismissStrain,
+    );
+  }
+
+  void _dismissStrain() {
+    final focused = _strainFocus.hasFocus;
+    _player.dismissStrain();
+    if (focused) _focusReturns();
+  }
+
+  void _syncStrain() {
+    if (!_player.strained) {
+      _strainHide?.cancel();
+      _strainHide = null;
+      return;
+    }
+    _strainHide ??= Timer.periodic(_strainHold, (_) {
+      if (!_strainFocus.hasFocus) _dismissStrain();
+    });
+  }
 
   /// The focused button above the video went away: keeps the remote and the
   /// keys working.

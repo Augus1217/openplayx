@@ -170,8 +170,11 @@ class SourceHttp {
       request.followRedirects = false;
       _headers.forEach(request.headers.set);
       if (body != null) {
+        final bytes = utf8.encode(jsonEncode(body));
         request.headers.contentType = ContentType.json;
-        request.write(jsonEncode(body));
+        // Emby takes a body of unknown length for an empty one.
+        request.contentLength = bytes.length;
+        request.add(bytes);
       }
       final response = await request.close().timeout(
         Duration(seconds: config.requestTimeoutSeconds),
@@ -500,6 +503,31 @@ class SourceHttp {
     }
   }
 
+  /// Like [stream], for a playlist and the parts below its folder.
+  Future<PlayableStream> hls(String path, Map<String, String> query) async {
+    final connection = await _connect(playback: true);
+    try {
+      final stream = await StreamGateway.hls(
+        uri(path, query, connection.address),
+        _headers,
+        client: connection.client,
+      );
+      return PlayableStream(
+        stream.uri,
+        release: () async {
+          try {
+            await stream.release();
+          } finally {
+            connection.close();
+          }
+        },
+      );
+    } catch (_) {
+      connection.close();
+      rethrow;
+    }
+  }
+
   void close() {
     unawaited(coolDown());
     _closed = true;
@@ -730,33 +758,13 @@ class JellyfinPlugin
     ],
   };
 
-  Future<PlayableStream> _playback(
-    String id,
-    String sourceId, {
-    bool fallback = false,
-    MediaPreviews? previews,
-    List<MediaChapter> chapters = const [],
-  }) async {
-    final info = await http.request(
-      'Items/$id/PlaybackInfo',
-      body: {
-        'UserId': config.userId,
-        'MediaSourceId': sourceId,
-        'EnableDirectPlay': !fallback,
-        'EnableDirectStream': true,
-        'EnableTranscoding': true,
-        'AllowVideoStreamCopy': true,
-        'AllowAudioStreamCopy': true,
-        'DeviceProfile': _profile(fallback),
-      },
-    ) as Map<String, dynamic>;
-    final sources = (info['MediaSources'] as List? ?? [])
-        .cast<Map<String, dynamic>>();
-    final source = sources.where((s) => s['Id'] == sourceId).firstOrNull;
-    if (source == null || info['ErrorCode'] != null) {
-      throw PluginException('notFound', appStrings.errNoPlayableVersion);
-    }
-    final sessionId = info['PlaySessionId'] as String?;
+  /// Reports of one playback to the server.
+  ({
+    String? id,
+    PlaybackProgressReport progress,
+    Future<void> Function() stop,
+  })
+  _session(String id, String sourceId, String? sessionId) {
     // The server keeps the resume point and played state from these reports.
     // Ticks are 100 ns; an unreported position leaves the server's untouched.
     int? positionTicks;
@@ -788,6 +796,169 @@ class JellyfinPlugin
       await http.request('Sessions/Playing/Progress', body: body);
     }
 
+    return (id: sessionId, progress: progress, stop: stop);
+  }
+
+  /// Path and query of a transcoding [raw] address on this server, without
+  /// the credentials in it.
+  ({String path, Map<String, String> query}) _transcodingAddress(String raw) {
+    final url = Uri.parse(raw);
+    final base = Uri.parse(config.address);
+    final prefix = base.path.replaceFirst(RegExp(r'/+$'), '');
+    if (url.hasFragment ||
+        url.userInfo.isNotEmpty ||
+        ((url.hasScheme || url.hasAuthority) &&
+            (url.scheme != base.scheme ||
+                url.host != base.host ||
+                url.port != base.port ||
+                !url.path.startsWith('$prefix/')))) {
+      throw PluginException(
+        'permissionDenied',
+        appStrings.errUnsafeResourceUrl,
+      );
+    }
+    var path = url.path;
+    if (prefix.isNotEmpty && path.startsWith('$prefix/')) {
+      path = path.substring(prefix.length);
+    }
+    return (
+      path: path,
+      query: Map<String, String>.from(url.queryParameters)
+        ..removeWhere(
+          (k, _) => {'apikey', 'api_key', 'token'}.contains(k.toLowerCase()),
+        ),
+    );
+  }
+
+  /// The server converts the video of [item] to H.264 with at most [lines]
+  /// lines. Unlike the progressive stream of [_playback] the playlist covers
+  /// the whole media, so that it can be sought.
+  Future<PlayableStream> _lighter(
+    String id,
+    Map<String, dynamic> item,
+    String sourceId,
+    int lines,
+  ) async {
+    final bitrate = lines > 720 ? 10000000 : 5000000;
+    Map<String, dynamic> atMost(String property, int value) => {
+      'Condition': 'LessThanEqual',
+      'Property': property,
+      'Value': '$value',
+      'IsRequired': false,
+    };
+    final info = await http.request(
+      'Items/$id/PlaybackInfo',
+      body: {
+        'UserId': config.userId,
+        'MediaSourceId': sourceId,
+        'MaxStreamingBitrate': bitrate,
+        'EnableDirectPlay': false,
+        'EnableDirectStream': false,
+        'EnableTranscoding': true,
+        'AllowVideoStreamCopy': false,
+        'AllowAudioStreamCopy': true,
+        'DeviceProfile': {
+          'Name': 'OpenPlayX native',
+          'MaxStreamingBitrate': bitrate,
+          'DirectPlayProfiles': <Object>[],
+          'TranscodingProfiles': [
+            {
+              'Type': 'Video',
+              'Container': 'ts',
+              'VideoCodec': 'h264',
+              'AudioCodec': 'aac',
+              'Protocol': 'hls',
+              'Context': 'Streaming',
+              'MaxAudioChannels': '6',
+            },
+          ],
+          'CodecProfiles': [
+            {
+              'Type': 'Video',
+              'Codec': 'h264',
+              'Conditions': [
+                atMost('Width', (lines * 16 / 9).round()),
+                atMost('Height', lines),
+              ],
+            },
+          ],
+        },
+      },
+    ) as Map<String, dynamic>;
+    final source = (info['MediaSources'] as List? ?? [])
+        .cast<Map<String, dynamic>>()
+        .where((s) => s['Id'] == sourceId)
+        .firstOrNull;
+    final session = _session(id, sourceId, info['PlaySessionId'] as String?);
+    PlayableStream? stream;
+    try {
+      final raw = source?['TranscodingUrl'] as String?;
+      if (info['ErrorCode'] != null ||
+          source?['SupportsTranscoding'] != true ||
+          raw == null ||
+          source!['TranscodingSubProtocol'] != 'hls') {
+        throw PluginException('unsupported', appStrings.errNoPlayableVersion);
+      }
+      final (:path, :query) = _transcodingAddress(raw);
+      final opened = stream = await http.hls(path, query);
+      late final PlayableStream handle;
+      handle = PlayableStream(
+        opened.uri,
+        playbackMethod: 'Transcode',
+        progress: session.progress,
+        previews: _previews(item, sourceId),
+        chapters: _chapters(item, sourceId),
+        release: () async {
+          try {
+            await opened.release();
+          } finally {
+            _playbackStreams.remove(handle);
+            await session.stop();
+          }
+        },
+      );
+      _playbackStreams.add(handle);
+      return handle;
+    } catch (_) {
+      await stream?.release();
+      try {
+        await session.stop();
+      } catch (_) {
+        /* Preserve the negotiation error. */
+      }
+      rethrow;
+    }
+  }
+
+  Future<PlayableStream> _playback(
+    String id,
+    String sourceId, {
+    bool fallback = false,
+    Map<String, dynamic>? item,
+    MediaPreviews? previews,
+    List<MediaChapter> chapters = const [],
+  }) async {
+    final info = await http.request(
+      'Items/$id/PlaybackInfo',
+      body: {
+        'UserId': config.userId,
+        'MediaSourceId': sourceId,
+        'EnableDirectPlay': !fallback,
+        'EnableDirectStream': true,
+        'EnableTranscoding': true,
+        'AllowVideoStreamCopy': true,
+        'AllowAudioStreamCopy': true,
+        'DeviceProfile': _profile(fallback),
+      },
+    ) as Map<String, dynamic>;
+    final sources = (info['MediaSources'] as List? ?? [])
+        .cast<Map<String, dynamic>>();
+    final source = sources.where((s) => s['Id'] == sourceId).firstOrNull;
+    if (source == null || info['ErrorCode'] != null) {
+      throw PluginException('notFound', appStrings.errNoPlayableVersion);
+    }
+    final session = _session(id, sourceId, info['PlaySessionId'] as String?);
+    final sessionId = session.id;
     PlayableStream? stream;
     try {
       var method = 'DirectPlay';
@@ -811,29 +982,7 @@ class JellyfinPlugin
             appStrings.errNoPlayableVersion,
           );
         }
-        final url = Uri.parse(raw);
-        final base = Uri.parse(config.address);
-        final prefix = base.path.replaceFirst(RegExp(r'/+$'), '');
-        if (url.hasFragment ||
-            url.userInfo.isNotEmpty ||
-            ((url.hasScheme || url.hasAuthority) &&
-                (url.scheme != base.scheme ||
-                    url.host != base.host ||
-                    url.port != base.port ||
-                    !url.path.startsWith('$prefix/')))) {
-          throw PluginException(
-            'permissionDenied',
-            appStrings.errUnsafeResourceUrl,
-          );
-        }
-        var path = url.path;
-        if (prefix.isNotEmpty && path.startsWith('$prefix/')) {
-          path = path.substring(prefix.length);
-        }
-        final query = Map<String, String>.from(url.queryParameters)
-          ..removeWhere(
-            (k, _) => {'apikey', 'api_key', 'token'}.contains(k.toLowerCase()),
-          );
+        final (:path, :query) = _transcodingAddress(raw);
         final tracks = (source['MediaStreams'] as List? ?? [])
             .cast<Map<String, dynamic>>();
         bool copies(String type) {
@@ -874,11 +1023,13 @@ class JellyfinPlugin
                 id,
                 sourceId,
                 fallback: true,
+                item: item,
                 previews: previews,
                 chapters: chapters,
               )
             : null,
-        progress: progress,
+        lighter: item == null ? null : (lines) => _lighter(id, item, sourceId, lines),
+        progress: session.progress,
         previews: previews,
         chapters: chapters,
         release: () async {
@@ -886,7 +1037,7 @@ class JellyfinPlugin
             await opened.release();
           } finally {
             _playbackStreams.remove(handle);
-            await stop();
+            await session.stop();
           }
         },
       );
@@ -895,7 +1046,7 @@ class JellyfinPlugin
     } catch (_) {
       await stream?.release();
       try {
-        await stop();
+        await session.stop();
       } catch (_) {
         /* Preserve the negotiation error. */
       }
@@ -1029,6 +1180,7 @@ class JellyfinPlugin
       return _playback(
         id,
         sourceId,
+        item: item,
         previews: _previews(item, sourceId),
         chapters: _chapters(item, sourceId),
       );
@@ -1040,6 +1192,9 @@ class JellyfinPlugin
     );
     return PlayableStream(
       stream.uri,
+      lighter: item['MediaType'] != 'Video'
+          ? null
+          : (lines) => _lighter(id, item, '${selected['Id']}', lines),
       chapters: _chapters(item, '${selected['Id']}'),
       release: stream.release,
     );

@@ -1098,7 +1098,7 @@ class SourceManager {
   PlayableStream _retainPlaybackStream(_SourceRuntime runtime, PlayableStream stream) {
     runtime.streams++;
     final config = runtime.config;
-    final fallback = stream.fallback;
+    final fallback = stream.fallback, lighter = stream.lighter;
     return PlayableStream(
       stream.uri,
       startup: stream.startup ?? PlaybackStartup.current,
@@ -1114,6 +1114,15 @@ class SourceManager {
                   throw PluginException('cancelled', appStrings.errInstanceChanged);
                 }
                 return _retainPlaybackStream(current, await fallback());
+              }, releaseLate: (late) => late.release()),
+      // Only at the viewer's request, and it needs less of a remote link.
+      lighter: lighter == null
+          ? null
+          : (lines) => _call(config.id, (current) async {
+                if (!identical(runtime, current)) {
+                  throw PluginException('cancelled', appStrings.errInstanceChanged);
+                }
+                return _retainPlaybackStream(current, await lighter(lines));
               }, releaseLate: (late) => late.release()),
       release: () async {
         try {

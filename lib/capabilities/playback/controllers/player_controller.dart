@@ -25,10 +25,12 @@ import '../../../data/remote_access/remote_transport.dart';
 import '../../../data/sources/source_config.dart';
 import '../../sources/source_manager.dart';
 import '../../library/library_service.dart';
+import '../../library/media_models.dart';
 import '../../speech/recognized_subtitles.dart';
 import '../../speech/subtitle_generation_service.dart';
 import '../models/chapter_list.dart';
 import '../models/episode_queue.dart';
+import '../models/lighter_version.dart';
 import '../models/playback_intent.dart';
 import '../models/player_state.dart';
 import 'audio_track_controller.dart';
@@ -37,6 +39,7 @@ import 'media_preview_controller.dart';
 import 'playback_history.dart';
 import 'playback_tools_controller.dart';
 import 'disc_controller.dart';
+import 'playback_strain.dart';
 import 'player_attempt.dart';
 import 'subtitle_controller.dart';
 import 'subtitle_alignment_controller.dart';
@@ -256,6 +259,150 @@ class PlayerController extends ChangeNotifier {
       _episodes = EpisodeQueue.empty;
     }
     notifyListeners();
+  }
+
+  final _strain = PlaybackStrainDetector();
+  Timer? _strainTimer;
+  bool _strainFound = false, _strained = false, _strainBusy = false;
+
+  /// Whether the video is on the screen; hidden ones lose pictures.
+  bool pictureVisible = true;
+
+  /// Replaced by tests, whose timers do not run in real time.
+  @visibleForTesting
+  Duration Function() strainClock = () => _uptime.elapsed;
+  static final _uptime = Stopwatch()..start();
+
+  /// Of the display that shows the video, 0 when unknown.
+  double Function() refreshRate = () => 0;
+
+  /// The device is too slow for this video and the viewer may be told so.
+  bool get strained => _strained;
+
+  void dismissStrain() {
+    if (!_strained) return;
+    _strained = false;
+    if (!_disposed) notifyListeners();
+  }
+
+  void _resetStrain() {
+    _strainTimer?.cancel();
+    _strainTimer = null;
+    _strain.reset();
+    _strainFound = _strained = false;
+  }
+
+  /// Watches high definition video while it plays, until the first finding.
+  void _watchStrain(PlayerSnapshot snapshot) {
+    final size = snapshot.videoSize;
+    final watch =
+        !_strainFound &&
+        !_disposed &&
+        snapshot.status == PlaybackStatus.playing &&
+        !snapshot.isBuffering &&
+        snapshot.duration > Duration.zero &&
+        size != null &&
+        size.longestSide >= 1280;
+    if (!watch) {
+      _strainTimer?.cancel();
+      _strainTimer = null;
+      _strain.reset();
+    } else {
+      _strainTimer ??= Timer.periodic(
+        const Duration(seconds: 1),
+        (_) => unawaited(_sampleStrain()),
+      );
+    }
+  }
+
+  Future<void> _sampleStrain() async {
+    if (_strainBusy) return;
+    final value = backend.value;
+    // The extra work of these can be what is too slow, and faster playback
+    // was the viewer's wish.
+    if (!pictureVisible ||
+        _state.background ||
+        _state.busy ||
+        value.speed > 1 ||
+        disc.menuActive ||
+        tools.confirmedPosition > value.duration ||
+        backend.activeEnhancement != PlayerEnhancement.off ||
+        backend.smoothMotion == PlayerSmoothMotion.active) {
+      _strain.reset();
+      return;
+    }
+    final epoch = _mediaEpoch;
+    _strainBusy = true;
+    try {
+      final stats = await backend.getStats();
+      if (_disposed || epoch != _mediaEpoch || _strainTimer == null) return;
+      if (stats == null) return;
+      // mpv numbers every picture up to the position; others count the shown.
+      final mpv = playbackEngineName(backend) == 'mpv';
+      final lost = stats.lostPictures;
+      if (!_strain.add(
+        PlaybackSample(
+          at: strainClock(),
+          position: backend.value.position,
+          frames: stats.displayedPictures + (mpv ? 0 : lost),
+          lost: lost,
+        ),
+        speed: value.speed,
+        refreshRate: refreshRate(),
+        exactPosition: mpv,
+      )) {
+        return;
+      }
+      _strainTimer?.cancel();
+      _strainTimer = null;
+      _strainFound = _strained = true;
+      _recordLifecycle('playback_too_slow');
+      notifyListeners();
+    } catch (_) {
+      // Without counters there is nothing to judge.
+    } finally {
+      _strainBusy = false;
+    }
+  }
+
+  /// What the viewer can switch to when [strained]: another file of the
+  /// title, or else the same one converted by its server.
+  ({MediaVersion? version, int? lines})? get lighter {
+    final size = backend.value.videoSize, ref = history.session.ref;
+    if (size == null || ref == null) return null;
+    final lines = videoLines(size.width, size.height);
+    try {
+      final library = history.library;
+      final media = library?.resourceFor(ref)?['media_id'];
+      if (library != null && media is String) {
+        final found = lighterVersion(library.versionList(media), ref, lines);
+        if (found != null) return (version: found.version, lines: found.lines);
+      }
+    } catch (_) {
+      // The library is optional here.
+    }
+    if (_stream?.lighter == null || lines <= 720) return null;
+    return (version: null, lines: lines > 1080 ? 1080 : 720);
+  }
+
+  /// Asks the server of the playing media to convert it.
+  Future<SourceSelection?> convertLighter(int lines) async {
+    final convert = _stream?.lighter, ref = history.session.ref;
+    final name = _state.name;
+    if (convert == null || ref == null || name == null) return null;
+    final startup = createPlaybackStartup();
+    try {
+      final stream = await runZoned(
+        () => convert(lines),
+        zoneValues: {PlaybackStartup.zoneKey: startup},
+      );
+      stream.startup = startup
+        ..context({'playback_method': ?playbackMethodName(stream)});
+      return SourceSelection(name, stream, ref: ref);
+    } catch (_) {
+      startup.finish('failed');
+      rethrow;
+    }
   }
 
   PlayerState _state = const PlayerState();
@@ -685,6 +832,7 @@ class PlayerController extends ChangeNotifier {
       data: {'replacing_media': _state.hasMedia},
     );
     _mediaEpoch++;
+    _resetStrain();
     _tracked = _played = _restored = false;
     _remoteSource = null;
     _presentationTimer?.cancel();
@@ -830,6 +978,7 @@ class PlayerController extends ChangeNotifier {
 
   /// Forgets the stopped media.
   void endMedia() {
+    _resetStrain();
     _presentationTimer?.cancel();
     _analytics.finish();
     tools.cancelSleep();
@@ -854,6 +1003,7 @@ class PlayerController extends ChangeNotifier {
     final snapshot = backend.value;
     tools.trackPosition(snapshot);
     _readFileChapters(snapshot);
+    _watchStrain(snapshot);
     final stream = _stream;
     if (snapshot.status == PlaybackStatus.error &&
         stream?.canRetry == true &&
@@ -969,6 +1119,7 @@ class PlayerController extends ChangeNotifier {
   void dispose() {
     _recordLifecycle('controller_disposing');
     _mediaEpoch++;
+    _resetStrain();
     _presentationTimer?.cancel();
     _analytics.finish();
     history.dispose();

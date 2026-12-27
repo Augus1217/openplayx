@@ -40,6 +40,57 @@ extension _PlayerNavigation on PlayerPageState {
   /// Whether another episode may be asked for now.
   bool get _canSwitch => _enabled && _switching == null;
 
+  /// Goes on where the video is with a version that is easier to play. The
+  /// playing one stays until the other is there.
+  Future<void> _playLighter() async {
+    final lighter = _player.lighter;
+    if (lighter == null || !_canSwitch) return;
+    final request = _switching = Object();
+    final media = _player.mediaEpoch;
+    bool wanted() =>
+        mounted &&
+        !_closing &&
+        !_busy &&
+        identical(_switching, request) &&
+        media == _player.mediaEpoch;
+    var failed = false;
+    _cancelSeek();
+    _dismissStrain();
+    _flash(AppIcons.waiting, l.loading, hold: null);
+    try {
+      final version = lighter.version;
+      final next = version == null
+          ? await _player.convertLighter(lighter.lines!)
+          : await _selectMedia(version.ref, version.name, wanted: wanted);
+      if (next == null) return;
+      await _player.waitForStreamRecovery();
+      if (!wanted()) {
+        next.stream.startup?.cancelIfUnclaimed();
+        await next.stream.release();
+        return;
+      }
+      await playSelection(next, at: _tools.confirmedPosition);
+    } catch (error) {
+      // The text of an error may hold an address.
+      debugPrint('Lighter version could not be opened: ${error.runtimeType}');
+      failed = true;
+      if (wanted()) {
+        _flash(
+          AppIcons.error,
+          l.plTooSlowFailed,
+          kind: OsdKind.error,
+          hold: PlayerOsdController.errorHold,
+        );
+      }
+    } finally {
+      if (identical(_switching, request)) _switching = null;
+      if (mounted) {
+        if (media == _player.mediaEpoch && !failed) _osd.clear();
+        _update(() {});
+      }
+    }
+  }
+
   /// Opens [episode] in place of the playing one, which plays on until the
   /// new one is there. One request at a time: until it is done, more of them
   /// are the same press again.
