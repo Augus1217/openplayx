@@ -244,7 +244,7 @@ extension _PlayerChrome on PlayerPageState {
     final playing = value.status == PlaybackStatus.playing;
     final back = _prefs.jumpBack, forward = _prefs.jumpForward;
     Widget round(Widget child, double size) => PlayerControlSurface(
-      radius: BorderRadius.circular(size / 2),
+      shape: const CircleBorder(),
       child: SizedBox(
         width: size,
         height: size,

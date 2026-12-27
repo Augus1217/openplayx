@@ -1,22 +1,38 @@
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
-/// Tells the controls whether glass can read the picture below them. Shaders
-/// see a video drawn as a texture, but not one in a native view (libVLC and
-/// HDR output on Apple devices).
-class PlayerPictureScope extends InheritedNotifier<ValueNotifier<bool>> {
+/// How the active player video is currently presented on screen.
+enum PlayerPictureKind {
+  /// No video surface is mounted yet, or the control is outside a player.
+  none,
+
+  /// Drawn as a Flutter texture, which fragment shaders can sample.
+  texture,
+
+  /// Drawn by a native platform view (iOS/iPadOS video, macOS HDR, libVLC),
+  /// which only the OS compositor can sample.
+  native,
+}
+
+/// Tells the controls how the picture below them is drawn. Shaders see a
+/// video drawn as a texture, while a native view needs system-composited glass.
+class PlayerPictureScope
+    extends InheritedNotifier<ValueNotifier<PlayerPictureKind>> {
   const PlayerPictureScope({
     super.key,
-    required ValueNotifier<bool> readable,
+    required ValueNotifier<PlayerPictureKind> kind,
     required super.child,
-  }) : super(notifier: readable);
+  }) : super(notifier: kind);
 
-  static bool readableOf(BuildContext context) =>
+  static PlayerPictureKind kindOf(BuildContext context) =>
       context
           .dependOnInheritedWidgetOfExactType<PlayerPictureScope>()
           ?.notifier
           ?.value ??
-      false;
+      PlayerPictureKind.none;
+
+  static bool readableOf(BuildContext context) =>
+      kindOf(context) == PlayerPictureKind.texture;
 }
 
 /// Finds out how the video in [child] is drawn. The engine can change with
@@ -26,11 +42,11 @@ class PlayerPictureProbe extends StatefulWidget {
   const PlayerPictureProbe({
     super.key,
     required this.listenable,
-    required this.readable,
+    required this.kind,
     required this.child,
   });
   final Listenable listenable;
-  final ValueNotifier<bool> readable;
+  final ValueNotifier<PlayerPictureKind> kind;
   final Widget child;
 
   @override
@@ -68,11 +84,11 @@ class _PlayerPictureProbeState extends State<PlayerPictureProbe> {
     _scheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _scheduled = false;
-      if (mounted) widget.readable.value = _isTexture();
+      if (mounted) widget.kind.value = _detectKind();
     });
   }
 
-  bool _isTexture() {
+  PlayerPictureKind _detectKind() {
     var texture = false, native = false;
     void visit(RenderObject object) {
       if (native) return;
@@ -85,7 +101,9 @@ class _PlayerPictureProbeState extends State<PlayerPictureProbe> {
     }
 
     if (context.findRenderObject() case final root?) visit(root);
-    return texture && !native;
+    if (native) return PlayerPictureKind.native;
+    if (texture) return PlayerPictureKind.texture;
+    return PlayerPictureKind.none;
   }
 
   @override

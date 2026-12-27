@@ -50,6 +50,12 @@ import Darwin
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "OpenPlayXSourceAccess") {
       sourceAccess = SourceAccess(messenger: registrar.messenger())
     }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "OpenPlayXNativeGlass") {
+      registrar.register(
+        NativeGlassViewFactory(messenger: registrar.messenger()),
+        withId: NativeGlassViewFactory.viewType
+      )
+    }
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "OpenPlayXTransferStorage") {
       FlutterMethodChannel(name: "openplayx/transfer_storage", binaryMessenger: registrar.messenger())
         .setMethodCallHandler { call, result in

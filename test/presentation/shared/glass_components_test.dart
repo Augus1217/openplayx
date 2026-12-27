@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:openplayx/platform/glass/native_glass_view.dart';
 import 'package:openplayx/presentation/player/widgets/player_picture_probe.dart';
 import 'package:openplayx/presentation/player/widgets/player_widgets.dart';
 import 'package:openplayx/presentation/shared/adaptive/app_experience.dart';
@@ -111,11 +112,14 @@ void main() {
       TargetPlatform platform, {
       bool television = false,
       bool refract = true,
+      bool nativeBackdrop = false,
       bool shaders = true,
+      bool nativeGlass = true,
       bool highContrast = false,
     }) async {
       debugDefaultTargetPlatformOverride = platform;
       Glass.debugShadersSupported = shaders;
+      Glass.nativeBuilder = nativeGlass ? NativeGlassView.new : null;
       late GlassMaterial material;
       await tester.pumpWidget(
         MediaQuery(
@@ -124,7 +128,11 @@ void main() {
             television: television,
             child: Builder(
               builder: (context) {
-                material = Glass.materialOf(context, refract: refract);
+                material = Glass.materialOf(
+                  context,
+                  refract: refract,
+                  nativeBackdrop: nativeBackdrop,
+                );
                 return const SizedBox();
               },
             ),
@@ -133,6 +141,7 @@ void main() {
       );
       debugDefaultTargetPlatformOverride = null;
       Glass.debugShadersSupported = null;
+      Glass.nativeBuilder = null;
       return material;
     }
 
@@ -162,6 +171,71 @@ void main() {
         await materialOn(tester, ios, highContrast: true),
         GlassMaterial.frosted,
       );
+      expect(
+        await materialOn(
+          tester,
+          ios,
+          refract: false,
+          nativeBackdrop: true,
+          nativeGlass: false,
+        ),
+        GlassMaterial.frosted,
+      );
+      expect(
+        await materialOn(
+          tester,
+          ios,
+          refract: false,
+          nativeBackdrop: true,
+          highContrast: true,
+        ),
+        GlassMaterial.frosted,
+      );
+    });
+
+    testWidgets(
+      'uses system native liquid glass over native backdrops on Apple OS 26+',
+      (tester) async {
+        for (final platform in TargetPlatform.values) {
+          final apple =
+              platform == TargetPlatform.iOS ||
+              platform == TargetPlatform.macOS;
+          expect(
+            await materialOn(
+              tester,
+              platform,
+              refract: false,
+              nativeBackdrop: true,
+              nativeGlass: true,
+            ),
+            apple ? GlassMaterial.nativeLiquid : GlassMaterial.frosted,
+            reason: platform.name,
+          );
+        }
+
+        // Disabled during layer-capture snapshots.
+        Glass.nativeGlassEnabled = false;
+        addTearDown(() => Glass.nativeGlassEnabled = true);
+        expect(
+          await materialOn(
+            tester,
+            TargetPlatform.iOS,
+            refract: false,
+            nativeBackdrop: true,
+            nativeGlass: true,
+          ),
+          GlassMaterial.frosted,
+        );
+      },
+    );
+
+    test('parses major OS version from localized operatingSystemVersion', () {
+      expect(parseMajorOsVersion('Version 26.0 (Build 23A341)'), 26);
+      expect(parseMajorOsVersion('Version 27.2.1 (Build 24B156)'), 27);
+      expect(parseMajorOsVersion('版本 27.3（版号 26C62）'), 27);
+      expect(parseMajorOsVersion('Version 18.7.12 (Build 22H390)'), 18);
+      expect(parseMajorOsVersion('Version 15.6.1 (Build 24G90)'), 15);
+      expect(parseMajorOsVersion('unknown'), isNull);
     });
 
     testWidgets('a television never reads the screen back', (tester) async {
@@ -169,6 +243,17 @@ void main() {
       for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
         expect(
           await materialOn(tester, platform, television: true),
+          GlassMaterial.flat,
+        );
+        expect(
+          await materialOn(
+            tester,
+            platform,
+            television: true,
+            refract: false,
+            nativeBackdrop: true,
+            nativeGlass: true,
+          ),
           GlassMaterial.flat,
         );
       }
@@ -189,48 +274,94 @@ void main() {
       expect(find.byType(BackdropFilter), findsNothing);
     });
 
-    testWidgets('player controls refract only a picture drawn as a texture', (
-      tester,
-    ) async {
-      final readable = ValueNotifier(false), backend = ChangeNotifier();
-      addTearDown(readable.dispose);
-      addTearDown(backend.dispose);
-      Future<bool> refracts(Widget video, {bool clip = true}) async {
-        await tester.pumpWidget(
-          TestApp(
-            home: PlayerPictureScope(
-              readable: readable,
-              child: Stack(
-                children: [
-                  PlayerPictureProbe(
-                    listenable: backend,
-                    readable: readable,
-                    child: video,
-                  ),
-                  PlayerControlSurface(
-                    clipChild: clip,
-                    child: const Text('controls'),
-                  ),
-                ],
+    testWidgets(
+      'player controls pick shader glass for textures and native glass for native views',
+      (tester) async {
+        final kind = ValueNotifier(PlayerPictureKind.none);
+        final backend = ChangeNotifier();
+        addTearDown(kind.dispose);
+        addTearDown(backend.dispose);
+        Future<GlassSurface> surfaceFor(Widget video, {bool clip = true}) async {
+          await tester.pumpWidget(
+            TestApp(
+              home: PlayerPictureScope(
+                kind: kind,
+                child: Stack(
+                  children: [
+                    PlayerPictureProbe(
+                      listenable: backend,
+                      kind: kind,
+                      child: video,
+                    ),
+                    PlayerControlSurface(
+                      clipChild: clip,
+                      child: const Text('controls'),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-        );
-        await tester.pump();
-        return tester.widget<GlassSurface>(find.byType(GlassSurface)).refract;
-      }
+          );
+          await tester.pump();
+          return tester.widget<GlassSurface>(find.byType(GlassSurface));
+        }
 
-      final native = PlatformViewSurface(
-        controller: _NativeView(),
-        hitTestBehavior: PlatformViewHitTestBehavior.transparent,
-        gestureRecognizers: const {},
-      );
-      for (final clip in [true, false]) {
-        expect(await refracts(const SizedBox(), clip: clip), isFalse);
-        expect(await refracts(const Texture(textureId: 1), clip: clip), isTrue);
-        expect(await refracts(native, clip: clip), isFalse);
-      }
-    });
+        final native = PlatformViewSurface(
+          controller: _NativeView(),
+          hitTestBehavior: PlatformViewHitTestBehavior.transparent,
+          gestureRecognizers: const {},
+        );
+        for (final clip in [true, false]) {
+          final empty = await surfaceFor(const SizedBox(), clip: clip);
+          expect(empty.refract, isFalse);
+          expect(empty.nativeBackdrop, isFalse);
+
+          final tex = await surfaceFor(const Texture(textureId: 1), clip: clip);
+          expect(tex.refract, isTrue);
+          expect(tex.nativeBackdrop, isFalse);
+
+          final nat = await surfaceFor(native, clip: clip);
+          expect(nat.refract, isFalse);
+          expect(nat.nativeBackdrop, isTrue);
+        }
+      },
+    );
+
+    testWidgets(
+      'renders UiKitView on iOS 26+ and AppKitView on macOS 26+ over native video',
+      (tester) async {
+        Glass.nativeBuilder = NativeGlassView.new;
+        addTearDown(() {
+          Glass.nativeBuilder = null;
+          debugDefaultTargetPlatformOverride = null;
+        });
+        final kind = ValueNotifier(PlayerPictureKind.native);
+        addTearDown(kind.dispose);
+
+        for (final (platform, viewType) in [
+          (TargetPlatform.iOS, UiKitView),
+          (TargetPlatform.macOS, AppKitView),
+        ]) {
+          debugDefaultTargetPlatformOverride = platform;
+          await tester.pumpWidget(
+            TestApp(
+              key: ValueKey(platform),
+              home: PlayerPictureScope(
+                kind: kind,
+                child: const Center(
+                  child: PlayerControlSurface(
+                    shape: CircleBorder(),
+                    child: SizedBox(width: 64, height: 64),
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pump();
+          expect(find.byType(viewType), findsOneWidget, reason: platform.name);
+        }
+      },
+    );
 
     testWidgets('player controls outside a player do not refract', (
       tester,
@@ -238,10 +369,9 @@ void main() {
       await tester.pumpWidget(
         TestApp(home: const PlayerControlSurface(child: Text('controls'))),
       );
-      expect(
-        tester.widget<GlassSurface>(find.byType(GlassSurface)).refract,
-        isFalse,
-      );
+      final surface = tester.widget<GlassSurface>(find.byType(GlassSurface));
+      expect(surface.refract, isFalse);
+      expect(surface.nativeBackdrop, isFalse);
     });
   });
 }

@@ -85,32 +85,40 @@ class PlayerGlass extends StatelessWidget {
 }
 
 /// Translucent control chrome over video; clipping keeps blur local to the
-/// pill, so the native video surface and its lifecycle stay untouched. It
-/// refracts only a picture that [PlayerPictureScope] calls readable.
+/// pill, so the native video surface and its lifecycle stay untouched. It uses
+/// shader liquid glass over a texture picture and system liquid glass over a
+/// native video view on Apple OS 26+.
 class PlayerControlSurface extends StatelessWidget {
   const PlayerControlSurface({
     super.key,
     required this.child,
     this.padding = EdgeInsets.zero,
     this.radius = const BorderRadius.all(Radius.circular(24)),
+    this.shape,
     this.clipChild = true,
   });
   final Widget child;
   final EdgeInsetsGeometry padding;
   final BorderRadius radius;
 
+  /// Optional explicit shape (e.g. [CircleBorder] for round transport buttons).
+  final OutlinedBorder? shape;
+
   /// False lets [child] paint outside the pill, e.g. a hover label above it.
   final bool clipChild;
 
   @override
   Widget build(BuildContext context) {
-    final shape = RoundedRectangleBorder(borderRadius: radius);
-    final refract = PlayerPictureScope.readableOf(context);
+    final resolvedShape = shape ?? RoundedRectangleBorder(borderRadius: radius);
+    final kind = PlayerPictureScope.kindOf(context);
+    final refract = kind == PlayerPictureKind.texture;
+    final nativeBackdrop = kind == PlayerPictureKind.native;
     if (clipChild) {
       return GlassSurface(
-        shape: shape,
+        shape: resolvedShape,
         padding: padding,
         refract: refract,
+        nativeBackdrop: nativeBackdrop,
         clear: true,
         child: child,
       );
@@ -120,8 +128,9 @@ class PlayerControlSurface extends StatelessWidget {
       children: [
         Positioned.fill(
           child: GlassSurface(
-            shape: shape,
+            shape: resolvedShape,
             refract: refract,
+            nativeBackdrop: nativeBackdrop,
             clear: true,
             child: const SizedBox.expand(),
           ),

@@ -26,6 +26,7 @@ Future<void> main([List<String> args = const []]) async {
       await appRootSupportDirectory(),
       activeOverride: playerWindowServerTarget(args),
     );
+    installNativeGlass();
     if (await runPlayerWindowIfRequested(args)) return;
     WidgetsFlutterBinding.ensureInitialized();
     await initializeAppExperience();

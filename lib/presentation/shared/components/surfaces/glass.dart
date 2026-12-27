@@ -17,10 +17,25 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../adaptive/app_experience.dart';
 import '../../foundations/tokens/app_motion.dart';
 
+/// Creates the system's Liquid Glass view for a surface.
+typedef NativeGlassBuilder =
+    Widget Function({
+      required bool capsule,
+      required double cornerRadius,
+      required bool clear,
+      required bool dark,
+      required bool highlighted,
+    });
+
 /// How a glass surface is drawn, from the richest to the cheapest.
 enum GlassMaterial {
   /// Refracts and frosts what lies behind it, like Apple's Liquid Glass.
   liquid,
+
+  /// Apple's own Liquid Glass view (iOS 26 UIGlassEffect / macOS 26
+  /// NSGlassEffectView), composited by the system over native video views
+  /// that Flutter shaders cannot read.
+  nativeLiquid,
 
   /// Blurs what lies behind it.
   frosted,
@@ -53,15 +68,24 @@ abstract final class Glass {
       : ShadTheme.of(context).colorScheme.card.withValues(alpha: .78);
 
   /// The best material this device draws well. [refract] is false where the
-  /// backdrop may be a native view (video), which a shader cannot sample.
-  static GlassMaterial materialOf(BuildContext context, {bool refract = true}) {
+  /// backdrop may be a native view (video), which a shader cannot sample; when
+  /// [nativeBackdrop] is true on Apple OS 26+, the OS glass view renders above
+  /// it so the system compositor refracts the native video directly.
+  static GlassMaterial materialOf(
+    BuildContext context, {
+    bool refract = true,
+    bool nativeBackdrop = false,
+  }) {
     // First: Apple TV also reports TargetPlatform.iOS.
     if (AppExperience.isTelevision(context)) return GlassMaterial.flat;
-    return refract &&
-            _refracts &&
-            !(MediaQuery.maybeHighContrastOf(context) ?? false)
-        ? GlassMaterial.liquid
-        : GlassMaterial.frosted;
+    if (MediaQuery.maybeHighContrastOf(context) ?? false) {
+      return GlassMaterial.frosted;
+    }
+    if (refract && _refracts) return GlassMaterial.liquid;
+    if (!refract && nativeBackdrop && _nativeGlassSupported) {
+      return GlassMaterial.nativeLiquid;
+    }
+    return GlassMaterial.frosted;
   }
 
   /// Android runs on Skia (see AndroidManifest.xml) and the desktop drivers on
@@ -71,6 +95,22 @@ abstract final class Glass {
       (defaultTargetPlatform == TargetPlatform.iOS ||
           defaultTargetPlatform == TargetPlatform.macOS) &&
       (debugShadersSupported ?? ImageFilter.isShaderFilterSupported);
+
+  /// Whether system Liquid Glass views (iOS 26 / macOS 26) are available.
+  static bool get _nativeGlassSupported {
+    if (kIsWeb || !nativeGlassEnabled) return false;
+    final apple =
+        defaultTargetPlatform == TargetPlatform.iOS ||
+        defaultTargetPlatform == TargetPlatform.macOS;
+    return apple && nativeBuilder != null;
+  }
+
+  /// Builds the system's glass view; app/ sets it where the system has one.
+  static NativeGlassBuilder? nativeBuilder;
+
+  /// Disabled during Flutter layer-capture snapshots, which cannot composite
+  /// native platform views into `OffsetLayer.toImage`.
+  static bool nativeGlassEnabled = true;
 
   /// The test engine has no shader filters.
   @visibleForTesting
@@ -138,6 +178,7 @@ class GlassSurface extends StatelessWidget {
     this.stroke,
     this.shadow = false,
     this.refract = true,
+    this.nativeBackdrop = false,
     this.clear = false,
     this.highlighted = false,
   });
@@ -156,6 +197,10 @@ class GlassSurface extends StatelessWidget {
 
   /// See [Glass.materialOf].
   final bool refract;
+
+  /// True when the surface sits over a native platform view (e.g. native video)
+  /// so iOS 26 / macOS 26 can use Apple's system glass view.
+  final bool nativeBackdrop;
 
   /// Lets the picture behind show through sharply, as on Apple's video
   /// controls. Where glass cannot refract it gets a lit rim instead.
@@ -180,8 +225,19 @@ class GlassSurface extends StatelessWidget {
     final fill = gradient == null
         ? color ?? Glass.tint(context, onMedia: onMedia)
         : null;
-    Widget body = switch (Glass.materialOf(context, refract: refract)) {
+    Widget body = switch (Glass.materialOf(
+      context,
+      refract: refract,
+      nativeBackdrop: nativeBackdrop,
+    )) {
       GlassMaterial.liquid => _LiquidGlass(
+        shape: shape,
+        onMedia: onMedia,
+        clear: clear,
+        highlighted: highlighted,
+        child: content,
+      ),
+      GlassMaterial.nativeLiquid => _NativeLiquidGlass(
         shape: shape,
         onMedia: onMedia,
         clear: clear,
@@ -284,6 +340,52 @@ class _LiquidGlass extends StatelessWidget {
           : settings,
       quality: GlassQuality.premium,
       child: child,
+    );
+  }
+}
+
+class _NativeLiquidGlass extends StatelessWidget {
+  const _NativeLiquidGlass({
+    required this.shape,
+    required this.onMedia,
+    required this.clear,
+    required this.highlighted,
+    required this.child,
+  });
+  final OutlinedBorder shape;
+  final bool onMedia, clear, highlighted;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = onMedia || ShadTheme.of(context).brightness == Brightness.dark;
+    final (capsule, cornerRadius) = switch (shape) {
+      CircleBorder() || StadiumBorder() => (true, 0.0),
+      RoundedRectangleBorder(:final borderRadius) => (
+        false,
+        borderRadius.resolve(Directionality.of(context)).topLeft.x,
+      ),
+      _ => (true, 0.0),
+    };
+    // Never wrap the platform view in ClipPath: masking a superview of
+    // UIVisualEffectView disables UIGlassEffect. The native view shapes its
+    // own corners, while ClipPath keeps Flutter child highlights inside.
+    return Stack(
+      fit: StackFit.passthrough,
+      children: [
+        Positioned.fill(
+          child: IgnorePointer(
+            child: Glass.nativeBuilder!(
+              capsule: capsule,
+              cornerRadius: cornerRadius,
+              clear: clear,
+              dark: dark,
+              highlighted: highlighted,
+            ),
+          ),
+        ),
+        ClipPath(clipper: ShapeBorderClipper(shape: shape), child: child),
+      ],
     );
   }
 }

@@ -298,11 +298,13 @@ class MainFlutterWindow: NSWindow {
       NSLog("openplayx: failed to start the main Flutter engine")
     }
     RegisterGeneratedPlugins(registry: flutterViewController)
+    NativeGlassViewFactory.register(with: flutterViewController)
 
     // Playback opens in its own window with its own Flutter engine. Each one
     // needs the plugins registered and the same integrated title bar.
     FlutterMultiWindowPlugin.setOnWindowCreatedCallback { controller in
       RegisterGeneratedPlugins(registry: controller)
+      NativeGlassViewFactory.register(with: controller)
       MainFlutterWindow.configurePlayerWindow(controller)
       ScreenAwakeChannel.register(controller)
       WindowFullScreenChannel.register(controller)

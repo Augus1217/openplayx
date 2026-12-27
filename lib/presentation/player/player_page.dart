@@ -226,7 +226,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
 
   late final PlayerBackend _backend;
   final _videoSize = ValueNotifier<Size?>(null);
-  final _pictureReadable = ValueNotifier(false);
+  final _pictureKind = ValueNotifier(PlayerPictureKind.none);
   void _syncVideoSize() {
     final size = _backend.value.videoSize;
     if (_videoSize.value != size) _videoSize.value = size;
@@ -2146,7 +2146,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _backend.removeListener(_syncVideoSize);
     _videoSize.dispose();
-    _pictureReadable.dispose();
+    _pictureKind.dispose();
     _backend.dispose();
     unawaited(
       recordDiagnosticBreadcrumb('player_view', 'backend_dispose_called'),
@@ -2908,7 +2908,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
           valueListenable: _videoSize,
           builder: (context, _, _) => PlayerPictureProbe(
             listenable: _backend,
-            readable: _pictureReadable,
+            kind: _pictureKind,
             child: _video(),
           ),
         ),
@@ -3547,7 +3547,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
             removeLeft: true,
             removeRight: true,
             child: PlayerPictureScope(
-              readable: _pictureReadable,
+              kind: _pictureKind,
               child: _television
                   ? _tvBody()
                   : _mobileDisplay

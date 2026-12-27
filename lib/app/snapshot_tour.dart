@@ -87,6 +87,7 @@ abstract final class SnapshotTour {
   /// Called from main() after runApp; never throws.
   static void startIfRequested(AppThemeController appearance) {
     if (!requested) return;
+    Glass.nativeGlassEnabled = false;
     unawaited(_run(appearance));
   }
 

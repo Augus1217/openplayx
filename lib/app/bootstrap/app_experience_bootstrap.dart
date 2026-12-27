@@ -6,9 +6,15 @@ import 'package:flutter/foundation.dart';
 import '../../data/analytics/analytics_service.dart';
 import '../../data/updates/app_update_installation.dart';
 import '../../platform/experience/device_experience.dart';
+import '../../platform/glass/native_glass_view.dart';
 import '../../platform/input/tvos_remote_input.dart';
 import '../../presentation/shared/adaptive/app_experience.dart';
 import '../../presentation/shared/components/surfaces/glass.dart';
+
+/// Every window has its own isolate, so player windows call this as well.
+void installNativeGlass() {
+  if (systemHasNativeGlass) Glass.nativeBuilder = NativeGlassView.new;
+}
 
 Future<void> initializeAppExperience() async {
   final television = await const DeviceExperience().isTelevision();
