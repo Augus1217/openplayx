@@ -118,10 +118,15 @@ class _OpenPlayXAppState extends State<OpenPlayXApp> {
                     child: ShadAppBuilder(
                       backgroundColor: Colors.transparent,
                       child: AnalyticsBootstrap(
-                        child: DesktopWindowChrome.wrap(
-                          content,
-                          dark: Theme.of(context).brightness == Brightness.dark,
-                        ),
+                        // LG and Samsung televisions also run on Linux.
+                        child: AppExperience.isTelevision(context)
+                            ? content
+                            : DesktopWindowChrome.wrap(
+                                content,
+                                dark:
+                                    Theme.of(context).brightness ==
+                                    Brightness.dark,
+                              ),
                       ),
                     ),
                   ),

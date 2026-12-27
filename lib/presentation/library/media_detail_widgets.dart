@@ -122,64 +122,78 @@ class _Hero extends StatelessWidget {
   final ArtworkDescriptor art;
 
   @override
-  Widget build(BuildContext context) => RepaintBoundary(
-    child: ShaderMask(
-      blendMode: BlendMode.dstIn,
-      shaderCallback: (rect) => const LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0x00FFFFFF)],
-        stops: [0, 0.6, 1],
-      ).createShader(rect),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          MetadataArtwork(
-            service: service,
-            artwork: art,
-            alignment: const Alignment(0, -0.35),
-            cacheWidth: null,
-            fadeIn: true,
-            placeholder: const SizedBox.shrink(),
+  Widget build(BuildContext context) {
+    // Television chips share little memory with their GPU. A full-screen mask,
+    // a cross-fade and a larger decode each need further full-screen buffers,
+    // which stalled an LG TV for seconds. The page's own gradient covers the
+    // bottom edge there.
+    final television = AppExperience.isTelevision(context);
+    final picture = Stack(
+      fit: StackFit.expand,
+      children: [
+        MetadataArtwork(
+          service: service,
+          artwork: art,
+          alignment: const Alignment(0, -0.35),
+          cacheWidth: television ? 1920 : null,
+          fadeIn: !television,
+          placeholder: const SizedBox.shrink(),
+        ),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                _C
+                    .base(context)
+                    .withValues(alpha: _C.light(context) ? .32 : .6),
+                _C
+                    .base(context)
+                    .withValues(alpha: _C.light(context) ? .08 : .25),
+                _C
+                    .base(context)
+                    .withValues(alpha: _C.light(context) ? .68 : .85),
+              ],
+              stops: [0, 0.3, 1],
+            ),
           ),
-          DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
+        ),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: RadialGradient(
+              center: Alignment(-0.85, 0.75),
+              radius: 1.0,
+              colors: [
+                _C
+                    .base(context)
+                    .withValues(alpha: _C.light(context) ? .45 : .65),
+                _C.base(context).withValues(alpha: 0),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+    return RepaintBoundary(
+      child: television
+          ? picture
+          : ShaderMask(
+              blendMode: BlendMode.dstIn,
+              shaderCallback: (rect) => const LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
-                  _C
-                      .base(context)
-                      .withValues(alpha: _C.light(context) ? .32 : .6),
-                  _C
-                      .base(context)
-                      .withValues(alpha: _C.light(context) ? .08 : .25),
-                  _C
-                      .base(context)
-                      .withValues(alpha: _C.light(context) ? .68 : .85),
+                  Color(0xFFFFFFFF),
+                  Color(0xFFFFFFFF),
+                  Color(0x00FFFFFF),
                 ],
-                stops: [0, 0.3, 1],
-              ),
+                stops: [0, 0.6, 1],
+              ).createShader(rect),
+              child: picture,
             ),
-          ),
-          DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: RadialGradient(
-                center: Alignment(-0.85, 0.75),
-                radius: 1.0,
-                colors: [
-                  _C
-                      .base(context)
-                      .withValues(alpha: _C.light(context) ? .45 : .65),
-                  _C.base(context).withValues(alpha: 0),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
+    );
+  }
 }
 
 // ---------------------------------------------------------------- controls

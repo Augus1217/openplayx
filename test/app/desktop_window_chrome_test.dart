@@ -8,10 +8,25 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/app/app.dart';
 import 'package:openplayx/app/desktop_window_chrome.dart';
 import 'package:openplayx/presentation/settings/app_theme_controller.dart';
+import 'package:openplayx/presentation/shared/adaptive/app_experience.dart';
 import 'package:openplayx/presentation/shared/foundations/theme/app_background.dart';
 import 'package:openplayx/presentation/shared/foundations/theme/app_palette.dart';
 
 void main() {
+  testWidgets('a television running Linux has no title bar', (tester) async {
+    AppExperience.configure(television: true);
+    addTearDown(() => AppExperience.configure(television: false));
+    final calls = await _pumpApp(
+      tester,
+      TargetPlatform.linux,
+      AppPalette.values.first,
+    );
+    expect(find.byKey(_home), findsOneWidget);
+    expect(find.byKey(const ValueKey('desktop-window-content')), findsNothing);
+    expect(calls, isEmpty);
+    debugDefaultTargetPlatformOverride = null;
+  });
+
   for (final platform in [TargetPlatform.windows, TargetPlatform.linux]) {
     testWidgets(
       '$platform caption buttons and drag use the main window channel',

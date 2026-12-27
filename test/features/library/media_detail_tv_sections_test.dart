@@ -7,6 +7,7 @@ import 'package:openplayx/core/capabilities/metadata_capability.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
 import 'package:openplayx/presentation/library/media_detail_page.dart';
 import 'package:openplayx/presentation/library/media_tiles.dart';
+import 'package:openplayx/presentation/library/metadata_artwork.dart';
 import 'package:openplayx/presentation/shared/adaptive/app_experience.dart';
 import 'package:sqlite3/sqlite3.dart';
 
@@ -110,6 +111,50 @@ void _expectOnScreen(WidgetTester tester) {
 }
 
 void main() {
+  for (final television in [true, false]) {
+    testWidgets(
+      television
+          ? 'TV draws the backdrop without full-screen layers'
+          : 'other devices keep the masked, fading backdrop',
+      (tester) async {
+        final library = LibraryService(
+          sqlite3.openInMemory(),
+          startSync: false,
+        );
+        addTearDown(library.close);
+        final id = _movie(library, 'Film');
+        library.metadata.apply(
+          id,
+          MetadataRecord(
+            ref: MetadataRef('tmdb', MediaKind.movie, 'Film'),
+            fields: const {'kind': 'movie', 'title': 'Film'},
+            artwork: const [ArtworkDescriptor(id: 'art', type: 'backdrop')],
+          ),
+          sourceKey: 'tmdb',
+          authority: 100,
+          expectedRevision: 0,
+          operationId: 'art',
+          select: true,
+        );
+        await _open(tester, library, id, television: television);
+        final image = tester
+            .widgetList<MetadataArtwork>(find.byType(MetadataArtwork))
+            .where((w) => w.alignment == const Alignment(0, -.35))
+            .single;
+        expect(image.fadeIn, !television);
+        expect(image.cacheWidth, television ? 1920 : null);
+        expect(
+          find.ancestor(
+            of: find.byWidget(image),
+            matching: find.byType(ShaderMask),
+          ),
+          television ? findsNothing : findsOneWidget,
+        );
+        await tester.pumpWidget(const SizedBox());
+      },
+    );
+  }
+
   testWidgets('TV shows the collection and opens another film of it', (
     tester,
   ) async {
