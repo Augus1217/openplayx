@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../../capabilities/playback/smooth_motion_model.dart';
+import '../../core/format/byte_size.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../player/state/desktop_chrome.dart';
 import '../player/state/player_prefs.dart';
@@ -92,7 +94,22 @@ class PlayerPrefsSection extends StatelessWidget {
       if (confirmed) await settings.setPlayerPrefs(const PlayerPrefs());
     }
 
-    return SettingsSection(
+    final model = SmoothMotionModel.instance;
+    Future<void> removeModel() async {
+      final confirmed = await showSettingsConfirm(
+        context,
+        title: l.plSmoothMotionModel,
+        message: l.plSmoothMotionModelRemove,
+        confirmLabel: l.asrModelRemove,
+        cancelLabel: MaterialLocalizations.of(context).cancelButtonLabel,
+        destructive: true,
+      );
+      if (!confirmed) return;
+      await settings.setSmoothMotion(false);
+      await model.remove();
+    }
+
+    Widget section() => SettingsSection(
       title: l.plMenuPlaybackControl,
       children: [
         seconds(
@@ -248,6 +265,17 @@ class PlayerPrefsSection extends StatelessWidget {
             (value) => prefs.copyWith(tvNavigationHideDelay: value),
           ),
         },
+        if (model.path != null)
+          SettingsRow(
+            key: key('smooth-motion-model'),
+            title: l.plSmoothMotionModel,
+            description: formatBytes(model.bytes, locale: l.localeName),
+            control: ShadButton.outline(
+              size: ShadButtonSize.sm,
+              onPressed: removeModel,
+              child: Text(l.asrModelRemove),
+            ),
+          ),
         SettingsRow(
           key: key('reset'),
           title: l.scanExtensionsRestoreDefaults,
@@ -256,5 +284,6 @@ class PlayerPrefsSection extends StatelessWidget {
         ),
       ],
     );
+    return ListenableBuilder(listenable: model, builder: (_, _) => section());
   }
 }

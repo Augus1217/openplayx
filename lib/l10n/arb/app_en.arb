@@ -3896,6 +3896,35 @@
   "plEnhancementHint": "For SDR video. Upscaling helps low resolutions most and uses more battery. Falls back to a lighter mode when frames are dropped.",
   "plHighlights": "HDR highlights",
   "plHighlightsHint": "Shows lamps, the sun and reflections in SDR video brighter. Weaker at high screen brightness; uses more battery.",
+  "plSmoothMotion": "Smooth motion",
+  "plSmoothMotionHint": "Makes motion in 24 and 30 fps video smoother without adding detail. Fast action may show flaws; uses more battery.",
+  "plSmoothMotionDownload": "Download the smooth motion model?",
+  "plSmoothMotionDownloadMessage": "{size}, downloaded once and then available offline.",
+  "@plSmoothMotionDownloadMessage": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "plSmoothMotionDownloadConfirm": "Download and turn on",
+  "plSmoothMotionDownloading": "Downloading {percent}%",
+  "@plSmoothMotionDownloading": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "plSmoothMotionCancelHint": "Tap to cancel the download.",
+  "plSmoothMotionStarting": "Starting",
+  "plSmoothMotionNotNeeded": "Not needed for this video",
+  "plSmoothMotionPaused": "Paused during faster playback",
+  "plSmoothMotionUnsupported": "Not available for this video",
+  "plSmoothMotionTooSlow": "Paused: device too slow",
+  "plSmoothMotionFailed": "Could not start",
+  "plSmoothMotionModel": "Smooth motion model",
+  "plSmoothMotionModelRemove": "This turns smooth motion off. Turning it on again downloads the model again.",
   "plEnhancementActive": "In use now: {mode}",
   "@plEnhancementActive": {
     "placeholders": {

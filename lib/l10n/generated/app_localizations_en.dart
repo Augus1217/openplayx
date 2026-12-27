@@ -8556,6 +8556,57 @@ class AppLocalizationsEn extends AppLocalizations {
       'Shows lamps, the sun and reflections in SDR video brighter. Weaker at high screen brightness; uses more battery.';
 
   @override
+  String get plSmoothMotion => 'Smooth motion';
+
+  @override
+  String get plSmoothMotionHint =>
+      'Makes motion in 24 and 30 fps video smoother without adding detail. Fast action may show flaws; uses more battery.';
+
+  @override
+  String get plSmoothMotionDownload => 'Download the smooth motion model?';
+
+  @override
+  String plSmoothMotionDownloadMessage(String size) {
+    return '$size, downloaded once and then available offline.';
+  }
+
+  @override
+  String get plSmoothMotionDownloadConfirm => 'Download and turn on';
+
+  @override
+  String plSmoothMotionDownloading(String percent) {
+    return 'Downloading $percent%';
+  }
+
+  @override
+  String get plSmoothMotionCancelHint => 'Tap to cancel the download.';
+
+  @override
+  String get plSmoothMotionStarting => 'Starting';
+
+  @override
+  String get plSmoothMotionNotNeeded => 'Not needed for this video';
+
+  @override
+  String get plSmoothMotionPaused => 'Paused during faster playback';
+
+  @override
+  String get plSmoothMotionUnsupported => 'Not available for this video';
+
+  @override
+  String get plSmoothMotionTooSlow => 'Paused: device too slow';
+
+  @override
+  String get plSmoothMotionFailed => 'Could not start';
+
+  @override
+  String get plSmoothMotionModel => 'Smooth motion model';
+
+  @override
+  String get plSmoothMotionModelRemove =>
+      'This turns smooth motion off. Turning it on again downloads the model again.';
+
+  @override
   String plEnhancementActive(String mode) {
     return 'In use now: $mode';
   }

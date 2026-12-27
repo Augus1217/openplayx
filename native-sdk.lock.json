@@ -517,35 +517,35 @@
           "size": 100824177
         },
         "mpv.tar.gz": {
-          "sha256": "d7672e1ccbeb4704caec1a2d7fc89688d98c9f96a5406ac1dc3456d9aa2821b5",
-          "size": 6697505
+          "sha256": "7a51df41df34b99cd237a31257f18bf783390e547a557b9a48534ced587ed6e1",
+          "size": 8843882
         },
         "whisper.tar.gz": {
           "sha256": "83fb4c099ba062fe7087625acd9a99aff9f09690d3a0dea5d9d74dcc96280a7e",
           "size": 1242870
         }
       },
-      "build_id": "6355bb033078854704834e069fdf1a135a4b6ef2f26d94ac7e81a12d90c57bed",
+      "build_id": "fa9d1b5f6ff5352ae8185cbd67bf1b7d89ce0b19a0f3a01c45bdfbd485a1db5f",
       "identity": {
         "component_inputs": {
           "ffmpeg": {
-            "build_id": "99c1d24fdc49c17c84dd37a2f24821fd11f24be03288db018504d0657e916f50",
+            "build_id": "6355bb033078854704834e069fdf1a135a4b6ef2f26d94ac7e81a12d90c57bed",
             "sha256": "ffe43f474299ae7e113b396f6267675c50815a2bf9f0aed1279d8cb116aef0a7"
           },
           "libvlc": {
-            "build_id": "b3eaaef7fbf148e29436ed6fc62e129369927a4c55a40fcbf6b33a359ce92c6e",
+            "build_id": "6355bb033078854704834e069fdf1a135a4b6ef2f26d94ac7e81a12d90c57bed",
             "sha256": "6faaf6346ef0543ffbd9c08ffe74f30bddc8306891033fbbfc5dbd977a7506f8"
           },
           "mpv": {
-            "build_id": "d09e991fd0ab77891eac02afe28d0204e1fa2a8de5ac29f0cc0a4a748db9b516",
-            "sha256": "d7672e1ccbeb4704caec1a2d7fc89688d98c9f96a5406ac1dc3456d9aa2821b5"
+            "build_id": "a98de25f424a14de2dd8be53521fd21b520f5d05025cf336f41adfd9ac62ced2",
+            "sha256": "7a51df41df34b99cd237a31257f18bf783390e547a557b9a48534ced587ed6e1"
           },
           "whisper": {
-            "build_id": "c7a809856aceab73756efe08a8d7e81b7b7168c376b970aa790750845df40fc0",
+            "build_id": "6355bb033078854704834e069fdf1a135a4b6ef2f26d94ac7e81a12d90c57bed",
             "sha256": "83fb4c099ba062fe7087625acd9a99aff9f09690d3a0dea5d9d74dcc96280a7e"
           }
         },
-        "packager_sha256": "b9aaabba3f1496da4a310a92cf35391d9f559143158433381f4b1766ca8a64a3",
+        "packager_sha256": "16383dac7c14da516eb687853b71db88bc194b7e894f1592ee4cce51732bb309",
         "platform": "linux-x86_64",
         "recipes": {
           "ffmpeg": {
@@ -568,7 +568,22 @@
             "tool/vlc-sources.env": "833ef5e01ecc3c64dd0c0e77edf32e6112154395b6a805c8830f097efd4383ba"
           },
           "mpv": {
-            "tool/build_mpv.sh": "1a5c2b5b3a324dda476e27442f1cb61878f8679d8bde86d9d489520d6ae5441e",
+            "native/interpolation/CMakeLists.txt": "ec37e1e4d4cfdbd86c8230f4f16bc362b0c910b251b064d2d0148879309b7c46",
+            "native/interpolation/check.cpp": "b9dcd7821045923b982999f399a9f2553266e6cd2c4850115bf71d9ffac4046c",
+            "native/interpolation/embed.cmake": "7c19932dd9c4e0f984c7b14eb663cb8ed3d30ca9c7f4ab5ee3d90cd3e751cf90",
+            "native/interpolation/opx_interp.cpp": "12c75f538c9232db09d022e6e22e39dfd4de5323ab6f6ba56e51f7a3aafd6769",
+            "native/interpolation/opx_interp.h": "b3535cc96f9c3df004d70c85d6d7f8075513d96fd670167a750db13be56e0651",
+            "native/interpolation/rife-v4.25.param": "6ba231fb00e4ae82b120f938d9b2df91db32fbf322bd110f29450efaf61848d6",
+            "native/interpolation/rife-v4.6.param": "724569596bcd1e7b9fa50455c604777ebed99746d2ef40aa86e31b5725f1053c",
+            "native/interpolation/rife_ops.h": "4d0f4fb295ed028bea7c32e33ac362e807012e044e1cb25073a8f4b75597c96f",
+            "native/interpolation/shaders/fill.comp": "15118e3b81fbbf040209d19f35187a6e07fd9047c1255301ddb23e2703f4d06d",
+            "native/interpolation/shaders/from_yuv.comp": "c6a22e06c97d74d7e3609404060a6951a71d87d67a4f502029455854a08e6d64",
+            "native/interpolation/shaders/to_yuv.comp": "69fac9f3a3bcf0f2d5e325463a9289334a0a3065d793a584a0a6dede136385bd",
+            "native/interpolation/shaders/warp.comp": "022c044860f5b5229759a11caaed359ada79a42036610d9959434a3ca02f48f2",
+            "native/interpolation/shaders/warp_pack4.comp": "752692c90b45fc696597ec84f27c7a7f86559a32ebd7d7ced5f5aee0c158aea1",
+            "native/interpolation/warp_layer.cpp": "c42c1c0a43fb75f9f1918947db438be55b5eb3bdbb2c1130626f348518f4695d",
+            "tool/build_interpolation.sh": "e94ae37c897a6a2407fa2844dde23d42bb257a5f2d589709c7a57994110316ef",
+            "tool/build_mpv.sh": "fa4572bf387ec7436cdc015bbc5b591c47ccf7f2fda0a017db128ecc15e5fd9c",
             "tool/mpv-deps.tsv": "45355d25400b08f54592e85e933bdef56e46174bc92296f55091e15cdc2dbdd4",
             "tool/native/opx_ts_timeline.h": "8f9b918f6a919d2b6576c44117ead3f1b2b70adf20e8491e23496c6ede1a3575",
             "tool/native_sdk_guard.sh": "4547b11c409b0dd6c756599a7dfde8154dcc39e70784b43a08ca873590414f38"
@@ -601,10 +616,10 @@
           "vulkan-sdk": ""
         }
       },
-      "manifest_sha256": "f1be297058567af12946b9d0b3c1692b2ae0d898a82149be1a2b057d43b7cef7",
+      "manifest_sha256": "a9db56c8d532e582508642ecf2c0fa03476a9fcf1db4d41b4fb9afcd3b02e689",
       "platform": "linux-x86_64",
       "repository": "openplayx/native-sdks",
-      "tag": "native-sdk-v1-linux-x86_64-6355bb033078854704834e069fdf1a135a4b6ef2f26d94ac7e81a12d90c57bed"
+      "tag": "native-sdk-v1-linux-x86_64-fa9d1b5f6ff5352ae8185cbd67bf1b7d89ce0b19a0f3a01c45bdfbd485a1db5f"
     },
     "macos": {
       "assets": {

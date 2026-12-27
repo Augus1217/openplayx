@@ -8664,6 +8664,57 @@ class AppLocalizationsPt extends AppLocalizations {
       'Mostra lâmpadas, sol e reflexos mais brilhantes em vídeo SDR. O efeito é menor com o brilho da tela alto e consome mais bateria.';
 
   @override
+  String get plSmoothMotion => 'Movimento fluido';
+
+  @override
+  String get plSmoothMotionHint =>
+      'Deixa o movimento mais fluido em vídeos de 24 e 30 fps, sem aumentar a nitidez. Pode haver falhas em ação rápida; consome mais bateria.';
+
+  @override
+  String get plSmoothMotionDownload => 'Baixar o modelo de movimento fluido?';
+
+  @override
+  String plSmoothMotionDownloadMessage(String size) {
+    return '$size; baixado uma única vez e depois disponível offline.';
+  }
+
+  @override
+  String get plSmoothMotionDownloadConfirm => 'Baixar e ativar';
+
+  @override
+  String plSmoothMotionDownloading(String percent) {
+    return 'Baixando $percent%';
+  }
+
+  @override
+  String get plSmoothMotionCancelHint => 'Toque para cancelar o download.';
+
+  @override
+  String get plSmoothMotionStarting => 'Iniciando';
+
+  @override
+  String get plSmoothMotionNotNeeded => 'Este vídeo não precisa';
+
+  @override
+  String get plSmoothMotionPaused => 'Pausado na reprodução acelerada';
+
+  @override
+  String get plSmoothMotionUnsupported => 'Indisponível para este vídeo';
+
+  @override
+  String get plSmoothMotionTooSlow => 'Pausado: dispositivo lento demais';
+
+  @override
+  String get plSmoothMotionFailed => 'Não foi possível iniciar';
+
+  @override
+  String get plSmoothMotionModel => 'Modelo de movimento fluido';
+
+  @override
+  String get plSmoothMotionModelRemove =>
+      'O movimento fluido será desativado. Ao ativá-lo de novo, o modelo será baixado novamente.';
+
+  @override
   String plEnhancementActive(String mode) {
     return 'Em uso agora: $mode';
   }

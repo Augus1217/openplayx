@@ -168,7 +168,8 @@ extension _PlayerPanels on PlayerPageState {
         height: 44,
         onTap: () => _openPanel(PlayerPanel.frame),
       ),
-      if (_backend.supportsEnhancement) _enhancementRow(),
+      if (_backend.supportsEnhancement || _supportsSmoothMotion)
+        _enhancementRow(),
       _colorInversionRow(),
       if (_backend.supportsDeinterlace) _deinterlaceRow(),
       if (_backend.supportsDelays)
@@ -216,16 +217,18 @@ extension _PlayerPanels on PlayerPageState {
     PlayerEnhancement.anime => l.plEnhancementAnime,
   };
 
-  bool get _enhanced => _enhancement != PlayerEnhancement.off || _highlights;
+  bool get _enhanced =>
+      _enhancement != PlayerEnhancement.off || _highlights || _smoothMotion;
 
   Widget _enhancementRow() => PlayerMenuRow(
     icon: AppIcons.enhancement,
     key: const Key('playback-menu-enhancement'),
     label: l.plEnhancement,
     value: [
-      if (_enhancement != PlayerEnhancement.off || !_highlights)
+      if (_enhancement != PlayerEnhancement.off || !_enhanced)
         _enhancementLabel(_enhancement),
       if (_highlights) l.plHighlights,
+      if (_smoothMotion) l.plSmoothMotion,
     ].join(' + '),
     selected: _enhanced,
     chevron: true,
@@ -239,24 +242,26 @@ extension _PlayerPanels on PlayerPageState {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final mode in PlayerEnhancement.values)
-          PlayerMenuRow(
-            key: Key('enhancement-${mode.name}'),
-            label: _enhancementLabel(mode),
-            selected: _enhancement == mode,
-            height: 44,
-            onTap: () => _setEnhancement(mode),
+        if (_backend.supportsEnhancement) ...[
+          for (final mode in PlayerEnhancement.values)
+            PlayerMenuRow(
+              key: Key('enhancement-${mode.name}'),
+              label: _enhancementLabel(mode),
+              selected: _enhancement == mode,
+              height: 44,
+              onTap: () => _setEnhancement(mode),
+            ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
+            child: Text(
+              active == _enhancement
+                  ? l.plEnhancementHint
+                  : '${l.plEnhancementActive(_enhancementLabel(active))}\n'
+                        '${l.plEnhancementHint}',
+              style: const TextStyle(color: PlayerStyle.muted, fontSize: 12),
+            ),
           ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
-          child: Text(
-            active == _enhancement
-                ? l.plEnhancementHint
-                : '${l.plEnhancementActive(_enhancementLabel(active))}\n'
-                      '${l.plEnhancementHint}',
-            style: const TextStyle(color: PlayerStyle.muted, fontSize: 12),
-          ),
-        ),
+        ],
         if (_backend.supportsHighlights) ...[
           PlayerMenuRow(
             key: const Key('enhancement-highlights'),
@@ -274,8 +279,43 @@ extension _PlayerPanels on PlayerPageState {
             ),
           ),
         ],
+        if (_supportsSmoothMotion) ...[
+          PlayerMenuRow(
+            key: const Key('enhancement-smooth-motion'),
+            label: l.plSmoothMotion,
+            value: _smoothMotionValue,
+            selected: _smoothMotion,
+            height: 44,
+            onTap: () => unawaited(_toggleSmoothMotion()),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
+            child: Text(
+              _smoothMotionModel.progress != null
+                  ? l.plSmoothMotionCancelHint
+                  : l.plSmoothMotionHint,
+              style: const TextStyle(color: PlayerStyle.muted, fontSize: 12),
+            ),
+          ),
+        ],
       ],
     );
+  }
+
+  String get _smoothMotionValue {
+    if (_smoothMotionModel.progress case final progress?) {
+      return l.plSmoothMotionDownloading('${(progress * 100).floor()}');
+    }
+    if (!_smoothMotion) return l.plInvertColorsOff;
+    return switch (_backend.smoothMotion) {
+      PlayerSmoothMotion.off || PlayerSmoothMotion.active => l.plInvertColorsOn,
+      PlayerSmoothMotion.starting => l.plSmoothMotionStarting,
+      PlayerSmoothMotion.notNeeded => l.plSmoothMotionNotNeeded,
+      PlayerSmoothMotion.paused => l.plSmoothMotionPaused,
+      PlayerSmoothMotion.unsupported => l.plSmoothMotionUnsupported,
+      PlayerSmoothMotion.tooSlow => l.plSmoothMotionTooSlow,
+      PlayerSmoothMotion.failed => l.plSmoothMotionFailed,
+    };
   }
 
   String get _panelTitle => switch (_panel) {
@@ -805,7 +845,8 @@ extension _PlayerPanels on PlayerPageState {
         label: _zoomLabel,
         onSelected: (zoom) => _setFrame(_frame.copyWith(zoom: zoom)),
       ),
-      if (_backend.supportsEnhancement) _enhancementRow(),
+      if (_backend.supportsEnhancement || _supportsSmoothMotion)
+        _enhancementRow(),
       _colorInversionRow(),
       if (_backend.supportsDeinterlace) _deinterlaceRow(),
       if (_mobileDisplay) ...[

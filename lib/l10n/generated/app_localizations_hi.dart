@@ -8557,6 +8557,57 @@ class AppLocalizationsHi extends AppLocalizations {
       'SDR वीडियो में लैंप, सूरज और चमक को अधिक चमकीला दिखाता है। स्क्रीन की चमक ज़्यादा होने पर असर कम होता है; अधिक बैटरी लेता है।';
 
   @override
+  String get plSmoothMotion => 'स्मूद मोशन';
+
+  @override
+  String get plSmoothMotionHint =>
+      '24 और 30 fps वीडियो की गति को ज़्यादा स्मूद बनाता है, स्पष्टता नहीं बढ़ाता। तेज़ दृश्यों में कमियाँ दिख सकती हैं; बैटरी ज़्यादा खर्च होती है।';
+
+  @override
+  String get plSmoothMotionDownload => 'स्मूद मोशन मॉडल डाउनलोड करें?';
+
+  @override
+  String plSmoothMotionDownloadMessage(String size) {
+    return 'आकार $size, एक बार डाउनलोड करें, फिर ऑफ़लाइन इस्तेमाल करें।';
+  }
+
+  @override
+  String get plSmoothMotionDownloadConfirm => 'डाउनलोड करके चालू करें';
+
+  @override
+  String plSmoothMotionDownloading(String percent) {
+    return 'डाउनलोड हो रहा है $percent%';
+  }
+
+  @override
+  String get plSmoothMotionCancelHint => 'डाउनलोड रद्द करने के लिए टैप करें।';
+
+  @override
+  String get plSmoothMotionStarting => 'शुरू हो रहा है';
+
+  @override
+  String get plSmoothMotionNotNeeded => 'इस वीडियो के लिए ज़रूरी नहीं';
+
+  @override
+  String get plSmoothMotionPaused => 'तेज़ प्लेबैक के दौरान रुका हुआ';
+
+  @override
+  String get plSmoothMotionUnsupported => 'इस वीडियो के लिए उपलब्ध नहीं';
+
+  @override
+  String get plSmoothMotionTooSlow => 'रुका हुआ: डिवाइस बहुत धीमा है';
+
+  @override
+  String get plSmoothMotionFailed => 'शुरू नहीं हो सका';
+
+  @override
+  String get plSmoothMotionModel => 'स्मूद मोशन मॉडल';
+
+  @override
+  String get plSmoothMotionModelRemove =>
+      'इससे स्मूद मोशन बंद हो जाएगा। दोबारा चालू करने पर मॉडल फिर से डाउनलोड होगा।';
+
+  @override
   String plEnhancementActive(String mode) {
     return 'अभी उपयोग में: $mode';
   }

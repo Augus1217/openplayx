@@ -8159,6 +8159,57 @@ class AppLocalizationsJa extends AppLocalizations {
       'SDR 動画の照明や太陽、反射をより明るく表示します。画面が明るいほど効果は弱まり、電池の消費が増えます。';
 
   @override
+  String get plSmoothMotion => 'なめらか補間';
+
+  @override
+  String get plSmoothMotionHint =>
+      '24/30 fps の動画の動きをなめらかにします。解像感は上がりません。速い動きでは乱れることがあり、電力消費が増えます。';
+
+  @override
+  String get plSmoothMotionDownload => 'フレーム補間モデルをダウンロードしますか？';
+
+  @override
+  String plSmoothMotionDownloadMessage(String size) {
+    return 'サイズは $size です。一度ダウンロードすればオフラインで使えます。';
+  }
+
+  @override
+  String get plSmoothMotionDownloadConfirm => 'ダウンロードしてオンにする';
+
+  @override
+  String plSmoothMotionDownloading(String percent) {
+    return 'ダウンロード中 $percent%';
+  }
+
+  @override
+  String get plSmoothMotionCancelHint => 'タップするとダウンロードをキャンセルします。';
+
+  @override
+  String get plSmoothMotionStarting => '起動中';
+
+  @override
+  String get plSmoothMotionNotNeeded => 'この動画には不要です';
+
+  @override
+  String get plSmoothMotionPaused => '倍速再生中は一時停止';
+
+  @override
+  String get plSmoothMotionUnsupported => 'この動画には対応していません';
+
+  @override
+  String get plSmoothMotionTooSlow => '性能不足のため一時停止';
+
+  @override
+  String get plSmoothMotionFailed => '起動できませんでした';
+
+  @override
+  String get plSmoothMotionModel => 'フレーム補間モデル';
+
+  @override
+  String get plSmoothMotionModelRemove =>
+      '削除するとなめらか補間がオフになります。再度オンにするにはダウンロードし直す必要があります。';
+
+  @override
   String plEnhancementActive(String mode) {
     return '現在の適用：$mode';
   }

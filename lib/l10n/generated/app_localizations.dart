@@ -15124,6 +15124,96 @@ abstract class AppLocalizations {
   /// **'Shows lamps, the sun and reflections in SDR video brighter. Weaker at high screen brightness; uses more battery.'**
   String get plHighlightsHint;
 
+  /// No description provided for @plSmoothMotion.
+  ///
+  /// In en, this message translates to:
+  /// **'Smooth motion'**
+  String get plSmoothMotion;
+
+  /// No description provided for @plSmoothMotionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Makes motion in 24 and 30 fps video smoother without adding detail. Fast action may show flaws; uses more battery.'**
+  String get plSmoothMotionHint;
+
+  /// No description provided for @plSmoothMotionDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download the smooth motion model?'**
+  String get plSmoothMotionDownload;
+
+  /// No description provided for @plSmoothMotionDownloadMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'{size}, downloaded once and then available offline.'**
+  String plSmoothMotionDownloadMessage(String size);
+
+  /// No description provided for @plSmoothMotionDownloadConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Download and turn on'**
+  String get plSmoothMotionDownloadConfirm;
+
+  /// No description provided for @plSmoothMotionDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading {percent}%'**
+  String plSmoothMotionDownloading(String percent);
+
+  /// No description provided for @plSmoothMotionCancelHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to cancel the download.'**
+  String get plSmoothMotionCancelHint;
+
+  /// No description provided for @plSmoothMotionStarting.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting'**
+  String get plSmoothMotionStarting;
+
+  /// No description provided for @plSmoothMotionNotNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Not needed for this video'**
+  String get plSmoothMotionNotNeeded;
+
+  /// No description provided for @plSmoothMotionPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused during faster playback'**
+  String get plSmoothMotionPaused;
+
+  /// No description provided for @plSmoothMotionUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available for this video'**
+  String get plSmoothMotionUnsupported;
+
+  /// No description provided for @plSmoothMotionTooSlow.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused: device too slow'**
+  String get plSmoothMotionTooSlow;
+
+  /// No description provided for @plSmoothMotionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not start'**
+  String get plSmoothMotionFailed;
+
+  /// No description provided for @plSmoothMotionModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Smooth motion model'**
+  String get plSmoothMotionModel;
+
+  /// No description provided for @plSmoothMotionModelRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'This turns smooth motion off. Turning it on again downloads the model again.'**
+  String get plSmoothMotionModelRemove;
+
   /// No description provided for @plEnhancementActive.
   ///
   /// In en, this message translates to:

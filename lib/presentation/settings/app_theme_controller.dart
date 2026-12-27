@@ -54,6 +54,8 @@ class AppThemeController extends ChangeNotifier {
   PlayerEnhancement get videoEnhancement => _videoEnhancement;
   bool _videoHighlights = false;
   bool get videoHighlights => _videoHighlights;
+  bool _smoothMotion = false;
+  bool get smoothMotion => _smoothMotion;
 
   /// Subtitle shown when nothing is remembered for the media: `system`
   /// (the system languages), `off`, or a language code.
@@ -123,6 +125,7 @@ class AppThemeController extends ChangeNotifier {
         )] ??
         PlayerEnhancement.off;
     _videoHighlights = _configuration?.appearance('videoHighlights') == 'on';
+    _smoothMotion = _configuration?.appearance('smoothMotion') == 'on';
     _subtitleScale =
         double.tryParse(_configuration?.appearance('subtitleScale') ?? '') ?? 1;
     _subtitleLanguage =
@@ -264,6 +267,12 @@ class AppThemeController extends ChangeNotifier {
     _videoHighlights = value;
     notifyListeners();
     await _save('videoHighlights', value ? 'on' : 'off');
+  }
+
+  Future<void> setSmoothMotion(bool value) async {
+    _smoothMotion = value;
+    notifyListeners();
+    await _save('smoothMotion', value ? 'on' : 'off');
   }
 
   static const _playerKey = 'playerPrefs', _keymapKey = 'playerKeymap';

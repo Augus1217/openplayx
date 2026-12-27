@@ -8701,6 +8701,59 @@ class AppLocalizationsRu extends AppLocalizations {
       'Делает лампы, солнце и отражения в SDR-видео ярче. При высокой яркости экрана эффект слабее; расходует больше заряда.';
 
   @override
+  String get plSmoothMotion => 'Плавное движение';
+
+  @override
+  String get plSmoothMotionHint =>
+      'Делает движение в видео 24 и 30 кадров/с плавнее, не повышая чёткость. В быстрых сценах возможны искажения; расходует больше энергии.';
+
+  @override
+  String get plSmoothMotionDownload => 'Скачать модель плавного движения?';
+
+  @override
+  String plSmoothMotionDownloadMessage(String size) {
+    return '$size, загружается один раз, затем работает без сети.';
+  }
+
+  @override
+  String get plSmoothMotionDownloadConfirm => 'Скачать и включить';
+
+  @override
+  String plSmoothMotionDownloading(String percent) {
+    return 'Загрузка $percent%';
+  }
+
+  @override
+  String get plSmoothMotionCancelHint => 'Нажмите, чтобы отменить загрузку.';
+
+  @override
+  String get plSmoothMotionStarting => 'Запуск';
+
+  @override
+  String get plSmoothMotionNotNeeded => 'Для этого видео не требуется';
+
+  @override
+  String get plSmoothMotionPaused =>
+      'Приостановлено при ускоренном воспроизведении';
+
+  @override
+  String get plSmoothMotionUnsupported => 'Недоступно для этого видео';
+
+  @override
+  String get plSmoothMotionTooSlow =>
+      'Приостановлено: устройство слишком медленное';
+
+  @override
+  String get plSmoothMotionFailed => 'Не удалось запустить';
+
+  @override
+  String get plSmoothMotionModel => 'Модель плавного движения';
+
+  @override
+  String get plSmoothMotionModelRemove =>
+      'Плавное движение будет выключено. При повторном включении модель загрузится снова.';
+
+  @override
   String plEnhancementActive(String mode) {
     return 'Сейчас используется: $mode';
   }

@@ -20,6 +20,7 @@ import '../../capabilities/playback/controllers/playback_history.dart';
 import '../../capabilities/playback/controllers/playback_tools_controller.dart';
 import '../../capabilities/playback/controllers/player_controller.dart';
 import '../../capabilities/playback/playback_launcher.dart';
+import '../../capabilities/playback/smooth_motion_model.dart';
 import '../../platform/picture_in_picture/picture_in_picture_controller.dart';
 import '../../platform/input/tvos_remote_input.dart';
 import '../../platform/orientation/player_orientation_session.dart';
@@ -57,6 +58,7 @@ import 'widgets/subtitle_alignment_panel.dart';
 import 'widgets/player_skip_prompt.dart';
 import '../../platform/window/window_fullscreen.dart';
 import '../../app/snapshot_tour.dart';
+import '../../core/format/byte_size.dart';
 import '../../l10n/generated/app_localizations.dart';
 
 import 'package:shadcn_ui/shadcn_ui.dart';
@@ -701,6 +703,17 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   double _subtitleScale = 1;
   PlayerEnhancement _enhancement = PlayerEnhancement.off;
   bool _highlights = false;
+
+  /// Without [AppAppearance], which otherwise keeps the choice.
+  bool _smoothMotionChosen = false;
+  final _smoothMotionModel = SmoothMotionModel.instance;
+  String? _smoothMotionPath;
+
+  /// As last shown; the support is only asked once the settings need it.
+  (bool?, PlayerSmoothMotion) _smoothMotionShown = (
+    null,
+    PlayerSmoothMotion.off,
+  );
   PlayerScreenOrientation get _currentOrientation =>
       MediaQuery.orientationOf(context) == Orientation.landscape
       ? PlayerScreenOrientation.landscape
@@ -951,6 +964,116 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     _highlights = enabled;
     unawaited(_adjust(() => _backend.setHighlights(enabled)));
   }
+
+  bool get _supportsSmoothMotion {
+    final supported = _backend.supportsSmoothMotion;
+    _smoothMotionShown = (supported, _backend.smoothMotion);
+    return supported;
+  }
+
+  /// On only with the model, which may have been removed in the settings.
+  bool get _smoothMotion => _smoothMotionPath != null;
+
+  void _applySmoothMotion() {
+    final chosen =
+        AppAppearance.maybeOf(context)?.smoothMotion ?? _smoothMotionChosen;
+    final path = chosen ? _smoothMotionModel.path : null;
+    if (path == _smoothMotionPath) return;
+    _smoothMotionPath = path;
+    unawaited(_adjust(() => _backend.setSmoothMotion(path)));
+  }
+
+  void _smoothMotionModelChanged() {
+    if (mounted) setState(_applySmoothMotion);
+  }
+
+  void _syncSmoothMotion() {
+    final (supported, status) = _smoothMotionShown;
+    final now = (
+      supported == null ? null : _backend.supportsSmoothMotion,
+      _backend.smoothMotion,
+    );
+    if (now == (supported, status) || !mounted) return;
+    setState(() => _smoothMotionShown = now);
+  }
+
+  Future<void> _toggleSmoothMotion() async {
+    final model = _smoothMotionModel;
+    if (model.progress != null) return model.cancel();
+    final preferences = AppAppearance.maybeOf(context);
+    void choose(bool on) {
+      if (preferences != null) {
+        unawaited(preferences.setSmoothMotion(on));
+      } else if (mounted) {
+        setState(() {
+          _smoothMotionChosen = on;
+          _applySmoothMotion();
+        });
+      }
+    }
+
+    if (_smoothMotion) return choose(false);
+    if (model.path == null) {
+      _panelOpened();
+      final bool confirmed;
+      try {
+        confirmed = await _confirmSmoothMotionDownload(model.bytes);
+      } finally {
+        _panelClosed();
+      }
+      if (!confirmed) return;
+      try {
+        await model.download();
+      } on SmoothMotionCancelled {
+        return;
+      } catch (error) {
+        debugPrint('Smooth motion model: $error');
+        if (mounted) {
+          showAppToast(
+            context,
+            l.asrModelDownloadFailed,
+            kind: FeedbackKind.error,
+          );
+        }
+        return;
+      }
+    }
+    choose(true);
+  }
+
+  Future<bool> _confirmSmoothMotionDownload(int bytes) async =>
+      await showShadDialog<bool>(
+        context: context,
+        builder: (context) => PlayerTheme(
+          child: ShadDialog(
+            title: Text(l.plSmoothMotionDownload),
+            description: Text(
+              l.plSmoothMotionDownloadMessage(
+                formatBytes(bytes, locale: l.localeName),
+              ),
+            ),
+            actions: [
+              PlayerFocusRing(
+                radius: 8,
+                child: ShadButton.outline(
+                  onPressed: () => Navigator.pop(context, false),
+                  child: Text(l.cancel),
+                ),
+              ),
+              PlayerFocusRing(
+                radius: 8,
+                child: ShadButton(
+                  key: const Key('smooth-motion-download'),
+                  autofocus: true,
+                  onPressed: () => Navigator.pop(context, true),
+                  child: Text(l.plSmoothMotionDownloadConfirm),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ) ??
+      false;
 
   void _applyEnhancement(PlayerEnhancement mode) {
     if (mode == _enhancement) return;
@@ -1404,6 +1527,8 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     _videoSize.value = _backend.value.videoSize;
     _backend.addListener(_syncVideoSize);
     _backend.addListener(_seek.sync);
+    _backend.addListener(_syncSmoothMotion);
+    _smoothMotionModel.addListener(_smoothMotionModelChanged);
     _sources = widget.sourceManager ?? SourceManager();
     _window = widget.fullscreen ?? WindowFullscreen();
     _pip = widget.pictureInPicture ?? PictureInPictureController();
@@ -1547,6 +1672,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       unawaited(_adjust(() => _backend.setSubtitleScale(subtitleScale)));
     }
     _applyHighlights(AppAppearance.maybeOf(context)?.videoHighlights ?? false);
+    _applySmoothMotion();
     _applyEnhancement(
       AppAppearance.maybeOf(context)?.videoEnhancement ?? PlayerEnhancement.off,
     );
@@ -1936,6 +2062,8 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   void dispose() {
     _recordViewLifecycle('disposing');
     _backend.removeListener(_seek.sync);
+    _backend.removeListener(_syncSmoothMotion);
+    _smoothMotionModel.removeListener(_smoothMotionModelChanged);
     _backend.removeListener(_syncOsd);
     _seek.dispose();
     _taps.reset();

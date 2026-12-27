@@ -8510,6 +8510,57 @@ class AppLocalizationsAr extends AppLocalizations {
       'يعرض المصابيح والشمس والانعكاسات في فيديو SDR بسطوع أعلى. يكون التأثير أضعف عند رفع سطوع الشاشة، ويستهلك بطارية أكبر.';
 
   @override
+  String get plSmoothMotion => 'حركة سلسة';
+
+  @override
+  String get plSmoothMotionHint =>
+      'يجعل الحركة أكثر سلاسة في مقاطع 24 و30 إطارًا في الثانية دون زيادة الوضوح. قد تظهر عيوب في المشاهد السريعة، ويستهلك طاقة أكثر.';
+
+  @override
+  String get plSmoothMotionDownload => 'تنزيل نموذج الحركة السلسة؟';
+
+  @override
+  String plSmoothMotionDownloadMessage(String size) {
+    return 'الحجم $size، يُنزَّل مرة واحدة ثم يعمل دون اتصال.';
+  }
+
+  @override
+  String get plSmoothMotionDownloadConfirm => 'تنزيل وتشغيل';
+
+  @override
+  String plSmoothMotionDownloading(String percent) {
+    return 'جارٍ التنزيل $percent%';
+  }
+
+  @override
+  String get plSmoothMotionCancelHint => 'انقر لإلغاء التنزيل.';
+
+  @override
+  String get plSmoothMotionStarting => 'جارٍ البدء';
+
+  @override
+  String get plSmoothMotionNotNeeded => 'غير لازم لهذا الفيديو';
+
+  @override
+  String get plSmoothMotionPaused => 'متوقف مؤقتًا أثناء التشغيل السريع';
+
+  @override
+  String get plSmoothMotionUnsupported => 'غير متاح لهذا الفيديو';
+
+  @override
+  String get plSmoothMotionTooSlow => 'متوقف مؤقتًا: الجهاز بطيء جدًا';
+
+  @override
+  String get plSmoothMotionFailed => 'تعذّر البدء';
+
+  @override
+  String get plSmoothMotionModel => 'نموذج الحركة السلسة';
+
+  @override
+  String get plSmoothMotionModelRemove =>
+      'سيؤدي هذا إلى إيقاف الحركة السلسة. وعند تشغيلها مجددًا سيُنزَّل النموذج من جديد.';
+
+  @override
   String plEnhancementActive(String mode) {
     return 'المستخدم الآن: $mode';
   }

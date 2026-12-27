@@ -8706,6 +8706,57 @@ class AppLocalizationsDe extends AppLocalizations {
       'Zeigt Lampen, Sonne und Reflexe in SDR-Videos heller. Bei hoher Bildschirmhelligkeit schwächer; verbraucht mehr Akku.';
 
   @override
+  String get plSmoothMotion => 'Flüssige Bewegung';
+
+  @override
+  String get plSmoothMotionHint =>
+      'Macht Bewegungen in Videos mit 24 und 30 Bildern/s flüssiger, aber nicht schärfer. Bei schneller Action sind Bildfehler möglich; höherer Stromverbrauch.';
+
+  @override
+  String get plSmoothMotionDownload => 'Modell für flüssige Bewegung laden?';
+
+  @override
+  String plSmoothMotionDownloadMessage(String size) {
+    return '$size, einmaliger Download, danach offline verfügbar.';
+  }
+
+  @override
+  String get plSmoothMotionDownloadConfirm => 'Laden und einschalten';
+
+  @override
+  String plSmoothMotionDownloading(String percent) {
+    return 'Wird geladen: $percent %';
+  }
+
+  @override
+  String get plSmoothMotionCancelHint => 'Zum Abbrechen des Downloads tippen.';
+
+  @override
+  String get plSmoothMotionStarting => 'Wird gestartet';
+
+  @override
+  String get plSmoothMotionNotNeeded => 'Für dieses Video nicht nötig';
+
+  @override
+  String get plSmoothMotionPaused => 'Pausiert bei schneller Wiedergabe';
+
+  @override
+  String get plSmoothMotionUnsupported => 'Für dieses Video nicht verfügbar';
+
+  @override
+  String get plSmoothMotionTooSlow => 'Pausiert: Gerät zu langsam';
+
+  @override
+  String get plSmoothMotionFailed => 'Start fehlgeschlagen';
+
+  @override
+  String get plSmoothMotionModel => 'Modell für flüssige Bewegung';
+
+  @override
+  String get plSmoothMotionModelRemove =>
+      'Flüssige Bewegung wird ausgeschaltet. Beim erneuten Einschalten wird das Modell wieder geladen.';
+
+  @override
   String plEnhancementActive(String mode) {
     return 'Derzeit aktiv: $mode';
   }

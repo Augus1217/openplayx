@@ -295,6 +295,29 @@ class ControlledBackend extends FakeBackend {
   @override
   Future<void> setHighlights(bool enabled) async => highlights.add(enabled);
 
+  /// The models that [setSmoothMotion] got, null for off.
+  final smoothMotionModels = <String?>[];
+  bool smoothMotionSupported = false;
+  PlayerSmoothMotion? smoothMotionStatus;
+
+  void changeSmoothMotion({bool? supported, PlayerSmoothMotion? status}) {
+    smoothMotionSupported = supported ?? smoothMotionSupported;
+    smoothMotionStatus = status ?? smoothMotionStatus;
+    notifyListeners();
+  }
+
+  @override
+  bool get supportsSmoothMotion => smoothMotionSupported;
+
+  @override
+  PlayerSmoothMotion get smoothMotion => smoothMotionModels.lastOrNull == null
+      ? PlayerSmoothMotion.off
+      : smoothMotionStatus ?? PlayerSmoothMotion.active;
+
+  @override
+  Future<void> setSmoothMotion(String? model) async =>
+      smoothMotionModels.add(model);
+
   @override
   bool get supportsDeinterlace => true;
 

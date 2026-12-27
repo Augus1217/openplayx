@@ -7950,6 +7950,55 @@ class AppLocalizationsZh extends AppLocalizations {
   String get plHighlightsHint => '让 SDR 视频里的灯光、太阳和反光更亮。屏幕亮度越高效果越弱，也更耗电。';
 
   @override
+  String get plSmoothMotion => '流畅补帧';
+
+  @override
+  String get plSmoothMotionHint => '让 24/30 帧视频的运动更流畅，不提高清晰度。快速动作偶尔会有瑕疵，耗电更高。';
+
+  @override
+  String get plSmoothMotionDownload => '下载补帧模型？';
+
+  @override
+  String plSmoothMotionDownloadMessage(String size) {
+    return '大小 $size，只需下载一次，之后可离线使用。';
+  }
+
+  @override
+  String get plSmoothMotionDownloadConfirm => '下载并开启';
+
+  @override
+  String plSmoothMotionDownloading(String percent) {
+    return '正在下载 $percent%';
+  }
+
+  @override
+  String get plSmoothMotionCancelHint => '点按可取消下载。';
+
+  @override
+  String get plSmoothMotionStarting => '正在启动';
+
+  @override
+  String get plSmoothMotionNotNeeded => '当前视频无需补帧';
+
+  @override
+  String get plSmoothMotionPaused => '倍速播放时暂停';
+
+  @override
+  String get plSmoothMotionUnsupported => '不支持当前视频';
+
+  @override
+  String get plSmoothMotionTooSlow => '性能不足，已暂停';
+
+  @override
+  String get plSmoothMotionFailed => '无法启动';
+
+  @override
+  String get plSmoothMotionModel => '补帧模型';
+
+  @override
+  String get plSmoothMotionModelRemove => '删除后会关闭流畅补帧，再次开启时需要重新下载。';
+
+  @override
   String plEnhancementActive(String mode) {
     return '当前实际使用：$mode';
   }
@@ -16010,6 +16059,55 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get plHighlightsHint => '让 SDR 视频里的灯光、太阳和反光更亮。屏幕亮度越高效果越弱，也更耗电。';
+
+  @override
+  String get plSmoothMotion => '流畅补帧';
+
+  @override
+  String get plSmoothMotionHint => '让 24/30 帧视频的运动更流畅，不提高清晰度。快速动作偶尔会有瑕疵，耗电更高。';
+
+  @override
+  String get plSmoothMotionDownload => '下载补帧模型？';
+
+  @override
+  String plSmoothMotionDownloadMessage(String size) {
+    return '大小 $size，只需下载一次，之后可离线使用。';
+  }
+
+  @override
+  String get plSmoothMotionDownloadConfirm => '下载并开启';
+
+  @override
+  String plSmoothMotionDownloading(String percent) {
+    return '正在下载 $percent%';
+  }
+
+  @override
+  String get plSmoothMotionCancelHint => '点按可取消下载。';
+
+  @override
+  String get plSmoothMotionStarting => '正在启动';
+
+  @override
+  String get plSmoothMotionNotNeeded => '当前视频无需补帧';
+
+  @override
+  String get plSmoothMotionPaused => '倍速播放时暂停';
+
+  @override
+  String get plSmoothMotionUnsupported => '不支持当前视频';
+
+  @override
+  String get plSmoothMotionTooSlow => '性能不足，已暂停';
+
+  @override
+  String get plSmoothMotionFailed => '无法启动';
+
+  @override
+  String get plSmoothMotionModel => '补帧模型';
+
+  @override
+  String get plSmoothMotionModelRemove => '删除后会关闭流畅补帧，再次开启时需要重新下载。';
 
   @override
   String plEnhancementActive(String mode) {
@@ -24075,6 +24173,55 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get plHighlightsHint => '讓 SDR 影片裡的燈光、太陽和反光更亮。螢幕亮度越高效果越弱，也更耗電。';
+
+  @override
+  String get plSmoothMotion => '流暢補幀';
+
+  @override
+  String get plSmoothMotionHint => '讓 24/30 幀影片的動作更流暢，不提高清晰度。快速動作偶爾會有瑕疵，耗電更高。';
+
+  @override
+  String get plSmoothMotionDownload => '下載補幀模型？';
+
+  @override
+  String plSmoothMotionDownloadMessage(String size) {
+    return '大小 $size，只需下載一次，之後可離線使用。';
+  }
+
+  @override
+  String get plSmoothMotionDownloadConfirm => '下載並開啟';
+
+  @override
+  String plSmoothMotionDownloading(String percent) {
+    return '正在下載 $percent%';
+  }
+
+  @override
+  String get plSmoothMotionCancelHint => '點按可取消下載。';
+
+  @override
+  String get plSmoothMotionStarting => '正在啟動';
+
+  @override
+  String get plSmoothMotionNotNeeded => '目前影片無需補幀';
+
+  @override
+  String get plSmoothMotionPaused => '倍速播放時暫停';
+
+  @override
+  String get plSmoothMotionUnsupported => '不支援目前影片';
+
+  @override
+  String get plSmoothMotionTooSlow => '效能不足，已暫停';
+
+  @override
+  String get plSmoothMotionFailed => '無法啟動';
+
+  @override
+  String get plSmoothMotionModel => '補幀模型';
+
+  @override
+  String get plSmoothMotionModelRemove => '刪除後會關閉流暢補幀，再次開啟時需要重新下載。';
 
   @override
   String plEnhancementActive(String mode) {
