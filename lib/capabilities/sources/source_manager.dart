@@ -11,6 +11,7 @@ import '../../core/capabilities/source_capability.dart';
 import '../../core/capabilities/metadata_capability.dart';
 import '../capability_switches.dart';
 import '../../data/analytics/activation_analytics.dart';
+import '../../data/analytics/failure_reason.dart';
 import '../../data/analytics/analytics_service.dart';
 import '../../data/configuration/source_configuration_service.dart';
 import '../../data/configuration/source_credential_broker.dart';
@@ -23,6 +24,7 @@ import '../../data/library/library_database.dart';
 import '../../data/library/library_work_executor.dart';
 import '../../data/sources/source_state_store.dart';
 import '../../data/sources/file_sources.dart';
+import '../../data/sources/android_saf_access.dart';
 import '../../data/sources/video_cache_pool.dart';
 import '../../core/diagnostics/playback_startup.dart';
 import '../../data/sources/mp4_index_cache.dart';
@@ -333,10 +335,12 @@ class SourceManager {
   /// Local folders outside the sandbox need a security-scoped bookmark.
   static bool get _usesBookmarks => Platform.isMacOS || Platform.isIOS;
 
-  /// Asks the user for a local folder; null when cancelled. iOS has no
-  /// `file_selector` folder picker, so it uses the native one, which also
-  /// opens the folder's access for this session.
-  static Future<String?> pickLocalFolder() => Platform.isIOS
+  /// Asks the user for a local folder; null when cancelled. iOS and Android use
+  /// native pickers so iOS starts a security scope and Android persists a SAF
+  /// `content://` tree permission (direct `/storage/emulated/0/...` paths are
+  /// hidden by Scoped Storage on Android 11+).
+  static Future<String?> pickLocalFolder() =>
+      Platform.isIOS || Platform.isAndroid
       ? _bookmarks.invokeMethod<String>('pickDirectory')
       : getDirectoryPath();
   Future<void>? _loading;
@@ -966,6 +970,7 @@ class SourceManager {
               'networkUnavailable',
               appStrings.errSourceUnreachable,
               retryable: true,
+              reason: failureReason(error),
             );
       if (!_disposed &&
           config.enabled &&
@@ -1477,8 +1482,12 @@ class SourceManager {
       throw PluginException('timeout', appStrings.errTestTimeout);
     } on PluginException {
       rethrow;
-    } catch (_) {
-      throw PluginException('networkUnavailable', appStrings.errTestFailed);
+    } catch (error) {
+      throw PluginException(
+        'networkUnavailable',
+        appStrings.errTestFailed,
+        reason: failureReason(error),
+      );
     }
   }
 
@@ -1491,10 +1500,13 @@ class SourceManager {
       throw PluginException('invalidInput', appStrings.errScanLimit);
     }
     final runtime = await _runtime(id);
-    final fileRoot = config.kind == SourceKind.local
-        ? await Directory(
-            (runtime.provider as LocalFolderPlugin).config.address,
-          ).resolveSymbolicLinks()
+    final localAddress = config.kind == SourceKind.local
+        ? (runtime.provider as LocalFolderPlugin).config.address
+        : null;
+    final localIsSaf =
+        localAddress != null && isAndroidContentUri(localAddress);
+    final fileRoot = config.kind == SourceKind.local && !localIsSaf
+        ? await Directory(localAddress!).resolveSymbolicLinks()
         : null;
     var emitted = 0;
     var requests = 0;
@@ -1517,6 +1529,12 @@ class SourceManager {
         for (final entry in page.entries) {
           final relative = config.kind.oauth
               ? entry.name
+              : config.kind == SourceKind.local && localIsSaf
+              ? androidSafRelativePath(
+                  localAddress,
+                  entry.ref.id,
+                  fallbackName: entry.name,
+                )
               : config.kind == SourceKind.local
               ? entry.ref.id
                     .substring(fileRoot!.length)

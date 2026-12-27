@@ -32,7 +32,7 @@ class PlaybackStartup {
     final remaining = timeout - elapsed;
     _timer = Timer(
       remaining.isNegative ? Duration.zero : remaining,
-      () => finish('timeout'),
+      _expire,
     );
   }
 
@@ -73,6 +73,19 @@ class PlaybackStartup {
     if (!cached) mark('first_source_byte_ms');
   }
 
+  /// Whether the media plays although no picture was counted. Engines do not
+  /// count all of them: a still disc menu, for one.
+  bool Function()? isPlaying;
+
+  void _expire() {
+    if (!_done && isPlaying?.call() == true) {
+      _data['startup_boundary'] = 'playing_state';
+      _finish('success', _data['ready_ms'] as int?);
+    } else {
+      finish('timeout');
+    }
+  }
+
   void claim() => _claimed = true;
   void cancelIfUnclaimed() {
     if (!_claimed) finish('cancelled');
@@ -87,12 +100,14 @@ class PlaybackStartup {
     finish('success');
   }
 
-  void finish(String status) {
+  void finish(String status) => _finish(status);
+
+  void _finish(String status, [int? at]) {
     if (_done) return;
     _done = true;
     _timer?.cancel();
     _data['status'] = status;
-    final milliseconds = elapsed.inMilliseconds;
+    final milliseconds = at ?? elapsed.inMilliseconds;
     _data['duration_ms'] = milliseconds;
     if (status == 'success') {
       _data['startup_ms'] = milliseconds;

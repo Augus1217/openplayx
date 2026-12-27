@@ -7,9 +7,11 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../capabilities/sources/source_manager.dart';
 import '../../../core/capabilities/source_capability.dart';
+import '../../../data/analytics/onboarding_analytics.dart';
 import '../../../data/remote_access/remote_config.dart';
 import '../../../data/sources/dlna_source.dart';
 import '../../../data/sources/source_config.dart';
+import '../../../data/sources/android_saf_access.dart';
 import '../../../data/sources/source_connection.dart';
 import '../../../data/sources/source_sign_in.dart';
 import '../../../data/sources/cloud_oauth.dart';
@@ -33,6 +35,9 @@ enum CloudAuthStatus { unauthorized, authorizing, authorized, expiredOrRevoked }
 enum S3AccessMode { credentials, publicAccess }
 
 String _folderBaseName(String rawPath) {
+  if (isAndroidContentUri(rawPath)) {
+    return androidSafDisplayName(rawPath);
+  }
   final trimmed = rawPath.trim().replaceAll(RegExp(r'[/\\]+$'), '');
   if (trimmed.isEmpty) return rawPath.trim();
   final parts = trimmed.split(RegExp(r'[/\\]+'));
@@ -127,7 +132,21 @@ class SourceFormController extends ChangeNotifier {
     port.addListener(_notify);
     username.addListener(_notify);
     password.addListener(_notify);
+    if (initial == null) {
+      for (final field in [address, username, password, manualToken]) {
+        field.addListener(() {
+          if (field.text.isNotEmpty) _analytics?.reached(SourceFormStep.input);
+        });
+      }
+      _analytics?.opened(_kind.name);
+    }
   }
+
+  /// Follows adding a new source; editing a saved one is not reported.
+  late final _analytics = initial == null ? SourceFormAnalytics() : null;
+
+  /// The form finished: the source is saved and, from Home, being indexed.
+  void markAdded() => _analytics?.reached(SourceFormStep.added);
 
   final SourceManager manager;
 
@@ -508,8 +527,32 @@ class SourceFormController extends ChangeNotifier {
   // ---- Actions -------------------------------------------------------------------
 
   Future<bool?> _defaultCheckLocalFolderHasVideos(String folderPath) async {
+    if (isAndroidContentUri(folderPath)) {
+      var inspected = 0;
+      const maxInspected = 500;
+      final queue = <(String?, int)>[(null, 0)];
+      while (queue.isNotEmpty && inspected < maxInspected) {
+        final (docUri, depth) = queue.removeAt(0);
+        final entries = await AndroidSafAccess.instance.listChildren(
+          folderPath,
+          documentUri: docUri,
+        );
+        for (final entry in entries) {
+          inspected++;
+          if (!entry.isFolder) {
+            if (matchesScanExtension(entry.name, manager.scanExtensions)) {
+              return true;
+            }
+          } else if (depth < 3) {
+            queue.add((entry.id, depth + 1));
+          }
+          if (inspected >= maxInspected) return true;
+        }
+      }
+      return false;
+    }
     final dir = Directory(folderPath);
-    if (!await dir.exists()) return null;
+    if (!await dir.exists()) return false;
     var inspected = 0;
     const maxInspected = 500;
     final queue = <(Directory, int)>[(dir, 0)];
@@ -592,6 +635,7 @@ class SourceFormController extends ChangeNotifier {
   }
 
   Future<void> loginPlex() async {
+    _analytics?.reached(SourceFormStep.signIn);
     final generation = ++_loginGeneration;
     _busy = true;
     _authorizing = true;
@@ -689,6 +733,7 @@ class SourceFormController extends ChangeNotifier {
   }
 
   Future<void> loginCloud() async {
+    _analytics?.reached(SourceFormStep.signIn);
     final generation = ++_loginGeneration;
     final previousStatus = _cloudAuthStatus;
     _busy = true;
@@ -875,6 +920,7 @@ class SourceFormController extends ChangeNotifier {
 
   /// Tests and saves the connection; true once saved.
   Future<bool> save() async {
+    final attempt = Stopwatch()..start();
     _busy = true;
     _notify();
     try {
@@ -961,10 +1007,12 @@ class SourceFormController extends ChangeNotifier {
       }
       if (_disposed) return false;
       await manager.save(draft, secret);
+      _analytics?.attempted(_kind.name, attempt.elapsed);
       _saved = manager.configs.where((c) => c.id == id).firstOrNull;
       password.clear();
       return !_disposed;
     } catch (error) {
+      _analytics?.attempted(_kind.name, attempt.elapsed, error: error);
       if (!_disposed) {
         if (_kind.oauth &&
             error is PluginException &&
@@ -988,6 +1036,7 @@ class SourceFormController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _analytics?.closed(_kind.name);
     _disposed = true;
     _loginGeneration++;
     cancelCloudLogin();

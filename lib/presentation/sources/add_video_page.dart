@@ -6,6 +6,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../capabilities/library/library_service.dart';
 import '../../capabilities/sources/source_manager.dart';
 import '../../core/capabilities/source_capability.dart';
+import '../../data/analytics/onboarding_analytics.dart';
 import '../../data/sources/cloud_oauth.dart';
 import '../../data/sources/source_config.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -43,6 +44,7 @@ class AddVideoPage extends StatefulWidget {
 
 class _AddVideoPageState extends State<AddVideoPage> {
   StreamSubscription<SourceChange>? _sourceChanges;
+  final _analytics = SourcePickerAnalytics();
   bool _loading = true;
   bool _busy = false;
   String? _error;
@@ -58,6 +60,7 @@ class _AddVideoPageState extends State<AddVideoPage> {
 
   @override
   void dispose() {
+    _analytics.closed();
     unawaited(_sourceChanges?.cancel());
     super.dispose();
   }
@@ -144,6 +147,7 @@ class _AddVideoPageState extends State<AddVideoPage> {
 
   Future<bool> _add(SourceKind kind) async {
     if (_busy) return false;
+    _analytics.selected(kind.name);
     setState(() => _busy = true);
     final added = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
@@ -181,41 +185,64 @@ class _AddVideoPageState extends State<AddVideoPage> {
   String _kindLabel(AppLocalizations l, SourceKind kind) =>
       kind == SourceKind.local ? l.localFolder : kind.label;
 
+  /// Notes the type the remote or keyboard rests on, without taking focus.
+  Widget _trackFocus(SourceKind kind, Widget child) => Focus(
+    canRequestFocus: false,
+    skipTraversal: true,
+    onFocusChange: (focused) {
+      if (focused) _analytics.focused(kind.name);
+    },
+    child: child,
+  );
+
+  bool _trackScroll(ScrollMetrics metrics) {
+    if (metrics.axis == Axis.vertical && metrics.hasContentDimensions) {
+      _analytics.scrolled(
+        metrics.pixels + metrics.viewportDimension,
+        metrics.maxScrollExtent + metrics.viewportDimension,
+      );
+    }
+    return false;
+  }
+
   Widget _quickSourceCard(BuildContext context, SourceKind kind, {Key? key}) {
     final l = AppLocalizations.of(context);
     final theme = ShadTheme.of(context);
     final colors = theme.colorScheme;
     return Expanded(
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          key: key,
-          borderRadius: BorderRadius.circular(12),
-          onTap: _busy ? null : () => _selectKind(kind),
-          child: Ink(
-            decoration: BoxDecoration(
-              color: colors.muted.withValues(alpha: 0.4),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: colors.border),
-            ),
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.sm,
-              vertical: AppSpacing.md,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SourceKindIcon(kind, size: 32),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  _kindLabel(l, kind),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.small.copyWith(
-                    fontWeight: FontWeight.w500,
+      child: _trackFocus(
+        kind,
+        Material(
+          color: Colors.transparent,
+          child: InkWell(
+            key: key,
+            borderRadius: BorderRadius.circular(12),
+            onTap: _busy ? null : () => _selectKind(kind),
+            child: Ink(
+              decoration: BoxDecoration(
+                color: colors.muted.withValues(alpha: 0.4),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: colors.border),
+              ),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.sm,
+                vertical: AppSpacing.md,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SourceKindIcon(kind, size: 32),
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    _kindLabel(l, kind),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.small.copyWith(
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -231,125 +258,137 @@ class _AddVideoPageState extends State<AddVideoPage> {
       pageContext: const PageContextData(pageType: 'add_video'),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
-          : SettingsListView(
-              children: [
-                if (_error != null)
-                  AppAlert.error(
-                    title: _error!,
-                    action: ShadButton.ghost(
-                      onPressed: () {
-                        setState(() {
-                          _error = null;
-                          _loading = true;
-                        });
-                        unawaited(_load());
-                      },
-                      child: Text(l.retry),
-                    ),
-                  ),
-                SettingsSection(
-                  key: const ValueKey('source-common-section'),
-                  title: l.sourceCommonSection,
-                  footer: widget.library == null ? null : l.sourcePickerHelp,
+          : NotificationListener<ScrollMetricsNotification>(
+              onNotification: (n) => _trackScroll(n.metrics),
+              child: NotificationListener<ScrollNotification>(
+                onNotification: (n) => _trackScroll(n.metrics),
+                child: SettingsListView(
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.all(AppSpacing.md),
-                      child: Row(
+                    if (_error != null)
+                      AppAlert.error(
+                        title: _error!,
+                        action: ShadButton.ghost(
+                          onPressed: () {
+                            setState(() {
+                              _error = null;
+                              _loading = true;
+                            });
+                            unawaited(_load());
+                          },
+                          child: Text(l.retry),
+                        ),
+                      ),
+                    SettingsSection(
+                      key: const ValueKey('source-common-section'),
+                      title: l.sourceCommonSection,
+                      footer: widget.library == null
+                          ? null
+                          : l.sourcePickerHelp,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.all(AppSpacing.md),
+                          child: Row(
+                            children: [
+                              _quickSourceCard(
+                                context,
+                                SourceKind.local,
+                                key: const ValueKey('add-video-local'),
+                              ),
+                              const SizedBox(width: AppSpacing.sm),
+                              _quickSourceCard(
+                                context,
+                                SourceKind.jellyfin,
+                                key: const ValueKey('add-video-quick-jellyfin'),
+                              ),
+                              const SizedBox(width: AppSpacing.sm),
+                              _quickSourceCard(
+                                context,
+                                SourceKind.smb,
+                                key: const ValueKey('add-video-quick-smb'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (widget.sources.pendingDiscoveredSources.isNotEmpty)
+                      SettingsSection(
+                        title: l.connectorSources,
                         children: [
-                          _quickSourceCard(
-                            context,
-                            SourceKind.local,
-                            key: const ValueKey('add-video-local'),
-                          ),
-                          const SizedBox(width: AppSpacing.sm),
-                          _quickSourceCard(
-                            context,
-                            SourceKind.jellyfin,
-                            key: const ValueKey('add-video-quick-jellyfin'),
-                          ),
-                          const SizedBox(width: AppSpacing.sm),
-                          _quickSourceCard(
-                            context,
-                            SourceKind.smb,
-                            key: const ValueKey('add-video-quick-smb'),
-                          ),
+                          for (final source
+                              in widget.sources.pendingDiscoveredSources)
+                            SettingsRow(
+                              title: source.name,
+                              description: source.connectorName,
+                              leading: SourceKindIcon(source.kind!),
+                              chevron: true,
+                              onTap: _busy || !source.enabled
+                                  ? null
+                                  : () async {
+                                      setState(() => _busy = true);
+                                      final added = await setupConnectorSource(
+                                        context,
+                                        widget.sources,
+                                        source,
+                                        library: widget.library,
+                                      );
+                                      if (!context.mounted) return;
+                                      if (added) {
+                                        Navigator.pop(context, true);
+                                      } else {
+                                        setState(() => _busy = false);
+                                      }
+                                    },
+                            ),
                         ],
                       ),
-                    ),
+                    if (widget.library != null &&
+                        widget.sources.visibleConfigs.any((c) => c.enabled))
+                      SettingsSection(
+                        title: l.homeSavedConnections,
+                        footer: l.savedConnectionIndexOnlyHelp,
+                        children: [
+                          for (final config
+                              in widget.sources.visibleConfigs.where(
+                                (c) => c.enabled,
+                              ))
+                            SettingsRow(
+                              snapshotPage: 'scan-scope',
+                              title: config.displayName,
+                              leading: SourceKindIcon(config.kind),
+                              control: Text(l.chooseFolder),
+                              chevron: true,
+                              onTap: _busy ? null : () => _existing(config.id),
+                            ),
+                        ],
+                      ),
+                    for (final group in _SourceProtocolGroup.values)
+                      SettingsSection(
+                        key: ValueKey('source-category-${group.name}'),
+                        title: group.title(l),
+                        children: [
+                          for (final kind in group.kinds)
+                            _trackFocus(
+                              kind,
+                              SettingsRow(
+                                key: ValueKey('add-video-${kind.name}'),
+                                snapshotPage: 'add-source-${kind.name}',
+                                title: kind.label,
+                                description: widget.canSignIn(kind)
+                                    ? null
+                                    : l.cloudNotConfigured,
+                                leading: SourceKindIcon(kind),
+                                chevron: widget.canSignIn(kind),
+                                onTap: _busy || !widget.canSignIn(kind)
+                                    ? null
+                                    : () => _selectKind(kind),
+                              ),
+                            ),
+                        ],
+                      ),
                   ],
                 ),
-                if (widget.sources.pendingDiscoveredSources.isNotEmpty)
-                  SettingsSection(
-                    title: l.connectorSources,
-                    children: [
-                      for (final source
-                          in widget.sources.pendingDiscoveredSources)
-                        SettingsRow(
-                          title: source.name,
-                          description: source.connectorName,
-                          leading: SourceKindIcon(source.kind!),
-                          chevron: true,
-                          onTap: _busy || !source.enabled
-                              ? null
-                              : () async {
-                                  setState(() => _busy = true);
-                                  final added = await setupConnectorSource(
-                                    context,
-                                    widget.sources,
-                                    source,
-                                    library: widget.library,
-                                  );
-                                  if (!context.mounted) return;
-                                  if (added) {
-                                    Navigator.pop(context, true);
-                                  } else {
-                                    setState(() => _busy = false);
-                                  }
-                                },
-                        ),
-                    ],
-                  ),
-                if (widget.library != null &&
-                    widget.sources.visibleConfigs.any((c) => c.enabled))
-                  SettingsSection(
-                    title: l.homeSavedConnections,
-                    footer: l.savedConnectionIndexOnlyHelp,
-                    children: [
-                      for (final config in widget.sources.visibleConfigs.where(
-                        (c) => c.enabled,
-                      ))
-                        SettingsRow(
-                          snapshotPage: 'scan-scope',
-                          title: config.displayName,
-                          leading: SourceKindIcon(config.kind),
-                          control: Text(l.chooseFolder),
-                          chevron: true,
-                          onTap: _busy ? null : () => _existing(config.id),
-                        ),
-                    ],
-                  ),
-                for (final group in _SourceProtocolGroup.values)
-                  SettingsSection(
-                    key: ValueKey('source-category-${group.name}'),
-                    title: group.title(l),
-                    children: [
-                      for (final kind in group.kinds)
-                        SettingsRow(
-                          key: ValueKey('add-video-${kind.name}'),
-                          snapshotPage: 'add-source-${kind.name}',
-                          title: kind.label,
-                          description: widget.canSignIn(kind)
-                              ? null
-                              : l.cloudNotConfigured,
-                          leading: SourceKindIcon(kind),
-                          chevron: widget.canSignIn(kind),
-                          onTap: _busy || !widget.canSignIn(kind)
-                              ? null
-                              : () => _selectKind(kind),
-                        ),
-                    ],
-                  ),
-              ],
+              ),
             ),
     );
   }

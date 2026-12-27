@@ -2,7 +2,7 @@ import 'dart:io';
 import 'dart:async';
 
 import '../../core/diagnostics/playback_startup.dart';
-import '../../data/analytics/failure_category.dart';
+import '../../data/analytics/failure_reason.dart';
 import '../../data/analytics/playback_startup_reporting.dart';
 import '../../data/remote_access/remote_transport.dart';
 
@@ -17,6 +17,15 @@ typedef MediaSelector = Future<SourceSelection?> Function(
   bool startFromBeginning,
   bool Function()? wanted,
 });
+
+/// How a media server delivers [stream]; null for other sources.
+String? playbackMethodName(PlayableStream stream) =>
+    switch (stream.playbackMethod) {
+      'DirectPlay' => 'direct_play',
+      'Remux' => 'remux',
+      'Transcode' => 'transcode',
+      _ => null,
+    };
 
 /// A local file to play is gone.
 class MediaUnavailable implements Exception {
@@ -79,6 +88,7 @@ class PlaybackLauncher {
       final stream = await open(ref, startup: startup);
       stream.startup = startup;
       startup.mark('resolve_ms');
+      startup.context({'playback_method': ?playbackMethodName(stream)});
       config = sources.configs.where((c) => c.id == ref.instanceId).firstOrNull;
       startup.context({
         'source_type': ref.instanceId == '@local'
@@ -117,9 +127,12 @@ class PlaybackLauncher {
     } catch (error) {
       if (startup.pending) {
         startup.context({
-          'error_category': analyticsFailureCategory(
-            error is PluginException ? error.code : null,
-          ),
+          'error_category': error is MediaUnavailable
+              ? 'not_found'
+              : openFailureCategory(error),
+          'failure_reason': ?(error is MediaUnavailable
+              ? 'file_missing'
+              : failureReason(error)),
         });
       }
       startup.finish('failed');

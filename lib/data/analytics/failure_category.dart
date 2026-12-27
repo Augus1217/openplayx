@@ -7,6 +7,10 @@ String analyticsFailureCategory(String? code) => switch (code) {
   'invalid_url' ||
   'https_required' ||
   'incompatible' ||
+  'disabled' ||
+  'identityConflict' ||
+  'localIdentityUnavailable' ||
+  'serviceIdentityMismatch' ||
   'remoteUnavailable' => 'configuration',
   'authRequired' ||
   'authenticationFailed' ||
@@ -22,11 +26,14 @@ String analyticsFailureCategory(String? code) => switch (code) {
   'networkUnavailable' ||
   'network_unavailable' ||
   'unreachable' ||
+  'remoteCoreUnavailable' ||
+  'remoteConnectionFailed' ||
   'tls_failed' ||
   'external_unreachable' ||
   'external_tls_failed' => 'network',
   'cellularDenied' ||
   'networkPolicyUnavailable' ||
+  'sourceNotWritable' ||
   'permissionDenied' => 'policy',
   'protocolMismatch' ||
   'incompleteResponse' ||
@@ -46,6 +53,9 @@ String analyticsFailureCategory(String? code) => switch (code) {
   'quotaExceeded' => 'budget',
   'providerRequestFailed' ||
   'providerUnavailable' ||
+  'providerError' ||
+  'unavailable' ||
+  'busy' ||
   'providerBusy' ||
   'requestRateLimited' ||
   'dailyQuotaExceeded' ||

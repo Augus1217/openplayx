@@ -207,6 +207,13 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
             !SnapshotTour.requested &&
             library.space.accountId == null &&
             !ConfigurationDatabase.hasSeenWelcome(library.configuration);
+        AnalyticsService.instance.screenState = _analyticsState;
+        if (_showWelcome) {
+          // Shown in place of the tabs, so no route reports it. Pages opened
+          // from it return here until the home tab mounts.
+          AnalyticsService.instance.tabScreen = 'welcome';
+          unawaited(AnalyticsService.instance.screen('welcome'));
+        }
         if (Platform.isMacOS || Platform.isWindows || Platform.isLinux) {
           _webPlayback = WebPlaybackService(
             LibraryWebPlaybackCatalog(library, _sources),
@@ -821,6 +828,11 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       ),
     );
   }
+
+  Map<String, Object> _analyticsState() => {
+    'source_count': _sources.configs.length,
+    'ai_configured': ?_assistant?.configured,
+  };
 
   void _completeWelcome({required bool joinedSpace}) {
     final library = _library!;

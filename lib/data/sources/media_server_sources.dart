@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:isolate';
 import 'dart:typed_data';
 
+import '../analytics/failure_reason.dart';
 import '../remote_access/remote_transport.dart';
 
 import '../../core/models/media_age_rating.dart';
@@ -194,6 +195,10 @@ class SourceHttp {
             _ => appStrings.errMediaServerHttp(response.statusCode),
           },
           retryable: response.statusCode >= 500,
+          reason: switch (response.statusCode) {
+            401 || 403 || 404 => null,
+            final status => httpFailureReason(status),
+          },
         );
       }
       final text = await utf8.decoder

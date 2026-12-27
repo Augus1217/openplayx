@@ -50,6 +50,18 @@ void main() {
       },
     );
   });
+  test('the AI chat tab is reported as ask instead of its internal name', () {
+    expect(
+      AnalyticsService.sanitize({
+        'screen_name': 'plugins',
+        r'$screen_name': 'plugins',
+      }),
+      {'screen_name': 'ask', r'$screen_name': 'ask'},
+    );
+    expect(AnalyticsService.sanitize({'screen_name': 'home'}), {
+      'screen_name': 'home',
+    });
+  });
   test('private paths, credentials, conversations and forged enum values are dropped', () {
     final safe = AnalyticsService.sanitize({
       'source_type': 'smb',
@@ -103,4 +115,27 @@ void main() {
       isEmpty,
     );
   });
+
+  test('only test runs of a released build leave production', () {
+    String resolve(
+      String built, {
+      bool automated = false,
+      Map<String, String> variables = const {},
+    }) => AnalyticsService.resolveEnvironment(
+      built,
+      automated: automated,
+      variables: variables,
+    );
+    expect(resolve('production'), 'production');
+    expect(resolve('production', automated: true), 'validation');
+    expect(
+      resolve('production', variables: {'OPENPLAYX_TEST_RUN': '1'}),
+      'validation',
+    );
+    expect(
+      resolve('development', variables: {'OPENPLAYX_TEST_RUN': '1'}),
+      'development',
+    );
+  });
+
 }

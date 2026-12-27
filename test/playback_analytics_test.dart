@@ -81,6 +81,44 @@ void main() {
     },
   );
 
+  test('slow playback without buffering reports its real speed and drops', () async {
+    var clock = Duration.zero;
+    final events = <(String, Map<String, Object>)>[];
+    final tracker = PlaybackAnalytics(
+      clock: () => clock,
+      emit: (e, p) => events.add((e, p)),
+      readFrames: () async => (shown: 400, dropped: 300),
+    );
+    void play(int atMs, int positionMs) {
+      clock = Duration(milliseconds: atMs);
+      tracker.update(
+        PlayerSnapshot(
+          status: PlaybackStatus.playing,
+          position: Duration(milliseconds: positionMs),
+        ),
+      );
+    }
+
+    tracker.begin();
+    play(1000, 0);
+    // Waiting for the first picture does not count as slow playback.
+    play(6000, 0);
+    tracker.startup!.presented('displayed_frame', sampleIntervalMs: 100);
+    for (var second = 1; second <= 10; second++) {
+      play(6000 + second * 1000, second * 600);
+    }
+    // A seek is left out of the measurement.
+    play(17000, 900000);
+    await Future<void>.delayed(Duration.zero);
+    tracker.finish();
+    final result = events.singleWhere((e) => e.$1 == 'playback_finished').$2;
+    expect(result['expected_media_ms'], 10000);
+    expect(result['advanced_media_ms'], 6000);
+    expect(result['playback_speed_percent'], 60);
+    expect(result['buffering_count'], 0);
+    expect(result['dropped_frames'], 300);
+  });
+
   group('video decoding', () {
     late Duration clock;
     late List<(String, Map<String, Object>)> events;
@@ -157,4 +195,90 @@ void main() {
       expect(events.last.$1, 'playback_finished');
     });
   });
+
+  group('when no picture is counted', () {
+    ({List<(String, Map<String, Object>)> events, PlaybackAnalytics tracker, void Function(int seconds, {int position}) play})
+    start(WidgetTester tester, {String? Function()? disc}) {
+      final events = <(String, Map<String, Object>)>[];
+      var clock = Duration.zero;
+      final tracker = PlaybackAnalytics(
+        clock: () => clock,
+        readDisc: disc,
+        emit: (e, p) => events.add((e, p)),
+      )..begin();
+      return (
+        events: events,
+        tracker: tracker,
+        play: (seconds, {position = 0}) {
+          clock = Duration(seconds: seconds);
+          tracker.update(
+            PlayerSnapshot(
+              status: PlaybackStatus.playing,
+              position: Duration(seconds: position),
+            ),
+          );
+        },
+      );
+    }
+
+    Map<String, Object> outcome(List<(String, Map<String, Object>)> events) =>
+        events.where((e) => e.$1 == 'playback_startup_completed').single.$2;
+
+    testWidgets('advancing media is no timeout', (tester) async {
+      final run = start(tester);
+      run.play(2);
+      for (var s = 3; s <= 8; s++) {
+        run.play(s, position: s - 2);
+      }
+      await tester.pump(const Duration(seconds: 30));
+      final result = outcome(run.events);
+      expect(result['status'], 'success');
+      expect(result['startup_boundary'], 'playing_state');
+      expect(result['startup_ms'], 2000);
+      expect(result.containsKey('error_category'), isFalse);
+      run.tracker.finish();
+    });
+
+    testWidgets('neither is a still disc menu, which is counted apart', (
+      tester,
+    ) async {
+      var disc = 'menu';
+      final run = start(tester, disc: () => disc);
+      run.play(1);
+      run.play(6);
+      await tester.pump(const Duration(seconds: 30));
+      expect(outcome(run.events)['status'], 'success');
+      expect(outcome(run.events)['disc_content'], 'menu');
+      disc = 'title';
+      run.play(7);
+      run.play(17);
+      run.tracker.finish();
+      final summary = run.events.last.$2;
+      expect(summary['disc_content'], 'title');
+      expect(summary['disc_menu_ms'], 6000);
+      expect(summary['playing_ms'], 16000);
+    });
+
+    testWidgets('media that stands still times out, even after a resume seek', (
+      tester,
+    ) async {
+      final run = start(tester);
+      run.play(1);
+      run.play(2, position: 600);
+      run.play(20, position: 600);
+      await tester.pump(const Duration(seconds: 30));
+      expect(outcome(run.events)['status'], 'timeout');
+      run.tracker.finish();
+    });
+  });
+
+  test('quitting ends the open playback once', () {
+    final events = <String>[];
+    final tracker = PlaybackAnalytics(emit: (e, _) => events.add(e))..begin();
+    PlaybackAnalytics.finishAll();
+    PlaybackAnalytics.finishAll();
+    tracker.finish();
+    expect(events.where((e) => e == 'playback_finished'), hasLength(1));
+  });
+
 }

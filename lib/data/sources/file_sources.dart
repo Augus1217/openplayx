@@ -23,6 +23,7 @@ import 'video_cache_pool.dart';
 import 'cached_video_reader.dart';
 import 'cached_file_range.dart';
 import 'disc_directory.dart';
+import 'android_saf_access.dart';
 import '../../l10n/l10n.dart';
 
 void checkOwnership(String id, ResourceRef? ref, CallContext context) {
@@ -99,6 +100,106 @@ class LocalFolderPlugin
   @override
   PluginManifest get manifest => SourceSchemas.forKind(SourceKind.local);
 
+  bool get _isSaf => isAndroidContentUri(config.address);
+
+  bool get _isLegacyAndroidSharedStorage =>
+      Platform.isAndroid &&
+      (config.address.startsWith('/storage/emulated/') ||
+          config.address.startsWith('/sdcard/'));
+
+  Future<BrowseResult> _browseSaf(BrowseRequest request) async {
+    final cacheKey = request.node?.id ?? config.address;
+    final cached = _pages.cached(cacheKey, request);
+    if (cached != null) return cached;
+    final children = await AndroidSafAccess.instance.listChildren(
+      config.address,
+      documentUri: request.node?.id,
+    );
+    final entries = <SourceEntry>[];
+    for (final child in children) {
+      final relative = androidSafRelativePath(
+        config.address,
+        child.id,
+        fallbackName: child.name,
+      );
+      if (!config.allows(relative, directory: child.isFolder)) continue;
+      entries.add(
+        SourceEntry(
+          ResourceRef(config.id, child.id),
+          child.name,
+          isFolder: child.isFolder,
+          size: child.size,
+        ),
+      );
+    }
+    return _pages.store(cacheKey, entries, request);
+  }
+
+  Future<PlayableStream> _resolveSaf(ResolveRequest request) async {
+    final uri = request.resource.id;
+    final stat = await AndroidSafAccess.instance.statDocument(uri);
+    if (stat.isFolder) {
+      throw PluginException('invalidInput', appStrings.errChooseFile);
+    }
+    final length = stat.size;
+    if (length == null || length < 0) {
+      throw PluginException(
+        'ioError',
+        appStrings.errSourceUnreachable,
+        retryable: true,
+      );
+    }
+    const chunkSize = 256 * 1024;
+    return StreamGateway.ranged(
+      length: length,
+      filename: stat.name,
+      read: (start, end) async* {
+        var position = start;
+        while (position <= end) {
+          final count = min(chunkSize, end - position + 1);
+          final bytes = await AndroidSafAccess.instance.readRange(
+            uri,
+            position,
+            count,
+          );
+          if (bytes.isEmpty) break;
+          yield bytes;
+          position += bytes.length;
+        }
+      },
+    );
+  }
+
+  Future<List<int>> _readAttachmentSaf(ResourceRef ref, int maxBytes) async {
+    final stat = await AndroidSafAccess.instance.statDocument(ref.id);
+    if (stat.isFolder) {
+      throw PluginException('invalidInput', appStrings.errChooseFile);
+    }
+    if (stat.size != null && stat.size! > maxBytes) {
+      throw PluginException('quotaExceeded', appStrings.errAttachmentTooLarge);
+    }
+    const chunkSize = 256 * 1024;
+    final bytes = <int>[];
+    var offset = 0;
+    while (true) {
+      final remaining = maxBytes - bytes.length + 1;
+      final toRead = min(chunkSize, remaining);
+      final chunk = await AndroidSafAccess.instance.readRange(
+        ref.id,
+        offset,
+        toRead,
+      );
+      if (chunk.isEmpty) break;
+      if (bytes.length + chunk.length > maxBytes) {
+        throw PluginException('quotaExceeded', appStrings.errAttachmentTooLarge);
+      }
+      bytes.addAll(chunk);
+      offset += chunk.length;
+      if (stat.size != null && offset >= stat.size!) break;
+    }
+    return bytes;
+  }
+
   Future<Uri?> _disc(String path) async {
     final uri = await discDirectoryUri(path);
     if (uri == null) return null;
@@ -156,6 +257,7 @@ class LocalFolderPlugin
     CallContext context,
   ) async {
     checkOwnership(config.id, request.node, context);
+    if (_isSaf) return _browseSaf(request);
     if (background)
       return (_worker ??= DirectoryWorker(config, '')).browse(request);
     final directory = Directory(await _path(request.node?.id));
@@ -194,6 +296,14 @@ class LocalFolderPlugin
         ),
       );
     }
+    if (_isLegacyAndroidSharedStorage &&
+        request.node == null &&
+        entries.where((e) => !e.isFolder).isEmpty) {
+      throw PluginException(
+        'permissionDenied',
+        appStrings.localFolderPermissionDenied,
+      );
+    }
     return _pages.store(directory.path, entries, request);
   }
 
@@ -203,6 +313,16 @@ class LocalFolderPlugin
     CallContext context,
   ) async {
     checkOwnership(config.id, request.resource, context);
+    if (_isSaf) return _resolveSaf(request);
+    if (!await Directory(config.address).exists()) {
+      // The folder itself is gone, such as on a drive that was unplugged.
+      throw PluginException(
+        'networkUnavailable',
+        appStrings.errSourceUnreachable,
+        retryable: true,
+        reason: 'source_missing',
+      );
+    }
     final file = File(await _path(request.resource.id));
     final disc = await _disc(file.path);
     if (disc != null) return PlayableStream(disc);
@@ -220,6 +340,7 @@ class LocalFolderPlugin
   }) async {
     checkOwnership(config.id, ref, context);
     validateAttachment(ref, maxBytes);
+    if (_isSaf) return _readAttachmentSaf(ref, maxBytes);
     final file = File(await _path(ref.id));
     if (await file.length() > maxBytes) {
       throw PluginException('quotaExceeded', appStrings.errAttachmentTooLarge);

@@ -193,10 +193,18 @@ abstract interface class SourceCapability {
 }
 
 class PluginException implements Exception {
-  const PluginException(this.code, this.message, {this.retryable = false});
+  const PluginException(
+    this.code,
+    this.message, {
+    this.retryable = false,
+    this.reason,
+  });
   final String code;
   final String message;
   final bool retryable;
+
+  /// What the code leaves out, from a fixed set: see `failureReason`.
+  final String? reason;
   @override
   String toString() => message;
 }

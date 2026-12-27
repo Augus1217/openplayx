@@ -1,0 +1,167 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:openplayx/capabilities/sources/source_manager.dart';
+import 'package:openplayx/core/capabilities/source_capability.dart';
+import 'package:openplayx/data/analytics/analytics_service.dart';
+import 'package:openplayx/data/analytics/onboarding_analytics.dart';
+import 'package:openplayx/data/remote_access/relay_subscription.dart';
+import 'package:openplayx/data/sources/source_config.dart';
+import 'package:openplayx/presentation/sources/add_video_page.dart';
+import 'package:openplayx/presentation/sources/controllers/source_form_controller.dart';
+
+import 'app_test_host.dart';
+
+class _Manager extends SourceManager {
+  Object? failure;
+  @override
+  Future<void> load() async {}
+  @override
+  Future<String?> storedSecret(String id) async => null;
+  @override
+  Future<void> testDraft(SourceConfig draft, String secret) async {
+    if (failure case final error?) throw error;
+  }
+
+  @override
+  Future<void> save(SourceConfig config, String secret) async {}
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  final sent = <(String, Map<String, Object>)>[];
+  setUp(() {
+    sent.clear();
+    AnalyticsService.instance.forwardTo(
+      (event, properties) async => sent.add((event, properties)),
+    );
+  });
+  Map<String, Object> last(String event) =>
+      sent.lastWhere((e) => e.$1 == event).$2;
+
+  test('leaving an untouched form reports its type and no input', () {
+    SourceFormController(
+      manager: _Manager(),
+      initialKind: SourceKind.local,
+      onFailure: (_) {},
+    ).dispose();
+    expect(sent.map((e) => e.$1), ['source_form_opened', 'source_form_closed']);
+    expect(last('source_form_closed'), {
+      'source_type': 'local',
+      'form_step': 'opened',
+      'input_started': false,
+      'attempt_count': 0,
+      'duration_ms': isA<int>(),
+    });
+  });
+
+  test(
+    'failed and successful attempts are reported without the address',
+    () async {
+      final manager = _Manager()
+        ..failure = const PluginException(
+          'authRequired',
+          'secret-host refused',
+        );
+      final form = SourceFormController(
+        manager: manager,
+        initialKind: SourceKind.smb,
+        onFailure: (_) {},
+      );
+      form.address.text = 'secret-host';
+      form.username.text = 'secret-user';
+      expect(await form.save(), isFalse);
+      expect(last('source_connect_attempted'), {
+        'source_type': 'smb',
+        'status': 'failed',
+        'error_category': 'authentication',
+        'failure_reason': 'sign_in_required',
+        'duration_ms': isA<int>(),
+      });
+      manager.failure = null;
+      expect(await form.save(), isTrue);
+      form.markAdded();
+      form.dispose();
+      expect(last('source_form_closed'), {
+        'source_type': 'smb',
+        'form_step': 'added',
+        'input_started': true,
+        'attempt_count': 2,
+        'duration_ms': isA<int>(),
+      });
+      expect('$sent', isNot(contains('secret')));
+    },
+  );
+
+  testWidgets('leaving the type list reports what was seen and focused', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(960, 540);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(TestApp(home: AddVideoPage(sources: _Manager())));
+    await tester.pumpAndSettle();
+    final row = find.byKey(const ValueKey('add-video-s3'));
+    await tester.ensureVisible(row);
+    await tester.pumpAndSettle();
+    Focus.of(
+      tester.element(
+        find.descendant(of: row, matching: find.text(SourceKind.s3.label)),
+      ),
+    ).requestFocus();
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(const SizedBox());
+    final closed = last('source_picker_closed');
+    expect(closed['selected'], isFalse);
+    expect(closed['focused_source_type'], 's3');
+    expect(closed['scroll_percent'], greaterThan(80));
+    expect(closed, isNot(contains('source_type')));
+  });
+
+  testWidgets('Android TV is its own platform', (tester) async {
+    final service = AnalyticsService.instance;
+    service.configure(television: true);
+    addTearDown(() => service.configure(television: false));
+    expect(
+      service.platform,
+      Platform.isAndroid ? 'android_tv' : Platform.operatingSystem,
+    );
+  });
+
+  test('editing a saved source is not reported', () {
+    SourceFormController(
+      manager: _Manager(),
+      initial: const SourceConfig(
+        id: 'a',
+        name: 'NAS',
+        kind: SourceKind.smb,
+        address: 'smb://nas/films',
+      ),
+      onFailure: (_) {},
+    ).dispose();
+    expect(sent, isEmpty);
+  });
+
+  test('provider sign-in reports success, cancel and failure', () async {
+    await reportSignIn('apple', () async => true);
+    expect(last('sign_in_completed')['status'], 'success');
+    await reportSignIn('apple', () async => false);
+    expect(last('sign_in_completed')['status'], 'cancelled');
+    await expectLater(
+      reportSignIn(
+        'google',
+        () async => throw const RelayApiException('invalid_login', 401),
+      ),
+      throwsA(isA<RelayApiException>()),
+    );
+    expect(last('sign_in_completed'), {
+      'sign_in_method': 'google',
+      'status': 'failed',
+      'error_category': 'authentication',
+    });
+    expect(onboardingFailureCategory(const SocketException('x')), 'network');
+    reportWelcomeChoice('skip');
+    expect(last('welcome_choice'), {'welcome_choice': 'skip'});
+  });
+}

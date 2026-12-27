@@ -54,6 +54,15 @@ class DiscController extends ChangeNotifier {
   PlayerDiscTitle? get menu =>
       titles.where((title) => title.isMenu).firstOrNull;
 
+  /// What is playing, for statistics; null when the media is no disc.
+  String? get content => !_expected
+      ? null
+      : current == null
+      ? 'unknown'
+      : menuActive || menu?.id == current
+      ? 'menu'
+      : 'title';
+
   /// Whether there is anything to choose.
   bool get isEmpty => titles.length < 2;
 

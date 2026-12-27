@@ -41,3 +41,40 @@ AI 和插件激活漏斗使用七天转化窗口。AI 从本安装第一次接�
   - 原因取 mpv 最后尝试的硬解器。Windows 内嵌播放时 `d3d11va` 必然拿不到窗口设备，mpv 随后改试 `d3d11va-copy`。package-media 修复前只记第一个失败，所以显卡不支持该编码的情况会被误标为 `device_unavailable`，比如 2026-12-21 前 Windows AV1 的软解。
 - `video_level`：FFmpeg 的 Level 编号，如 H.264 的 41（4.1）、HEVC 的 153（5.1）。需要带 `codec-level` 补丁的 libmpv，否则省略。
 - 设备：`device_model`、`device_identifier`、`device_chip`、`gpu_model`、`gpu_driver`（Windows 为驱动版本，多显卡时与 `gpu_model` 同序；Linux 为驱动名加驱动或内核版本）、`os_version`、`physical_device`（仅 iOS/Android，用于排除模拟器）。不含用户起的设备名、计算机名和序列号。Linux 的 `gpu_model` 是 PCI `vendor:device` 编号；Tizen 无设备字段。
+
+2026-12-27：主导航「问问」（AI 对话）页的上报名由内部名 `plugins` 改为 `ask`，涉及 `$screen` 的 `$screen_name`，以及 `screen_usage`、`ui_interaction` 的 `screen_name`。旧版本和历史数据仍为 `plugins`，跨版本统计时需合并两个值；它不表示插件管理页。
+
+2026-12-27：新增首次使用、登录和添加来源的埋点，用来判断新用户停在哪一步。均只上报枚举、布尔值、次数和时长，不含地址、账号、输入内容和错误原文。
+
+- 欢迎页的页面名为 `welcome`；此前版本把它记为 `home`，所以旧数据里首次打开的 `home` 时长包含欢迎页。
+- `welcome_choice`：在欢迎页点了哪一项，`apple` / `google` / `email` / `join`（扫码加入空间）/ `skip`。
+- `sign_in_completed`：`sign_in_method` 为 `apple` / `google` / `email` / `register`，`status` 为 `success` / `failed` / `cancelled`，失败带 `error_category`。每次尝试记一条；未登录就离开邮箱登录页记为 `cancelled`，并用 `input_started` 标明是否输入过。改空间密码时的身份复核不记录。
+- `source_form_opened`：打开新增来源表单，带 `source_type`。编辑已有来源和设置 Connector 来源不记录。
+- `source_connect_attempted`：每次点连接的最终结果，带 `status`、`error_category`、`duration_ms`。它包含输入校验和媒体服务器登录；`source_connection_completed` 只覆盖其后的连接测试，所以 Jellyfin/Emby 登录失败等情况不会出现在旧事件里。
+- `source_form_closed`：离开表单时记录，`form_step` 是走到的最远一步：`opened` → `input` → `sign_in`（Plex 或网盘授权）→ `connect_failed` → `connected` → `added`；另有 `input_started`、`attempt_count`、`duration_ms`。App 直接被关闭时可能只有 `source_form_opened`。
+- `$screen` 增加 `source_count`（已保存的来源数）和 `ai_configured`（AI 是否可用），用来区分“没有可做的事”和“看了没做”。AI 模块未加载时省略后者。
+- `screen_usage` 增加 `usage_end`：`navigation`（切换页面）/ `background`（切出 App）/ `interval`（每分钟定时）/ `closed`。用户最后一条为 `background` 时，对应的 `screen_name` 就是离开时的页面。
+- `playback_progress`、`playback_finished` 增加实际播放速度：`expected_media_ms` 是出画后按倍速应走的时长，`advanced_media_ms` 是实际走的时长，`playback_speed_percent` 是两者之比，正常约为 100。跳转、暂停、缓冲不计入，不足 5 秒时省略。解码或渲染跟不上时，缓冲仍为 0，但该值明显低于 100。
+- 同两个事件增加 `shown_frames`、`dropped_frames`，每 5 秒采样一次，取最后一次；播放器不提供计数时省略或为 0。
+- `platform` 新增 `android_tv`：Android 电视和盒子不再与手机同报 `android`。旧版本仍为 `android`，历史数据可用 PostHog 的 `$device_type = TV` 辅助区分。
+- `source_picker_closed`：离开来源类型列表时记录，`selected` 为是否点过某个类型（`source_type` 是最后点的），`focused_source_type` 是遥控器或键盘最后停在的类型，`scroll_percent` 是列表最远看到的比例。
+- 电视端的 `screen_usage` 增加 `key_count`，即这段停留内的遥控器按键次数，只计数，不记录按了什么键。
+
+2026-12-27：修正四处失真的统计，并补充定位问题所需的字段。均只上报枚举、布尔值、数字和代码位置，不含路径、地址、片名和错误原文。
+
+修正（旧版本数据仍有这些偏差，跨版本比较时注意）：
+
+- `$exception` 不再包含 Sentry 的开播性能记录。旧版本抽样 20% 的开播会各多记一条 `error_type=Exception`，紧跟在 `playback_startup_completed` 之后。
+- 开播 30 秒仍没有计到画面、但媒体确实在前进（至少 3 秒）或停在光盘菜单时，记为 `success`，`startup_boundary=playing_state`，`startup_ms` 取开始播放的时刻。旧版本记为 `timeout`，且没有 `playback_started`。画面全黑但时间在走的情况也会记为成功，需结合 `shown_frames` 判断。
+- 桌面端退出 App 时补发未结束的 `playback_finished`，以及 `usage_end=closed` 的 `screen_usage`，最多等 2 秒。崩溃或强制结束进程仍会缺失。
+- 打开失败的 `error_category` 按实际错误归类。旧版本把来源不认识的错误一律记为 `network`，包括本地文件错误。
+
+新增：
+
+- `failure_reason`（`playback_startup_completed`、`source_connect_attempted`）：`file_missing`、`source_missing`（本地文件夹本身不在，如硬盘已拔出）、`access_denied`、`sign_in_required`、`storage_error`、`server_error`（HTTP 5xx）、`request_rejected`（其他 HTTP 错误）、`invalid_response`、`host_lookup`、`connection_refused`、`unreachable`、`tls`、`timeout`、`other`。无法细分时省略。
+- `$exception` 增加 `error_code`、`error_module`、`error_function`、`error_line` 和 `handled`。位置取调用栈中离出错点最近的本项目代码；错误码为内部错误码、平台错误码或 `os_<系统错误号>`。PostHog 按类型、错误码和位置分组。
+- `playback_method`（开播事件）：Jellyfin/Emby 的 `direct_play` / `remux` / `transcode`，其他来源省略。配合 `resolve_ms`、`open_started_ms`、`first_source_byte_ms` 判断开播慢在哪一段。
+- `disc_content`：光盘当前播放 `menu` / `title` / `unknown`；`disc_menu_ms`（`playback_progress`、`playback_finished`）是停在菜单的时长，已包含在 `playing_ms` 内。非光盘省略。
+- `player_fullscreen_changed`：桌面播放器进入或退出全屏，带 `fullscreen`、`status`、`duration_ms`（上一状态持续的时长）、`viewport_display_percent`（1 秒后界面面积占显示器的百分比）和 `playback_id`。Windows 上画面被放大时 Flutter 得到的尺寸仍是正确的，所以该百分比发现不了这类问题，要看短时间内反复进出全屏。
+
+测试运行：用正式包做自测时设置环境变量 `OPENPLAYX_TEST_RUN=1`（桌面端），事件的 `environment` 改为 `validation`，不计入正式数据。截图巡检和调试数据构建（`OPENPLAYX_SNAPSHOT_TOUR`、`OPENPLAYX_DEBUG_SEED`）自动归入 `validation`。

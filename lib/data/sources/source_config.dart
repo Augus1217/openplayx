@@ -456,6 +456,7 @@ class SourceConfig {
     }
     if (kind == SourceKind.local) {
       if (!address.startsWith('/') &&
+          !address.startsWith('content://') &&
           !RegExp(r'^[a-zA-Z]:[\\/]').hasMatch(address)) {
         throw FormatException(appStrings.errChooseLocalFolder);
       }

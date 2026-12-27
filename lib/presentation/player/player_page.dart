@@ -75,6 +75,7 @@ import 'package:openplayx_media/openplayx_media.dart'
     show MacOSMpvBackend, MpvBackend, RoutedPlayerBackend;
 import 'package:openplayx_playback/playback.dart';
 
+import '../../data/analytics/fullscreen_analytics.dart';
 import '../../data/files/local_media_picker.dart';
 import '../../data/diagnostics/diagnostics_bootstrap.dart';
 import '../../capabilities/sources/source_manager.dart';
@@ -220,6 +221,9 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
 
   late final SourceManager _sources;
   late final WindowFullscreen _window;
+  late final _fullscreenReports = FullscreenAnalytics(
+    playbackId: () => _player.playbackId,
+  );
   late final PictureInPictureController _pip;
   bool _appAway = false;
   bool _changingPip = false;
@@ -1010,10 +1014,15 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       return;
     }
     final result = await _window.setFullscreen(value);
-    if (mounted) _fullscreenChanged(result);
+    if (mounted) _fullscreenChanged(result, requested: value);
   }
 
-  void _fullscreenChanged(bool value) {
+  void _fullscreenChanged(bool value, {bool? requested}) {
+    _fullscreenReports.changed(
+      value,
+      requested: requested,
+      view: View.of(context),
+    );
     setState(() => _fullscreen = value);
     _syncChromeMode();
   }
@@ -1951,7 +1960,10 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
         debugPrint('Could not restore screen orientation: $error');
       }),
     );
-    if (!_mobileDisplay) _window.stopListening();
+    if (!_mobileDisplay) {
+      _window.stopListening();
+      _fullscreenReports.dispose();
+    }
     if (_fullscreen && defaultTargetPlatform == TargetPlatform.windows) {
       unawaited(
         _window.setFullscreen(false).catchError((Object error) {

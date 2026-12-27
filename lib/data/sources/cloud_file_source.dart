@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import '../analytics/failure_reason.dart';
 import '../../core/capabilities/source_capability.dart';
 import '../../l10n/l10n.dart';
 import 'cloud_oauth.dart';
@@ -157,6 +158,9 @@ abstract class CloudFileSource
               ? appStrings.cloudReauthorize
               : appStrings.errSourceUnreachable,
           retryable: response.statusCode == 429 || response.statusCode >= 500,
+          reason: const {401, 403, 404, 409}.contains(response.statusCode)
+              ? null
+              : httpFailureReason(response.statusCode),
         );
       }
       final bytes = await readCapped(

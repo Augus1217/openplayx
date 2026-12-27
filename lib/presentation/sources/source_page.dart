@@ -15,6 +15,7 @@ import '../shared/foundations/icons/app_icons.dart';
 
 import '../../core/capabilities/source_capability.dart';
 import '../../data/sources/source_config.dart';
+import '../../data/sources/android_saf_access.dart';
 import '../../capabilities/library/file_source.dart';
 import 'controllers/file_source_controller.dart';
 import 'controllers/sources_controller.dart';
@@ -593,7 +594,9 @@ class _SourcePageState extends State<SourcePage> {
 
   String _browseFullPath(SourceConfig source) {
     final rawRoot = source.kind == SourceKind.local
-        ? source.address.trim()
+        ? (isAndroidContentUri(source.address)
+              ? androidSafDisplayPath(source.address)
+              : source.address.trim())
         : source.rootPath.trim().replaceAll(RegExp(r'^/+|/+$'), '');
     final parts = <String>[
       source.displayName,

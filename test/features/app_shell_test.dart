@@ -2,6 +2,7 @@ import '../app_test_host.dart';
 
 import 'package:openplayx/app/app.dart';
 import 'package:openplayx/assistant/conversation/assistant_store.dart';
+import 'package:openplayx/data/analytics/analytics_service.dart';
 import 'package:openplayx/data/configuration/source_configuration_service.dart';
 import 'package:openplayx/data/configuration/configuration_database.dart';
 import 'package:openplayx/capabilities/space/space_model.dart';
@@ -79,7 +80,18 @@ void main() {
       library.close();
     });
 
+    final sent = <(String, Map<String, Object>)>[];
+    AnalyticsService.instance.forwardTo(
+      (event, properties) async => sent.add((event, properties)),
+    );
+    List<Object?> reported(String event, String key) => [
+      for (final (name, properties) in sent)
+        if (name == event) properties[key],
+    ];
+
     await launch(FakeBackend());
+    expect(reported(r'$screen', r'$screen_name').last, 'welcome');
+    expect(reported(r'$screen', 'source_count').last, sources.configs.length);
     final email = find.byKey(const ValueKey('welcome-email'));
     final skip = find.byKey(const ValueKey('welcome-skip'));
     expect(find.byKey(const ValueKey('welcome-join')), findsOneWidget);
@@ -99,6 +111,14 @@ void main() {
     expect(find.byType(HomePage), findsOneWidget);
     expect(ConfigurationDatabase.hasSeenWelcome(library.configuration), isTrue);
     expect(library.space.accountId, isNull);
+    expect(reported('welcome_choice', 'welcome_choice'), ['email', 'skip']);
+    expect(sent.singleWhere((e) => e.$1 == 'sign_in_completed').$2, {
+      'sign_in_method': 'email',
+      'status': 'cancelled',
+      'input_started': false,
+    });
+    expect(reported(r'$screen', r'$screen_name').last, 'home');
+    expect(AnalyticsService.instance.tabScreen, 'home');
 
     await tester.pumpWidget(const SizedBox());
     final backend = FakeBackend();

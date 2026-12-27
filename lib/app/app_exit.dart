@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:openplayx_media/openplayx_media.dart';
 
+import '../data/analytics/analytics_service.dart';
+import '../data/analytics/playback_analytics.dart';
 import 'player_window.dart';
 
 /// Quitting shuts down every engine at once, while libmpv may still call back
@@ -52,6 +54,15 @@ abstract final class AppExit {
       await PlayerWindows.closeAll();
     } catch (error) {
       debugPrint('Could not close the player windows: $error');
+    }
+    // The main window can quit while it plays.
+    PlaybackAnalytics.finishAll();
+    try {
+      await AnalyticsService.instance.close().timeout(
+        const Duration(seconds: 2),
+      );
+    } catch (_) {
+      // Statistics never keep the App from quitting.
     }
     MpvBackend.detachAll();
   }

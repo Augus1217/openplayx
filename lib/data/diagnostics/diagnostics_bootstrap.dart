@@ -6,7 +6,10 @@ import 'dart:async';
 
 import '../analytics/analytics_service.dart';
 
+import '../../core/capabilities/source_capability.dart';
+
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
@@ -73,6 +76,65 @@ Future<void> reportDiagnostic(
   }
 }
 
+/// Counts what goes to Sentry as an exception in the statistics as well.
+@visibleForTesting
+void countExceptions(SentryOptions options, DiagnosticRole role) {
+  options
+    ..beforeSend = (event, hint) {
+      if (event.exceptions?.isNotEmpty ?? false) {
+        unawaited(
+          AnalyticsService.instance.capture(r'$exception', {
+            ...exceptionPlace(event),
+            'engine_role': role.name,
+          }),
+        );
+      }
+      return event;
+    }
+    // Neither is an exception, but Sentry hands both to beforeSend when they
+    // have no hook of their own.
+    ..beforeSendTransaction = (transaction, hint) {
+      return transaction;
+    }
+    ..beforeSendFeedback = (event, hint) {
+      return event;
+    };
+}
+
+/// Type, code and place of an exception in our own code. Its message can hold
+/// names, paths or addresses and stays out.
+@visibleForTesting
+Map<String, Object> exceptionPlace(SentryEvent event) {
+  final exception = event.exceptions?.firstOrNull;
+  // The most recent call comes last.
+  final frame = exception?.stackTrace?.frames
+      .where((f) => f.absPath?.startsWith('package:openplayx/') ?? false)
+      .lastOrNull;
+  final code = switch (event.throwable) {
+    PluginException(:final code) => code,
+    PlatformException(:final code) => code,
+    FileSystemException(:final osError?) => 'os_${osError.errorCode}',
+    SocketException(:final osError?) => 'os_${osError.errorCode}',
+    _ => null,
+  };
+  return {
+    'error_type': exception?.type ?? 'Exception',
+    'error_code': ?code,
+    if (frame != null) ...{
+      'error_module': frame.absPath!
+          .split('/')
+          .last
+          .replaceFirst(RegExp(r'\.dart$'), ''),
+      'error_function': ?frame.function?.replaceAll(
+        RegExp(r'\.?<[^>]*>'),
+        '',
+      ),
+      'error_line': ?frame.lineNo,
+    },
+    'handled': exception?.mechanism?.handled ?? true,
+  };
+}
+
 Future<void> runWithDiagnostics(
   DiagnosticRole role,
   Future<void> Function() start, {
@@ -93,21 +155,8 @@ Future<void> runWithDiagnostics(
   try {
     await SentryFlutter.init(
       (options) {
+        countExceptions(options, role);
         options
-          ..beforeSend = (event, hint) {
-            unawaited(
-              AnalyticsService.instance.capture(r'$exception', {
-                'error_type':
-                    event.exceptions?.firstOrNull?.type ?? 'Exception',
-                'engine_role': role.name,
-              }),
-            );
-            return event;
-          }
-          // Feedback is not an exception and must bypass the analytics hook.
-          ..beforeSendFeedback = (event, hint) {
-            return event;
-          }
           ..traceLifecycle = SentryTraceLifecycle.static
           ..enableAppHangTracking = !kDebugMode
           ..tracesSampler = ((context) =>

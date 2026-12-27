@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:posthog_flutter/posthog_flutter.dart';
@@ -23,10 +25,30 @@ class AnalyticsService with WidgetsBindingObserver {
     'POSTHOG_INGEST_HOST',
     defaultValue: 'https://us.i.posthog.com',
   );
-  static const environment = String.fromEnvironment(
+  static const _builtEnvironment = String.fromEnvironment(
     'ANALYTICS_ENVIRONMENT',
     defaultValue: kReleaseMode ? 'production' : 'development',
   );
+
+  /// Set to 1 to keep a test of a released package out of production data.
+  static const testRunVariable = 'OPENPLAYX_TEST_RUN';
+  static final environment = resolveEnvironment(
+    _builtEnvironment,
+    automated:
+        const bool.hasEnvironment('OPENPLAYX_SNAPSHOT_TOUR') ||
+        const bool.hasEnvironment('OPENPLAYX_DEBUG_SEED'),
+    variables: kIsWeb ? const {} : Platform.environment,
+  );
+
+  @visibleForTesting
+  static String resolveEnvironment(
+    String built, {
+    required bool automated,
+    required Map<String, String> variables,
+  }) =>
+      built == 'production' && (automated || variables[testRunVariable] == '1')
+      ? 'validation'
+      : built;
   static const events = {
     'pricing_viewed',
     'plan_selected',
@@ -40,8 +62,15 @@ class AnalyticsService with WidgetsBindingObserver {
     'playback_progress',
     'playback_finished',
     'playback_video_decoding',
+    'player_fullscreen_changed',
     r'$screen',
     r'$exception',
+    'welcome_choice',
+    'sign_in_completed',
+    'source_picker_closed',
+    'source_form_opened',
+    'source_connect_attempted',
+    'source_form_closed',
     'source_connection_completed',
     'source_added',
     'space_pairing_completed',
@@ -61,27 +90,58 @@ class AnalyticsService with WidgetsBindingObserver {
     'builtin_plugin_first_use_succeeded',
     'subtitle_generation_completed',
   };
+  static const _sourceTypes = {
+    'local',
+    'smb',
+    'webdav',
+    'ftp',
+    'sftp',
+    's3',
+    'plex',
+    'jellyfin',
+    'emby',
+    'dlna',
+    'onedrive',
+    'dropbox',
+    'googledrive',
+    'unknown',
+  };
   static const values = <String, Set<String>>{
     'provider': {'stripe', 'apple', 'google'},
     'plan_id': {'family6', 'family12', 'relay30', 'relay100', 'relay500'},
-    'source_type': {
-      'local',
-      'smb',
-      'webdav',
-      'ftp',
-      'sftp',
-      's3',
-      'plex',
-      'jellyfin',
-      'emby',
-      'dlna',
-      'onedrive',
-      'dropbox',
-      'googledrive',
-      'unknown',
-    },
+    'source_type': _sourceTypes,
+    'focused_source_type': _sourceTypes,
     'status': {'success', 'failed', 'cancelled', 'timeout'},
+    'welcome_choice': {'apple', 'google', 'email', 'join', 'skip'},
+    'sign_in_method': {'apple', 'google', 'email', 'register'},
+    'usage_end': {'interval', 'navigation', 'background', 'closed'},
+    'form_step': {
+      'opened',
+      'input',
+      'sign_in',
+      'connect_failed',
+      'connected',
+      'added',
+    },
     'media_kind': {'video', 'audio', 'unknown'},
+    'playback_method': {'direct_play', 'remux', 'transcode'},
+    'disc_content': {'menu', 'title', 'unknown'},
+    'failure_reason': {
+      'file_missing',
+      'source_missing',
+      'access_denied',
+      'sign_in_required',
+      'storage_error',
+      'server_error',
+      'request_rejected',
+      'invalid_response',
+      'host_lookup',
+      'connection_refused',
+      'unreachable',
+      'tls',
+      'timeout',
+      'other',
+    },
     'route': {'local', 'direct', 'relay', 'unknown'},
     'startup_stage': {
       'source_resolution',
@@ -169,6 +229,18 @@ class AnalyticsService with WidgetsBindingObserver {
     'y',
     'timezone_offset_minutes',
     'item_count',
+    'attempt_count',
+    'key_count',
+    'scroll_percent',
+    'source_count',
+    'expected_media_ms',
+    'advanced_media_ms',
+    'playback_speed_percent',
+    'shown_frames',
+    'dropped_frames',
+    'disc_menu_ms',
+    'viewport_display_percent',
+    'error_line',
     'video_width',
     'video_height',
     'video_fps',
@@ -183,6 +255,9 @@ class AnalyticsService with WidgetsBindingObserver {
     'playback_id',
     'engine_role',
     'error_type',
+    'error_code',
+    'error_module',
+    'error_function',
     'locale',
     'hardware_decoder',
     'video_codec',
@@ -211,6 +286,11 @@ class AnalyticsService with WidgetsBindingObserver {
             'connector_source',
             'remote_source',
             'physical_device',
+            'input_started',
+            'selected',
+            'ai_configured',
+            'fullscreen',
+            'handled',
           }.contains(key) &&
           value is bool) ||
       (numericKeys.contains(key) &&
@@ -223,10 +303,46 @@ class AnalyticsService with WidgetsBindingObserver {
       (descriptionKeys.contains(key) &&
           value is String &&
           RegExp(r'^[a-zA-Z0-9][a-zA-Z0-9 _.,:()+-]{0,99}$').hasMatch(value));
+
+  /// Reported names for screens whose internal route name would mislead: the
+  /// `plugins` tab is the AI chat, shown as "Ask". Data from before the rename
+  /// keeps `plugins`.
+  static const _screenNames = {'plugins': 'ask'};
   static Map<String, Object> sanitize(Map<String, Object> properties) => {
     for (final entry in properties.entries)
-      if (_safeValue(entry.key, entry.value)) entry.key: entry.value,
+      if (_safeValue(entry.key, entry.value))
+        entry.key: switch (entry.key) {
+          'screen_name' ||
+          r'$screen_name' => _screenNames[entry.value] ?? entry.value,
+          _ => entry.value,
+        },
   };
+  bool _television = false;
+
+  /// Called once the device is identified, before the first event.
+  void configure({required bool television}) {
+    if (_television == television) return;
+    _television = television;
+    final keyboard = HardwareKeyboard.instance;
+    television
+        ? keyboard.addHandler(_countKey)
+        : keyboard.removeHandler(_countKey);
+  }
+
+  /// Android TV runs the Android app, which would report it as a phone.
+  @visibleForTesting
+  String get platform {
+    final system = AppPlatform.operatingSystem;
+    return system == 'android' && _television ? 'android_tv' : system;
+  }
+
+  /// Remote presses on the current screen; which keys is never kept.
+  int _keys = 0;
+  bool _countKey(KeyEvent event) {
+    if (event is KeyDownEvent) _keys++;
+    return false;
+  }
+
   bool _ready = false;
   bool get enabled => _ready;
   bool get configured => token.isNotEmpty;
@@ -247,7 +363,7 @@ class AnalyticsService with WidgetsBindingObserver {
       'environment': environment,
       'schema_version': 2,
       'app_version': _version,
-      'platform': AppPlatform.operatingSystem,
+      'platform': platform,
       'locale': WidgetsBinding.instance.platformDispatcher.locale
           .toLanguageTag(),
       'timezone_offset_minutes': DateTime.now().timeZoneOffset.inMinutes,
@@ -261,7 +377,8 @@ class AnalyticsService with WidgetsBindingObserver {
     };
   }
 
-  Future<void> _flushUsage() async {
+  /// [end] says why this stretch of use ended.
+  Future<void> _flushUsage(String end) async {
     final sends = <Future<void>>[];
     if (_foreground.isRunning && _foreground.elapsedMilliseconds > 0) {
       sends.add(
@@ -274,9 +391,12 @@ class AnalyticsService with WidgetsBindingObserver {
         capture('screen_usage', {
           'screen_name': _screen,
           'duration_ms': _screenTime.elapsedMilliseconds,
+          'usage_end': end,
+          if (_television) 'key_count': _keys,
         }),
       );
       _screenTime.reset();
+      _keys = 0;
     }
     await Future.wait(sends);
   }
@@ -286,10 +406,24 @@ class AnalyticsService with WidgetsBindingObserver {
         name == _screen && _screenTime.isRunning) {
       return;
     }
-    unawaited(_flushUsage());
+    unawaited(_flushUsage('navigation'));
     _screen = name;
     if (_foreground.isRunning) _screenTime.start();
-    await capture(r'$screen', {r'$screen_name': name});
+    await _captureScreen();
+  }
+
+  /// Setup state sent with each screen, so a visit that did nothing can be
+  /// told apart from one that had nothing to do.
+  Map<String, Object> Function()? screenState;
+
+  Future<void> _captureScreen() {
+    var state = const <String, Object>{};
+    try {
+      state = screenState?.call() ?? state;
+    } catch (_) {
+      // Unavailable while the library is opening or closing.
+    }
+    return capture(r'$screen', {...state, r'$screen_name': _screen});
   }
 
   void interaction(Offset position) {
@@ -351,7 +485,7 @@ class AnalyticsService with WidgetsBindingObserver {
           event.properties = {...?event.properties, ..._context};
           event.userProperties = {
             'app_version': _version,
-            'platform': AppPlatform.operatingSystem,
+            'platform': platform,
           };
           event.userPropertiesSetOnce = null;
           return event;
@@ -371,10 +505,10 @@ class AnalyticsService with WidgetsBindingObserver {
     await capture('app_session_started');
     _foreground.start();
     _screenTime.start();
-    await capture(r'$screen', {r'$screen_name': _screen});
+    await _captureScreen();
     _usageTimer = Timer.periodic(
       const Duration(minutes: 1),
-      (_) => _flushUsage(),
+      (_) => _flushUsage('interval'),
     );
   }
 
@@ -422,22 +556,34 @@ class AnalyticsService with WidgetsBindingObserver {
     }
   }
 
+  /// Sends what is left before the App quits.
   Future<void> close() async {
-    await _flushUsage();
+    if (!_ready) return;
+    await _flushUsage('closed');
+    await Future.wait(_sending.toList());
     _foreground.stop();
     _screenTime.stop();
     _usageTimer?.cancel();
     _usageTimer = null;
     WidgetsBinding.instance.removeObserver(this);
-    if (_ready) await Posthog().flush();
+    await Posthog().flush();
     _ready = false;
     _initialization = null;
   }
 
+  /// Reports still on their way, which [close] waits for.
+  final _sending = <Future<void>>{};
+
   Future<void> capture(
     String event, [
     Map<String, Object> properties = const {},
-  ]) async {
+  ]) {
+    final sending = _capture(event, properties);
+    _sending.add(sending);
+    return sending.whenComplete(() => _sending.remove(sending));
+  }
+
+  Future<void> _capture(String event, Map<String, Object> properties) async {
     if (!events.contains(event)) return;
     try {
       final safe = sanitize(properties);
@@ -455,8 +601,17 @@ class AnalyticsService with WidgetsBindingObserver {
                 r'$exception_list': [
                   {
                     'type': safe['error_type'] ?? 'Exception',
-                    'value': safe['error_type'] ?? 'Exception',
-                    'mechanism': {'type': 'generic', 'handled': true},
+                    // Groups by place; the message itself is never sent.
+                    'value': [
+                      safe['error_type'] ?? 'Exception',
+                      ?safe['error_code'],
+                      ?safe['error_module'],
+                      ?safe['error_function'],
+                    ].join(' '),
+                    'mechanism': {
+                      'type': 'generic',
+                      'handled': safe['handled'] ?? true,
+                    },
                   },
                 ],
               ..._context,
@@ -482,14 +637,14 @@ class AnalyticsService with WidgetsBindingObserver {
       _screenTime.start();
       _usageTimer ??= Timer.periodic(
         const Duration(minutes: 1),
-        (_) => _flushUsage(),
+        (_) => _flushUsage('interval'),
       );
     } else if ({
       AppLifecycleState.paused,
       AppLifecycleState.hidden,
       AppLifecycleState.detached,
     }.contains(state)) {
-      unawaited(_flushUsage());
+      unawaited(_flushUsage('background'));
       _foreground.stop();
       _screenTime.stop();
       _backgroundAt ??= DateTime.now();

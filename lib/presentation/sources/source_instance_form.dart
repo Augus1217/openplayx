@@ -22,6 +22,7 @@ import '../shared/foundations/icons/app_icons.dart';
 import '../../data/sources/cloud_file_source.dart';
 import '../../data/sources/cloud_oauth.dart';
 import '../../data/sources/source_config.dart';
+import '../../data/sources/android_saf_access.dart';
 import '../../data/remote_access/remote_config.dart';
 import '../../data/sources/dlna_source.dart';
 import '../../capabilities/sources/source_manager.dart';
@@ -179,6 +180,7 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
       if (widget.onAddToHome != null && !await widget.onAddToHome!(_c.id)) {
         return;
       }
+      _c.markAdded();
       if (mounted) Navigator.pop(context, true);
     } finally {
       if (mounted) setState(() => _submitting = false);
@@ -324,8 +326,11 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
   List<Widget> _localSections() {
     final theme = ShadTheme.of(context);
     final folderName = _c.localFolderName;
-    final fullPath = _c.address.text.trim();
-    final hasFolder = folderName != null && fullPath.isNotEmpty;
+    final rawPath = _c.address.text.trim();
+    final fullPath = isAndroidContentUri(rawPath)
+        ? androidSafDisplayPath(rawPath)
+        : rawPath;
+    final hasFolder = folderName != null && rawPath.isNotEmpty;
     final status = _c.localPickStatus;
     return [
       SettingsSection(

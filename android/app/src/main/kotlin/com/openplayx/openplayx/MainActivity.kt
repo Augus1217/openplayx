@@ -32,6 +32,7 @@ class MainActivity : FlutterActivity() {
     private var pendingPick: MethodChannel.Result? = null
     private val fileWorker = Executors.newSingleThreadExecutor()
     private var pipChannel: MethodChannel? = null
+    private var sourceAccess: SourceAccess? = null
 
     private fun supportsPip(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
         packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
@@ -225,6 +226,8 @@ class MainActivity : FlutterActivity() {
                     } else { result.success(caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) }
                 }
             }
+        sourceAccess?.dispose()
+        sourceAccess = SourceAccess(this, flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "openplayx/local_media")
             .setMethodCallHandler { call, result ->
                 if (call.method != "pickMedia") {
@@ -249,6 +252,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (sourceAccess?.onActivityResult(requestCode, resultCode, data) == true) return
         if (requestCode != PICK_MEDIA) return
         val result = pendingPick ?: return
         val uri = data?.data
@@ -289,6 +293,8 @@ class MainActivity : FlutterActivity() {
         networkCallback = null
         orientationListener?.disable()
         orientationListener = null
+        sourceAccess?.dispose()
+        sourceAccess = null
         super.onDestroy()
     }
 

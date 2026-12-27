@@ -3,6 +3,7 @@ import 'dart:io';
 
 import '../../../data/analytics/analytics_device.dart';
 import '../../../data/analytics/analytics_service.dart';
+import '../../../data/analytics/failure_reason.dart';
 import '../../../data/analytics/playback_analytics.dart';
 import '../../../data/analytics/playback_startup_reporting.dart';
 import '../../../core/diagnostics/playback_startup.dart';
@@ -307,7 +308,19 @@ class PlayerController extends ChangeNotifier {
     },
     readDecoding: () => readVideoDecoding(backend),
     readDevice: AnalyticsDevice.properties,
+    readFrames: () async {
+      final size = backend.value.videoSize;
+      if (size == null || size.isEmpty) return null;
+      final stats = await backend.getStats();
+      return stats == null
+          ? null
+          : (shown: stats.displayedPictures, dropped: stats.lostPictures);
+    },
+    readDisc: () => disc.content,
   );
+
+  /// Joins other reports to those of the current playback.
+  String? get playbackId => _analytics.startup?.id;
 
   Timer? _presentationTimer;
   bool _presentationReady = false;
@@ -476,6 +489,13 @@ class PlayerController extends ChangeNotifier {
       return PlayerError.notFound;
     }
     if (error is PluginException) {
+      // Sources give local storage errors the code of a network failure.
+      switch (error.reason) {
+        case 'file_missing' || 'source_missing':
+          return PlayerError.notFound;
+        case 'access_denied':
+          return PlayerError.authOrPermission;
+      }
       return switch (error.code) {
         'networkUnavailable' ||
         'remoteUnavailable' ||
@@ -574,6 +594,7 @@ class PlayerController extends ChangeNotifier {
       if (classified == PlayerError.network) {
         _analytics.startup?.context({'error_category': 'network'});
       }
+      _analytics.startup?.context({'failure_reason': ?failureReason(error)});
       _analytics.startup?.finish('failed');
       if (error is MediaInputUnsupported) {
         if (!_disposed) {
@@ -923,6 +944,9 @@ class PlayerController extends ChangeNotifier {
         return;
       }
       _stream = next;
+      _analytics.startup?.context({
+        'playback_method': ?playbackMethodName(next),
+      });
       previews.open(next.previews);
       _openChapters(next.chapters);
       await _openBackend(next.uri);

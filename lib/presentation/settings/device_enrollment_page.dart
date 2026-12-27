@@ -114,12 +114,8 @@ class _DeviceEnrollmentPageState extends State<DeviceEnrollmentPage> {
               socialProviders: SocialProvider.values
                   .where(SocialSignIn.available)
                   .toList(),
-              socialLogin: (provider) async {
-                final credential = await SocialSignIn.signIn(provider);
-                if (credential == null) return false;
-                await widget.space.loginWithProvider(credential);
-                return true;
-              },
+              socialLogin: (provider) =>
+                  signInWithPlatformProvider(widget.space, provider),
             ),
           ),
         );

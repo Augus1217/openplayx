@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../capabilities/space/space_model.dart';
+import '../../data/analytics/onboarding_analytics.dart';
 import '../../data/remote_access/social_sign_in.dart';
 import '../../l10n/l10n.dart';
 import '../settings/platform_login_page.dart';
@@ -36,8 +37,10 @@ class _WelcomePageState extends State<WelcomePage> {
     Future<bool> Function() action, {
     bool joinedSpace = false,
     bool social = false,
+    String? choice,
   }) async {
     if (_busy) return;
+    if (choice != null && !widget.snapshotPreview) reportWelcomeChoice(choice);
     setState(() {
       _busy = true;
       _error = null;
@@ -190,6 +193,7 @@ class _WelcomePageState extends State<WelcomePage> {
                                 provider,
                               ),
                               social: true,
+                              choice: provider.name,
                             ),
                     ),
                     const SizedBox(height: 8),
@@ -204,6 +208,7 @@ class _WelcomePageState extends State<WelcomePage> {
                           ? null
                           : () => _run(
                               () => openPlatformLogin(context, widget.space),
+                              choice: 'email',
                             ),
                       child: Text(l.welcomeEmail),
                     ),
@@ -229,7 +234,8 @@ class _WelcomePageState extends State<WelcomePage> {
                       leading: const Icon(Icons.qr_code_2),
                       onPressed: _busy
                           ? null
-                          : () => _run(_join, joinedSpace: true),
+                          : () =>
+                                _run(_join, joinedSpace: true, choice: 'join'),
                       child: Text(l.welcomeShowQr),
                     ),
                   ),
@@ -239,7 +245,9 @@ class _WelcomePageState extends State<WelcomePage> {
             const SizedBox(height: 12),
             ShadButton.ghost(
               key: const ValueKey('welcome-skip'),
-              onPressed: _busy ? null : () => _run(() async => true),
+              onPressed: _busy
+                  ? null
+                  : () => _run(() async => true, choice: 'skip'),
               child: Text(l.welcomeSkip),
             ),
           ],

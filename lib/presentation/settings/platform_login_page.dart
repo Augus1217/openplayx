@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../capabilities/space/space_model.dart';
+import '../../data/analytics/onboarding_analytics.dart';
 import '../../data/remote_access/relay_subscription.dart';
 import '../../data/remote_access/social_sign_in.dart';
 import '../../l10n/l10n.dart';
@@ -52,7 +53,7 @@ class PlatformLoginPageState extends State<PlatformLoginPage> {
   late final _email = TextEditingController(text: widget.email);
   final _emailFocus = FocusNode();
   final _password = TextEditingController();
-  bool _busy = false;
+  bool _busy = false, _signedIn = false;
   String? _emailError;
   String? _error;
 
@@ -93,6 +94,15 @@ class PlatformLoginPageState extends State<PlatformLoginPage> {
 
   @override
   void dispose() {
+    if (!_signedIn && !widget.reauthenticate && !snapshotTourRequested) {
+      reportSignInResult(
+        'email',
+        'cancelled',
+        inputStarted:
+            _password.text.isNotEmpty ||
+            _email.text.trim() != (widget.email ?? '').trim(),
+      );
+    }
     _emailFocus.dispose();
     _email.dispose();
     _password.dispose();
@@ -111,6 +121,11 @@ class PlatformLoginPageState extends State<PlatformLoginPage> {
     return l.errSignInFailed;
   }
 
+  void _reportFailure({Object? error, String? category}) {
+    if (widget.reauthenticate || snapshotTourRequested) return;
+    reportSignInResult('email', 'failed', error: error, category: category);
+  }
+
   Future<void> _submit() async {
     if (_busy) return;
     final l = AppLocalizations.of(context);
@@ -120,6 +135,7 @@ class PlatformLoginPageState extends State<PlatformLoginPage> {
         _emailError = l.remotePlatformInvalidEmail;
         _error = null;
       });
+      _reportFailure(category: 'invalid_input');
       _emailFocus.requestFocus();
       return;
     }
@@ -128,6 +144,7 @@ class PlatformLoginPageState extends State<PlatformLoginPage> {
         _emailError = null;
         _error = l.errSignInFailed;
       });
+      _reportFailure(category: 'invalid_input');
       return;
     }
     FocusScope.of(context).unfocus();
@@ -138,9 +155,12 @@ class PlatformLoginPageState extends State<PlatformLoginPage> {
     });
     try {
       await widget.login(email, _password.text);
+      _signedIn = true;
+      if (!widget.reauthenticate) reportSignInResult('email', 'success');
       TextInput.finishAutofillContext();
       if (mounted) Navigator.of(context).pop(true);
     } catch (error) {
+      _reportFailure(error: error);
       if (!mounted) return;
       setState(() {
         _busy = false;
@@ -159,6 +179,7 @@ class PlatformLoginPageState extends State<PlatformLoginPage> {
     });
     try {
       final done = await widget.socialLogin!(provider);
+      if (done) _signedIn = true;
       if (!mounted) return;
       if (done) {
         Navigator.of(context).pop(true);
@@ -308,6 +329,7 @@ class PlatformLoginPageState extends State<PlatformLoginPage> {
                                   final email = await widget.register!();
                                   if (email != null && context.mounted) {
                                     if (widget.registrationSignsIn) {
+                                      _signedIn = true;
                                       Navigator.of(context).pop(true);
                                       return;
                                     }
@@ -346,12 +368,12 @@ class PlatformLoginPageState extends State<PlatformLoginPage> {
 Future<bool> signInWithPlatformProvider(
   SpaceModel space,
   SocialProvider provider,
-) async {
+) => reportSignIn(provider.name, () async {
   final credential = await SocialSignIn.signIn(provider);
   if (credential == null) return false;
   await space.loginWithProvider(credential);
   return true;
-}
+});
 
 String platformSocialError(AppLocalizations l, Object error) {
   final code = error is SocialSignInException
@@ -363,6 +385,15 @@ String platformSocialError(AppLocalizations l, Object error) {
     'invalid_login' => l.errSignInFailed,
     _ => l.remotePlatformSocialFailed,
   };
+}
+
+Future<void> _reportRegistrationFailure(Future<void> Function() step) async {
+  try {
+    await step();
+  } catch (error) {
+    reportSignInResult('register', 'failed', error: error);
+    rethrow;
+  }
 }
 
 Future<String?> openPlatformRegistration(
@@ -378,9 +409,15 @@ Future<String?> openPlatformRegistration(
       settings: const RouteSettings(name: 'platform_register'),
       builder: (registerContext) => PlatformRegisterPage(
         email: email ?? space.email,
-        request: space.requestRegistration,
-        complete: space.completeRegistration,
-        loginAfterRegistration: space.login,
+        request: (email) =>
+            _reportRegistrationFailure(() => space.requestRegistration(email)),
+        complete: (email, code, password) => _reportRegistrationFailure(
+          () => space.completeRegistration(email, code, password),
+        ),
+        loginAfterRegistration: (email, password) async {
+          await _reportRegistrationFailure(() => space.login(email, password));
+          reportSignInResult('register', 'success');
+        },
         onSwitchToLogin: allowSwitchToLogin
             ? (address) {
                 switchedEmail = address;

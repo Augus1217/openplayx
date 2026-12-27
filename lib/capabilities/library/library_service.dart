@@ -26,6 +26,7 @@ import '../sources/source_space_sync.dart';
 import 'file_source.dart';
 import 'media_models.dart';
 import '../../data/sources/source_config.dart';
+import '../../data/sources/android_saf_access.dart';
 import '../../l10n/l10n.dart';
 
 /// Library business operations: identity, membership, source traversal and playback.
@@ -959,7 +960,7 @@ class LibraryService {
         throw StateError(appStrings.errSourceScanDisabled);
       }
       var scanRoot = config.rootPath;
-      if (config.kind == SourceKind.local) {
+      if (config.kind == SourceKind.local && !isAndroidContentUri(scanRoot)) {
         try {
           scanRoot = await Directory(scanRoot).resolveSymbolicLinks();
         } catch (_) {}
@@ -1178,7 +1179,11 @@ class LibraryService {
         count++;
         final media = register(
           entry,
-          localPath: config.kind == SourceKind.local ? entry.ref.id : null,
+          localPath:
+              config.kind == SourceKind.local &&
+                  !isAndroidContentUri(entry.ref.id)
+              ? entry.ref.id
+              : null,
         );
         transaction(() {
           final resource =
