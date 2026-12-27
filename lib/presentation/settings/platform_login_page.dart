@@ -11,6 +11,7 @@ import '../../data/analytics/onboarding_analytics.dart';
 import '../../data/remote_access/relay_subscription.dart';
 import '../../data/remote_access/social_sign_in.dart';
 import '../../l10n/l10n.dart';
+import '../shared/adaptive/app_experience.dart';
 import '../shared/adaptive/app_page.dart';
 import '../shared/adaptive/snapshot_navigation.dart';
 import '../shared/components/forms/form_actions.dart';
@@ -223,7 +224,8 @@ class PlatformLoginPageState extends State<PlatformLoginPage> {
               : null,
           child: SnapshotPageContent(
             id: 'space-email-login-invalid',
-            active: (_error != null || _emailError != null) && _email.text.isEmpty,
+            active:
+                (_error != null || _emailError != null) && _email.text.isEmpty,
             close: () => setState(() {
               _error = null;
               _emailError = null;
@@ -288,9 +290,9 @@ class PlatformLoginPageState extends State<PlatformLoginPage> {
                                     'relay-account-email-error',
                                   ),
                                   style: TextStyle(
-                                    color: ShadTheme.of(
-                                      context,
-                                    ).colorScheme.destructive,
+                                    color: ShadTheme.of(context)
+                                        .colorScheme
+                                        .destructive,
                                     fontSize: 13,
                                   ),
                                 ),
@@ -442,6 +444,16 @@ Future<String?> openPlatformRegistration(
   return registered;
 }
 
+/// Google and Apple sign-in need a system browser, which televisions lack or
+/// make hard to use with a remote. Every television offers QR joining and email
+/// instead, whatever its operating system supports.
+List<SocialProvider> socialProvidersFor(
+  BuildContext context, {
+  bool Function(SocialProvider) available = SocialSignIn.available,
+}) => AppExperience.isTelevision(context)
+    ? const []
+    : SocialProvider.values.where(available).toList();
+
 Future<bool> openPlatformLogin(
   BuildContext context,
   SpaceModel space, {
@@ -458,7 +470,7 @@ Future<bool> openPlatformLogin(
             login: space.login,
             registrationSignsIn: true,
             socialProviders: includeSocial
-                ? SocialProvider.values.where(SocialSignIn.available).toList()
+                ? socialProvidersFor(context)
                 : const [],
             socialLogin: includeSocial
                 ? (provider) => signInWithPlatformProvider(space, provider)

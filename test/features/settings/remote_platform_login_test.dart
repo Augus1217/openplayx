@@ -14,11 +14,32 @@ import 'package:openplayx/capabilities/sources/source_manager.dart';
 import 'package:openplayx/l10n/l10n.dart';
 
 import 'package:openplayx/presentation/settings/platform_login_page.dart';
+import 'package:openplayx/presentation/shared/adaptive/app_experience.dart';
 
 import '../../app_test_host.dart';
 import '../../data/remote_access/relay_subscription_test.dart' show profile;
 
 void main() {
+  for (final television in [true, false]) {
+    testWidgets('browser sign-in is offered: television=$television', (
+      tester,
+    ) async {
+      late List<SocialProvider> providers;
+      await tester.pumpWidget(
+        AppExperience(
+          television: television,
+          child: Builder(
+            builder: (context) {
+              providers = socialProvidersFor(context, available: (_) => true);
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      expect(providers, television ? isEmpty : SocialProvider.values);
+    });
+  }
+
   testWidgets(
     'Google/Apple sign-in requires email, stays on cancel, pops on success',
     (tester) async {

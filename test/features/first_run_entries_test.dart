@@ -133,6 +133,26 @@ void main() {
     ('Apple TV', TargetPlatform.iOS),
     ('Android TV', TargetPlatform.android),
   ]) {
+    testWidgets('$name: welcome offers QR joining first, then email only', (
+      tester,
+    ) async {
+      await launch(
+        tester,
+        platform: platform,
+        size: const Size(1280, 720),
+        television: true,
+        welcome: true,
+      );
+      for (final provider in SocialProvider.values) {
+        expect(key('welcome-${provider.name}'), findsNothing);
+      }
+      expect(
+        tester.getTopLeft(key('welcome-join')).dy,
+        lessThan(tester.getTopLeft(key('welcome-email')).dy),
+      );
+      expect(key('welcome-skip'), findsOneWidget);
+    });
+
     testWidgets('$name: empty home adds a source but cannot open a file', (
       tester,
     ) async {

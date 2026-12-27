@@ -330,6 +330,64 @@ class _SyncSpaceSetupOptionsState extends State<SyncSpaceSetupOptions> {
 
   Widget _buildOptions(BuildContext context) {
     final l = AppLocalizations.of(context);
+    // A television is easiest to add by scanning its code with a phone.
+    final television = AppExperience.isTelevision(context);
+    final account = SettingsSection(
+      title: l.welcomeAccount,
+      children: [
+        if (widget.socialLogin case final login?)
+          for (final provider in socialProvidersFor(context))
+            PlatformSocialButton(
+              key: ValueKey('sync-space-${provider.name}'),
+              provider: provider,
+              onPressed: _busy
+                  ? null
+                  : () => _run(() => login(provider), social: true),
+            ),
+        SettingsRow(
+          title: l.syncSpaceEmailLogin,
+          icon: Icons.mail_outline,
+          control: OutlinedButton(
+            key: const ValueKey('sync-space-email-login'),
+            onPressed: _busy ? null : () => _run(widget.loginWithEmail),
+            child: Text(l.syncSpaceEmailLoginAction),
+          ),
+        ),
+        if (widget.registerWithEmail case final register?)
+          SettingsRow(
+            title: l.syncSpaceEmailRegister,
+            icon: Icons.person_add_alt_outlined,
+            control: OutlinedButton(
+              key: const ValueKey('sync-space-email-register'),
+              onPressed: _busy ? null : () => _run(register),
+              child: Text(l.syncSpaceEmailRegisterAction),
+            ),
+          ),
+      ],
+    );
+    final join = SettingsSection(
+      title: l.syncSpaceJoinExisting,
+      children: [
+        SettingsRow(
+          title: l.syncSpaceJoinByDevice,
+          icon: Icons.qr_code_2,
+          control: OutlinedButton(
+            key: const ValueKey('sync-space-join'),
+            onPressed: _busy ? null : () => _run(_join),
+            child: Text(l.syncSpaceJoinAction),
+          ),
+        ),
+        SettingsRow(
+          title: l.syncSpaceRecover,
+          icon: Icons.key_outlined,
+          control: OutlinedButton(
+            key: const ValueKey('sync-space-recover'),
+            onPressed: _busy ? null : () => _run(_recover),
+            child: Text(l.syncSpaceRecoverAction),
+          ),
+        ),
+      ],
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -342,64 +400,7 @@ class _SyncSpaceSetupOptionsState extends State<SyncSpaceSetupOptions> {
         ],
         if (_error case final error?)
           Semantics(liveRegion: true, child: Text(error)),
-        SettingsSection(
-          title: l.welcomeAccount,
-          children: [
-            if (widget.socialLogin case final login?)
-              for (final provider in SocialProvider.values.where(
-                SocialSignIn.available,
-              ))
-                PlatformSocialButton(
-                  key: ValueKey('sync-space-${provider.name}'),
-                  provider: provider,
-                  onPressed: _busy
-                      ? null
-                      : () => _run(() => login(provider), social: true),
-                ),
-            SettingsRow(
-              title: l.syncSpaceEmailLogin,
-              icon: Icons.mail_outline,
-              control: OutlinedButton(
-                key: const ValueKey('sync-space-email-login'),
-                onPressed: _busy ? null : () => _run(widget.loginWithEmail),
-                child: Text(l.syncSpaceEmailLoginAction),
-              ),
-            ),
-            if (widget.registerWithEmail case final register?)
-              SettingsRow(
-                title: l.syncSpaceEmailRegister,
-                icon: Icons.person_add_alt_outlined,
-                control: OutlinedButton(
-                  key: const ValueKey('sync-space-email-register'),
-                  onPressed: _busy ? null : () => _run(register),
-                  child: Text(l.syncSpaceEmailRegisterAction),
-                ),
-              ),
-          ],
-        ),
-        SettingsSection(
-          title: l.syncSpaceJoinExisting,
-          children: [
-            SettingsRow(
-              title: l.syncSpaceJoinByDevice,
-              icon: Icons.qr_code_2,
-              control: OutlinedButton(
-                key: const ValueKey('sync-space-join'),
-                onPressed: _busy ? null : () => _run(_join),
-                child: Text(l.syncSpaceJoinAction),
-              ),
-            ),
-            SettingsRow(
-              title: l.syncSpaceRecover,
-              icon: Icons.key_outlined,
-              control: OutlinedButton(
-                key: const ValueKey('sync-space-recover'),
-                onPressed: _busy ? null : () => _run(_recover),
-                child: Text(l.syncSpaceRecoverAction),
-              ),
-            ),
-          ],
-        ),
+        if (television) ...[join, account] else ...[account, join],
         SettingsSection(
           key: const ValueKey('sync-space-recommended'),
           title: l.syncSpaceRecommended,

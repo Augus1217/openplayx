@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../capabilities/space/space_model.dart';
-import '../../data/remote_access/social_sign_in.dart';
 import '../../l10n/l10n.dart';
 import '../shared/adaptive/app_page.dart';
 import '../shared/components/settings/settings_adaptive.dart';
@@ -111,9 +110,7 @@ class _DeviceEnrollmentPageState extends State<DeviceEnrollmentPage> {
             builder: (_) => PlatformLoginPage(
               email: widget.space.email,
               login: widget.space.login,
-              socialProviders: SocialProvider.values
-                  .where(SocialSignIn.available)
-                  .toList(),
+              socialProviders: socialProvidersFor(context),
               socialLogin: (provider) =>
                   signInWithPlatformProvider(widget.space, provider),
             ),
@@ -209,9 +206,7 @@ class _DeviceEnrollmentPageState extends State<DeviceEnrollmentPage> {
     final l = AppLocalizations.of(context);
     final items = (_data?['items'] as List<dynamic>? ?? const <dynamic>[])
         .cast<Map<String, dynamic>>()
-        .where(
-      (d) => d['device_id'] != widget.space.localDeviceId,
-    );
+        .where((d) => d['device_id'] != widget.space.localDeviceId);
     final used = _data?['used'] as int? ?? 0,
         limit = _data?['limit'] as int? ?? 0;
     final full = _data != null && used >= limit;

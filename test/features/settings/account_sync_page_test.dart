@@ -13,12 +13,44 @@ import 'package:openplayx/data/sync/sync_service.dart';
 import 'package:openplayx/presentation/settings/account_sync_page.dart';
 import 'package:openplayx/presentation/shared/components/settings/settings_section.dart';
 
+import 'package:openplayx/presentation/shared/adaptive/app_experience.dart';
+
 import '../../space_test_model.dart';
 import '../../app_test_host.dart';
 import '../../data/sync/account_sync_test.dart'
     show session, progress, resource;
 
 void main() {
+  testWidgets('a television offers QR joining first, then email only', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final library = LibraryService(sqlite3.openInMemory());
+    final config = SourceConfigurationService(sqlite3.openInMemory());
+    final sources = SourceManager(configuration: config);
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox());
+      library.close();
+      await sources.dispose();
+      config.close();
+    });
+    await tester.pumpWidget(
+      AppExperience(
+        television: true,
+        child: TestApp(
+          home: AccountSyncPage(library: library, sources: sources),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    double top(String key) => tester.getTopLeft(find.byKey(ValueKey(key))).dy;
+    expect(top('sync-space-join'), lessThan(top('sync-space-email-login')));
+    expect(find.byKey(const ValueKey('sync-space-google')), findsNothing);
+    expect(find.byKey(const ValueKey('sync-space-apple')), findsNothing);
+  });
+
   for (final width in [360.0, 1100.0]) {
     testWidgets('sync onboarding stays opt-in and fits at $width', (
       tester,
@@ -68,7 +100,10 @@ void main() {
       await tester.ensureVisible(coverageEntry);
       await tester.tap(coverageEntry);
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('sync-coverage-summary')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('sync-coverage-summary')),
+        findsOneWidget,
+      );
       expect(find.byKey(const ValueKey('sync-coverage-table')), findsNothing);
       await tester.ensureVisible(
         find.byKey(const ValueKey('sync-coverage-details')),
@@ -79,7 +114,9 @@ void main() {
       expect(find.text('Jellyfin、Emby、Plex'), findsOneWidget);
       expect(find.textContaining('不会自动导入'), findsOneWidget);
       expect(find.byKey(const ValueKey('sync-coverage-accept')), findsNothing);
-      final navigator = tester.state<NavigatorState>(find.byType(Navigator).first);
+      final navigator = tester.state<NavigatorState>(
+        find.byType(Navigator).first,
+      );
       navigator.pop();
       await tester.pumpAndSettle();
       final register = find.byKey(const ValueKey('sync-space-email-register'));
@@ -98,7 +135,10 @@ void main() {
       );
       await tester.tap(find.byKey(const ValueKey('sync-space-create')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('space-password-submit')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('space-password-submit')),
+        findsOneWidget,
+      );
       expect(find.byKey(const ValueKey('sync-coverage-summary')), findsNothing);
       navigator.pop();
       await tester.pumpAndSettle();

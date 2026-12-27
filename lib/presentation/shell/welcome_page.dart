@@ -3,10 +3,10 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../capabilities/space/space_model.dart';
 import '../../data/analytics/onboarding_analytics.dart';
-import '../../data/remote_access/social_sign_in.dart';
 import '../../l10n/l10n.dart';
 import '../settings/platform_login_page.dart';
 import '../settings/sync_space_page.dart';
+import '../shared/adaptive/app_experience.dart';
 import '../shared/adaptive/page_context_scope.dart';
 import '../shared/adaptive/snapshot_navigation.dart';
 import '../shared/components/settings/settings_adaptive.dart';
@@ -125,6 +125,71 @@ class _WelcomePageState extends State<WelcomePage> {
     final recovering =
         widget.recovering &&
         (widget.snapshotPreview || widget.space.usesSpaceSession);
+    // A television is easiest to add by scanning its code with a phone.
+    final television = AppExperience.isTelevision(context);
+    final account = ShadCard(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(l.welcomeAccount, style: theme.textTheme.small),
+          const SizedBox(height: 10),
+          for (final provider in socialProvidersFor(context)) ...[
+            PlatformSocialButton(
+              key: ValueKey('welcome-${provider.name}'),
+              provider: provider,
+              onPressed: _busy || widget.snapshotPreview
+                  ? null
+                  : () => _run(
+                      () => signInWithPlatformProvider(widget.space, provider),
+                      social: true,
+                      choice: provider.name,
+                    ),
+            ),
+            const SizedBox(height: 8),
+          ],
+          SnapshotPageLink(
+            id: 'space-email-login',
+            open: () => openPlatformLogin(context, widget.space),
+            child: ShadButton.outline(
+              key: const ValueKey('welcome-email'),
+              leading: const Icon(Icons.mail_outline),
+              onPressed: _busy
+                  ? null
+                  : () => _run(
+                      () => openPlatformLogin(context, widget.space),
+                      choice: 'email',
+                    ),
+              child: Text(l.welcomeEmail),
+            ),
+          ),
+        ],
+      ),
+    );
+    final join = ShadCard(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(l.syncSpaceJoinExisting, style: theme.textTheme.small),
+          const SizedBox(height: 4),
+          Text(l.welcomeJoinHint, style: theme.textTheme.muted),
+          const SizedBox(height: 10),
+          SnapshotPageLink(
+            id: 'space-join',
+            open: _join,
+            child: ShadButton.outline(
+              key: const ValueKey('welcome-join'),
+              leading: const Icon(Icons.qr_code_2),
+              onPressed: _busy
+                  ? null
+                  : () => _run(_join, joinedSpace: true, choice: 'join'),
+              child: Text(l.welcomeShowQr),
+            ),
+          ),
+        ],
+      ),
+    );
     return FocusTraversalGroup(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -172,76 +237,9 @@ class _WelcomePageState extends State<WelcomePage> {
               child: Text(l.syncSpaceLeave),
             ),
           ] else ...[
-            ShadCard(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(l.welcomeAccount, style: theme.textTheme.small),
-                  const SizedBox(height: 10),
-                  for (final provider in SocialProvider.values.where(
-                    SocialSignIn.available,
-                  )) ...[
-                    PlatformSocialButton(
-                      key: ValueKey('welcome-${provider.name}'),
-                      provider: provider,
-                      onPressed: _busy || widget.snapshotPreview
-                          ? null
-                          : () => _run(
-                              () => signInWithPlatformProvider(
-                                widget.space,
-                                provider,
-                              ),
-                              social: true,
-                              choice: provider.name,
-                            ),
-                    ),
-                    const SizedBox(height: 8),
-                  ],
-                  SnapshotPageLink(
-                    id: 'space-email-login',
-                    open: () => openPlatformLogin(context, widget.space),
-                    child: ShadButton.outline(
-                      key: const ValueKey('welcome-email'),
-                      leading: const Icon(Icons.mail_outline),
-                      onPressed: _busy
-                          ? null
-                          : () => _run(
-                              () => openPlatformLogin(context, widget.space),
-                              choice: 'email',
-                            ),
-                      child: Text(l.welcomeEmail),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            if (television) join else account,
             const SizedBox(height: 12),
-            ShadCard(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(l.syncSpaceJoinExisting, style: theme.textTheme.small),
-                  const SizedBox(height: 4),
-                  Text(l.welcomeJoinHint, style: theme.textTheme.muted),
-                  const SizedBox(height: 10),
-                  SnapshotPageLink(
-                    id: 'space-join',
-                    open: _join,
-                    child: ShadButton.outline(
-                      key: const ValueKey('welcome-join'),
-                      leading: const Icon(Icons.qr_code_2),
-                      onPressed: _busy
-                          ? null
-                          : () =>
-                                _run(_join, joinedSpace: true, choice: 'join'),
-                      child: Text(l.welcomeShowQr),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            if (television) account else join,
             const SizedBox(height: 12),
             ShadButton.ghost(
               key: const ValueKey('welcome-skip'),
