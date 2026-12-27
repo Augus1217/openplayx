@@ -109,7 +109,7 @@ AI 和插件激活漏斗使用七天转化窗口。AI 从本安装第一次接�
 新增，均只有结果、耗时和数量：
 
 - `source_removed`
-- `metadata_batch_completed`：后台匹配一批影片，带匹配、未匹配、待选择、失败的数量；未配置影片资料服务算失败，`error_category=configuration`。Android 与 tvOS 的系统后台任务没有 SDK，结果先存本机（最多 50 批），下次打开 App 时上报，事件时间为上报时间；`metadata_search_completed`：手动搜索。
+- `metadata_batch_completed`：后台匹配一批影片，带匹配、未匹配、待选择、失败的数量；未配置影片资料服务算失败，`error_category=configuration`；中途被打断的（如来源设置改变）不计入任何数量，整批都被打断时不上报。Android 与 tvOS 的系统后台任务没有 SDK，结果先存本机（最多 50 批），下次打开 App 时上报，事件时间为上报时间；`metadata_search_completed`：手动搜索。
 - `online_subtitle_search_completed`、`online_subtitle_download_completed`：中途关闭面板记 `cancelled`
 - `voice_input_completed`：`voice_purpose` 为 `assistant` / `source_form`；中途关闭或切换对话记 `cancelled`
 - `picture_in_picture_started`、`smooth_motion_changed`、`smooth_motion_download_completed`

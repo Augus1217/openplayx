@@ -430,6 +430,8 @@ class MetadataQueueRunner {
     ));
     // Taken over by another batch, which counts it.
     if (!finished) return false;
+    // Interrupted, for example by a changed source: no result either way.
+    if (error == 'cancelled') return true;
     // A failure that will be retried goes back to the queue with its error.
     final failed =
         state == 'failed' ||

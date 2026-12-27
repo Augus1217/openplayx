@@ -1174,6 +1174,17 @@ void main() {
       await runtime.dispose();
     }
   });
+  test('an interrupted match is no failure', () async {
+    final events = recordAnalytics();
+    addToLibrary(library, media);
+    provider.failure = const PluginException('cancelled', '');
+    final interrupted = runner();
+    await interrupted.reconcile();
+    await interrupted.runBatch();
+    await interrupted.dispose();
+    expect(provider.calls, greaterThan(0));
+    expect(events.of('metadata_batch_completed'), isEmpty);
+  });
   test('a batch without a provider fails for its configuration', () async {
     final events = recordAnalytics();
     addToLibrary(library, media);
