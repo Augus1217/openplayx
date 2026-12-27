@@ -7448,29 +7448,40 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get removeSourceWillClearTitle => '現地データがクリアされる';
+  String get removeSourceWillClearTitle => 'アプリから削除';
 
   @override
-  String get removeSourceWillKeepTitle => '未触れのまま';
+  String get removeSourceWillKeepTitle => '元のファイルは安全です';
 
   @override
   String removeSourceClearConnectionItems(int fileSources) {
-    return '接続設定、ログイン詳細、$fileSourcesファイルソース(ライブラリインデックス、再生の進捗状況、メディア情報)';
+    String _temp0 = intl.Intl.pluralLogic(
+      fileSources,
+      locale: localeName,
+      other: '接続設定、ログイン情報、および $fileSources 個のフォルダのライブラリ記録。',
+      zero: '接続設定とログイン情報。',
+    );
+    return '$_temp0';
   }
 
   @override
   String removeSourceActiveWorkNote(int playing, int running) {
-    return '$playing アクティブな再生と $running リクエストが完了できます。';
+    return '進行中の再生（$playing 件）とタスク（$running 件）はそのまま完了します。';
   }
 
   @override
   String removeSourceClearFileSourceItems(int count) {
-    return '図書館のインデックス、ファイルレコード、再生の進捗状況、および $count リンクされたアイテムのメディア情報。';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 件のライブラリ記録と再生履歴。',
+      zero: 'このフォルダのライブラリ記録。',
+    );
+    return '$_temp0';
   }
 
   @override
-  String get removeSourceKeepFilesDetail =>
-      'デバイス、NAS、メディアサーバー、またはクラウドストレージ上のオリジナルファイルは削除されません。';
+  String get removeSourceKeepFilesDetail => '元の動画やファイルは一切削除されません。';
 
   @override
   String get sourceCommonSection => 'よく使うソース';

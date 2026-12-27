@@ -13873,37 +13873,37 @@ abstract class AppLocalizations {
   /// No description provided for @removeSourceWillClearTitle.
   ///
   /// In en, this message translates to:
-  /// **'Local data to be cleared'**
+  /// **'Removed from OpenPlayX'**
   String get removeSourceWillClearTitle;
 
   /// No description provided for @removeSourceWillKeepTitle.
   ///
   /// In en, this message translates to:
-  /// **'Kept untouched'**
+  /// **'Your files stay safe'**
   String get removeSourceWillKeepTitle;
 
   /// No description provided for @removeSourceClearConnectionItems.
   ///
   /// In en, this message translates to:
-  /// **'Connection settings, sign-in details, and {fileSources} file sources (library index, playback progress, and media info).'**
+  /// **'{fileSources, plural, =0{Saved connection and sign-in.} =1{Saved connection, sign-in, and 1 folder’s library records.} other{Saved connection, sign-in, and {fileSources} folders’ library records.}}'**
   String removeSourceClearConnectionItems(int fileSources);
 
   /// No description provided for @removeSourceActiveWorkNote.
   ///
   /// In en, this message translates to:
-  /// **'{playing} active playbacks and {running} requests can finish.'**
+  /// **'Ongoing playback ({playing}) and tasks ({running}) will finish normally.'**
   String removeSourceActiveWorkNote(int playing, int running);
 
   /// No description provided for @removeSourceClearFileSourceItems.
   ///
   /// In en, this message translates to:
-  /// **'Library index, file records, playback progress, and media info for {count} linked items.'**
+  /// **'{count, plural, =0{Library records for this folder.} =1{1 item’s library record and watch progress.} other{{count} items’ library records and watch progress.}}'**
   String removeSourceClearFileSourceItems(int count);
 
   /// No description provided for @removeSourceKeepFilesDetail.
   ///
   /// In en, this message translates to:
-  /// **'Original files on your device, NAS, media server, or cloud storage will not be deleted.'**
+  /// **'Your original media files will not be touched.'**
   String get removeSourceKeepFilesDetail;
 
   /// No description provided for @sourceCommonSection.

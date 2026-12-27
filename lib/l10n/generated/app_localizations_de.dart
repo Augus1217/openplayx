@@ -7968,30 +7968,45 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get removeSourceWillClearTitle =>
-      'Lokale Daten müssen gelöscht werden';
+  String get removeSourceWillClearTitle => 'Aus OpenPlayX entfernt';
 
   @override
-  String get removeSourceWillKeepTitle => 'Unberührt bleiben';
+  String get removeSourceWillKeepTitle => 'Deine Dateien bleiben sicher';
 
   @override
   String removeSourceClearConnectionItems(int fileSources) {
-    return 'Verbindungseinstellungen, Anmeldedetails und $fileSources Dateiquellen (Bibliotheksindex, Wiedergabefortschritt und Medieninformationen).';
+    String _temp0 = intl.Intl.pluralLogic(
+      fileSources,
+      locale: localeName,
+      other:
+          'Verbindung, Anmeldung und Mediathek-Einträge für $fileSources Ordner.',
+      one: 'Verbindung, Anmeldung und Mediathek-Einträge für 1 Ordner.',
+      zero: 'Gespeicherte Verbindung und Anmeldung.',
+    );
+    return '$_temp0';
   }
 
   @override
   String removeSourceActiveWorkNote(int playing, int running) {
-    return '$playing aktive Wiedergaben und $running Anfragen können abgeschlossen werden.';
+    return 'Laufende Wiedergaben ($playing) und Aufgaben ($running) werden normal beendet.';
   }
 
   @override
   String removeSourceClearFileSourceItems(int count) {
-    return 'Bibliotheksindex, Dateiaufzeichnungen, Wiedergabefortschritt und Medieninformationen für $count verknüpfte Elemente.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Mediathek-Einträge und Wiedergabefortschritt für $count Elemente.',
+      one: 'Mediathek-Eintrag und Wiedergabefortschritt für 1 Element.',
+      zero: 'Mediathek-Einträge für diesen Ordner.',
+    );
+    return '$_temp0';
   }
 
   @override
   String get removeSourceKeepFilesDetail =>
-      'Originaldateien auf Ihrem Gerät, NAS, Media Server oder Cloud-Speicher werden nicht gelöscht.';
+      'Deine Originaldateien werden nicht angetastet.';
 
   @override
   String get sourceCommonSection => 'Häufig verwendete Quellen';

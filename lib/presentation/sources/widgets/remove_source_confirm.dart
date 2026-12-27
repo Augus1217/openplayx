@@ -32,7 +32,7 @@ class RemoveSourceConfirmBody extends StatelessWidget {
         _ImpactBlock(
           key: const ValueKey('remove-source-cleared-block'),
           icon: AppIcons.delete,
-          accent: colors.destructive,
+          accent: colors.foreground,
           title: l.removeSourceWillClearTitle,
           items: clearedDetails,
         ),
@@ -74,7 +74,10 @@ class _ImpactBlock extends StatelessWidget {
         border: Border.all(color: colors.border),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.sm,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,

@@ -7950,30 +7950,43 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get removeSourceWillClearTitle =>
-      'Los datos locales deben ser eliminados';
+  String get removeSourceWillClearTitle => 'Se quita de OpenPlayX';
 
   @override
-  String get removeSourceWillKeepTitle => 'Quedan sin tocar';
+  String get removeSourceWillKeepTitle => 'Tus archivos siguen intactos';
 
   @override
   String removeSourceClearConnectionItems(int fileSources) {
-    return 'Configuración de la conexión, detalles de inicio de sesión y fuentes de archivos $fileSources (índice de biblioteca, progreso de reproducción e información de medios).';
+    String _temp0 = intl.Intl.pluralLogic(
+      fileSources,
+      locale: localeName,
+      other: 'Conexión, inicio de sesión y registros de $fileSources carpetas.',
+      one: 'Conexión, inicio de sesión y registros de 1 carpeta.',
+      zero: 'Conexión e inicio de sesión guardados.',
+    );
+    return '$_temp0';
   }
 
   @override
   String removeSourceActiveWorkNote(int playing, int running) {
-    return '$playing reproducciones activas y $running solicitudes pueden terminar.';
+    return 'Las reproducciones ($playing) y tareas ($running) en curso terminarán con normalidad.';
   }
 
   @override
   String removeSourceClearFileSourceItems(int count) {
-    return 'Índice de la biblioteca, registros de archivos, progreso de reproducción e información de medios para $count artículos vinculados.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Registros y progreso de $count elementos.',
+      one: 'Registro y progreso de 1 elemento.',
+      zero: 'Registros de biblioteca de esta carpeta.',
+    );
+    return '$_temp0';
   }
 
   @override
   String get removeSourceKeepFilesDetail =>
-      'Los archivos originales en su dispositivo, NAS, servidor de medios o almacenamiento en la nube no se borrarán.';
+      'Tus archivos multimedia originales no se borrarán.';
 
   @override
   String get sourceCommonSection => 'Fuentes comunes';

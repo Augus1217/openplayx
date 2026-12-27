@@ -7818,29 +7818,43 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-  String get removeSourceWillClearTitle => 'स्थानीय डेटा साफ करने के लिए';
+  String get removeSourceWillClearTitle => 'OpenPlayX से हटाया जाएगा';
 
   @override
-  String get removeSourceWillKeepTitle => 'अप्रत्याशित रहें';
+  String get removeSourceWillKeepTitle => 'आपकी फ़ाइलें सुरक्षित रहेंगी';
 
   @override
   String removeSourceClearConnectionItems(int fileSources) {
-    return 'कनेक्शन सेटिंग्स, साइन-इन विवरण, और $fileSources फ़ाइल स्रोत (लिब्रिरी इंडेक्स, प्लेबैक प्रगति, और मीडिया जानकारी)।';
+    String _temp0 = intl.Intl.pluralLogic(
+      fileSources,
+      locale: localeName,
+      other: 'कनेक्शन, लॉगिन और $fileSources फ़ोल्डरों के लाइब्रेरी रिकॉर्ड।',
+      one: 'कनेक्शन, लॉगिन और 1 फ़ोल्डर के लाइब्रेरी रिकॉर्ड।',
+      zero: 'सहेजा गया कनेक्शन और लॉगिन।',
+    );
+    return '$_temp0';
   }
 
   @override
   String removeSourceActiveWorkNote(int playing, int running) {
-    return '$playing सक्रिय प्लेबैक और $running अनुरोध समाप्त हो सकते हैं।';
+    return 'चल रहा प्लेबैक ($playing) और कार्य ($running) सामान्य रूप से पूरे होंगे।';
   }
 
   @override
   String removeSourceClearFileSourceItems(int count) {
-    return 'लाइब्रेरी सूचकांक, फ़ाइल रिकॉर्ड, प्लेबैक प्रगति, और $count लिंक किए गए आइटम के लिए मीडिया जानकारी।';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count आइटम के लाइब्रेरी रिकॉर्ड और प्रगति।',
+      one: '1 आइटम का लाइब्रेरी रिकॉर्ड और प्रगति।',
+      zero: 'इस फ़ोल्डर के लाइब्रेरी रिकॉर्ड।',
+    );
+    return '$_temp0';
   }
 
   @override
   String get removeSourceKeepFilesDetail =>
-      'आपके डिवाइस, NAS, मीडिया सर्वर या क्लाउड स्टोरेज पर मूल फ़ाइलों को हटाया नहीं जाएगा।';
+      'आपकी मूल मीडिया फ़ाइलें बिल्कुल नहीं हटाई जाएँगी।';
 
   @override
   String get sourceCommonSection => 'सामान्य स्रोत';

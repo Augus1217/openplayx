@@ -92,9 +92,9 @@ void main() {
           find.byKey(const ValueKey('remove-source-kept-block')),
           findsOneWidget,
         );
-        expect(find.text('将清除的本地数据'), findsOneWidget);
-        expect(find.text('保留且不会删除'), findsOneWidget);
-        expect(find.text('远端服务器或本地磁盘上的原始文件不会被删除。'), findsOneWidget);
+        expect(find.text('从应用中移除'), findsOneWidget);
+        expect(find.text('原文件不受影响'), findsOneWidget);
+        expect(find.text('不会删除任何原始视频或文件。'), findsOneWidget);
         expect(find.text('取消'), findsOneWidget);
         expect(
           find.byKey(const ValueKey('confirm-remove-source')),

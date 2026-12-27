@@ -2504,9 +2504,9 @@
       }
     }
   },
-  "removeSourceWillClearTitle": "将清除的本地数据",
-  "removeSourceWillKeepTitle": "保留且不会删除",
-  "removeSourceClearConnectionItems": "连接配置、登录信息，及其 {fileSources} 个文件源的媒体库索引、播放进度和媒体资料。",
+  "removeSourceWillClearTitle": "从应用中移除",
+  "removeSourceWillKeepTitle": "原文件不受影响",
+  "removeSourceClearConnectionItems": "{fileSources, plural, =0{连接与登录信息。} other{连接、登录信息，以及 {fileSources} 个文件夹的库记录。}}",
   "@removeSourceClearConnectionItems": {
     "placeholders": {
       "fileSources": {
@@ -2514,7 +2514,7 @@
       }
     }
   },
-  "removeSourceActiveWorkNote": "已开始的 {playing} 项播放和 {running} 项请求可继续完成。",
+  "removeSourceActiveWorkNote": "正在进行的 {playing} 项播放和 {running} 项任务会正常完成。",
   "@removeSourceActiveWorkNote": {
     "placeholders": {
       "playing": {
@@ -2525,7 +2525,7 @@
       }
     }
   },
-  "removeSourceClearFileSourceItems": "此来源关联的 {count} 项媒体库索引、文件记录、播放进度和媒体资料。",
+  "removeSourceClearFileSourceItems": "{count, plural, =0{该文件夹的库记录。} other{{count} 项的库记录与观看进度。}}",
   "@removeSourceClearFileSourceItems": {
     "placeholders": {
       "count": {
@@ -2533,7 +2533,7 @@
       }
     }
   },
-  "removeSourceKeepFilesDetail": "远端服务器或本地磁盘上的原始文件不会被删除。",
+  "removeSourceKeepFilesDetail": "不会删除任何原始视频或文件。",
   "sourceCommonSection": "常用来源",
   "scopeOverlapTitle": "目录范围存在重叠",
   "scopeOverlapExact": "该目录已入库为「{name}」（{path}）。",

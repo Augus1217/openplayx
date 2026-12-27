@@ -7262,28 +7262,40 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get removeSourceWillClearTitle => '将清除的本地数据';
+  String get removeSourceWillClearTitle => '从应用中移除';
 
   @override
-  String get removeSourceWillKeepTitle => '保留且不会删除';
+  String get removeSourceWillKeepTitle => '原文件不受影响';
 
   @override
   String removeSourceClearConnectionItems(int fileSources) {
-    return '连接配置、登录信息，及其 $fileSources 个文件源的媒体库索引、播放进度和媒体资料。';
+    String _temp0 = intl.Intl.pluralLogic(
+      fileSources,
+      locale: localeName,
+      other: '连接、登录信息，以及 $fileSources 个文件夹的库记录。',
+      zero: '连接与登录信息。',
+    );
+    return '$_temp0';
   }
 
   @override
   String removeSourceActiveWorkNote(int playing, int running) {
-    return '已开始的 $playing 项播放和 $running 项请求可继续完成。';
+    return '正在进行的 $playing 项播放和 $running 项任务会正常完成。';
   }
 
   @override
   String removeSourceClearFileSourceItems(int count) {
-    return '此来源关联的 $count 项媒体库索引、文件记录、播放进度和媒体资料。';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 项的库记录与观看进度。',
+      zero: '该文件夹的库记录。',
+    );
+    return '$_temp0';
   }
 
   @override
-  String get removeSourceKeepFilesDetail => '远端服务器或本地磁盘上的原始文件不会被删除。';
+  String get removeSourceKeepFilesDetail => '不会删除任何原始视频或文件。';
 
   @override
   String get sourceCommonSection => '常用来源';
@@ -15518,28 +15530,40 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   }
 
   @override
-  String get removeSourceWillClearTitle => '将清除的本地数据';
+  String get removeSourceWillClearTitle => '从应用中移除';
 
   @override
-  String get removeSourceWillKeepTitle => '保留且不会删除';
+  String get removeSourceWillKeepTitle => '原文件不受影响';
 
   @override
   String removeSourceClearConnectionItems(int fileSources) {
-    return '连接配置、登录信息，及其 $fileSources 个文件源的媒体库索引、播放进度和媒体资料。';
+    String _temp0 = intl.Intl.pluralLogic(
+      fileSources,
+      locale: localeName,
+      other: '连接、登录信息，以及 $fileSources 个文件夹的库记录。',
+      zero: '连接与登录信息。',
+    );
+    return '$_temp0';
   }
 
   @override
   String removeSourceActiveWorkNote(int playing, int running) {
-    return '已开始的 $playing 项播放和 $running 项请求可继续完成。';
+    return '正在进行的 $playing 项播放和 $running 项任务会正常完成。';
   }
 
   @override
   String removeSourceClearFileSourceItems(int count) {
-    return '此来源关联的 $count 项媒体库索引、文件记录、播放进度和媒体资料。';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 项的库记录与观看进度。',
+      zero: '该文件夹的库记录。',
+    );
+    return '$_temp0';
   }
 
   @override
-  String get removeSourceKeepFilesDetail => '远端服务器或本地磁盘上的原始文件不会被删除。';
+  String get removeSourceKeepFilesDetail => '不会删除任何原始视频或文件。';
 
   @override
   String get sourceCommonSection => '常用来源';
@@ -23776,28 +23800,40 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
-  String get removeSourceWillClearTitle => '將清除的本機資料';
+  String get removeSourceWillClearTitle => '從應用程式移除';
 
   @override
-  String get removeSourceWillKeepTitle => '保留且不會刪除';
+  String get removeSourceWillKeepTitle => '原始檔案不受影響';
 
   @override
   String removeSourceClearConnectionItems(int fileSources) {
-    return '連線設定、登入資訊，及其 $fileSources 個檔案來源的媒體庫索引、播放進度與媒體資料。';
+    String _temp0 = intl.Intl.pluralLogic(
+      fileSources,
+      locale: localeName,
+      other: '連線、登入資訊，以及 $fileSources 個資料夾的媒體庫記錄。',
+      zero: '連線與登入資訊。',
+    );
+    return '$_temp0';
   }
 
   @override
   String removeSourceActiveWorkNote(int playing, int running) {
-    return '已開始的 $playing 項播放與 $running 項請求可繼續完成。';
+    return '正在進行的 $playing 項播放和 $running 項任務會正常完成。';
   }
 
   @override
   String removeSourceClearFileSourceItems(int count) {
-    return '此來源關聯的 $count 項媒體庫索引、檔案記錄、播放進度與媒體資料。';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 項的媒體庫記錄與觀看進度。',
+      zero: '此資料夾的媒體庫記錄。',
+    );
+    return '$_temp0';
   }
 
   @override
-  String get removeSourceKeepFilesDetail => '遠端伺服器或本機磁碟上的原始檔案不會被刪除。';
+  String get removeSourceKeepFilesDetail => '不會刪除任何原始影片或檔案。';
 
   @override
   String get sourceCommonSection => '常用來源';

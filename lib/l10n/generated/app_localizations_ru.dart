@@ -7954,30 +7954,47 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String get removeSourceWillClearTitle =>
-      'Локальные данные, подлежащие удалению';
+  String get removeSourceWillClearTitle => 'Удаляется из OpenPlayX';
 
   @override
-  String get removeSourceWillKeepTitle => 'Сохранено нетронутым';
+  String get removeSourceWillKeepTitle => 'Ваши файлы в безопасности';
 
   @override
   String removeSourceClearConnectionItems(int fileSources) {
-    return 'Настройки подключения, данные для входа и источники файлов $fileSources (индекс библиотеки, ход воспроизведения и информация о мультимедиа).';
+    String _temp0 = intl.Intl.pluralLogic(
+      fileSources,
+      locale: localeName,
+      other: 'Подключение, вход и записи медиатеки для $fileSources папок.',
+      many: 'Подключение, вход и записи медиатеки для $fileSources папок.',
+      few: 'Подключение, вход и записи медиатеки для $fileSources папок.',
+      one: 'Подключение, вход и записи медиатеки для $fileSources папки.',
+      zero: 'Сохранённое подключение и вход.',
+    );
+    return '$_temp0';
   }
 
   @override
   String removeSourceActiveWorkNote(int playing, int running) {
-    return 'Активное воспроизведение $playing и запросы $running могут быть завершены.';
+    return 'Текущее воспроизведение ($playing) и задачи ($running) завершатся как обычно.';
   }
 
   @override
   String removeSourceClearFileSourceItems(int count) {
-    return 'Индекс библиотеки, записи файлов, ход воспроизведения и информация о мультимедиа для связанных элементов $count.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Записи медиатеки и прогресс для $count элементов.',
+      many: 'Записи медиатеки и прогресс для $count элементов.',
+      few: 'Записи медиатеки и прогресс для $count элементов.',
+      one: 'Запись медиатеки и прогресс для $count элемента.',
+      zero: 'Записи медиатеки для этой папки.',
+    );
+    return '$_temp0';
   }
 
   @override
   String get removeSourceKeepFilesDetail =>
-      'Исходные файлы на вашем устройстве, NAS, медиасервере или в облачном хранилище не будут удалены.';
+      'Исходные медиафайлы не будут затронуты.';
 
   @override
   String get sourceCommonSection => 'Общие источники';

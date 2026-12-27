@@ -7927,29 +7927,43 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get removeSourceWillClearTitle => 'Dados locais devem ser apagados';
+  String get removeSourceWillClearTitle => 'Removido do OpenPlayX';
 
   @override
-  String get removeSourceWillKeepTitle => 'Fica intacta';
+  String get removeSourceWillKeepTitle => 'Seus arquivos continuam seguros';
 
   @override
   String removeSourceClearConnectionItems(int fileSources) {
-    return 'Configurações de conexão, detalhes de login e fontes de arquivos $fileSources (índice de biblioteca, progresso de reprodução e informações de mídia).';
+    String _temp0 = intl.Intl.pluralLogic(
+      fileSources,
+      locale: localeName,
+      other: 'Conexão, login e registros da biblioteca de $fileSources pastas.',
+      one: 'Conexão, login e registros da biblioteca de 1 pasta.',
+      zero: 'Conexão e login salvos.',
+    );
+    return '$_temp0';
   }
 
   @override
   String removeSourceActiveWorkNote(int playing, int running) {
-    return '$playing reproduções ativas e $running solicitações podem ser concluídas.';
+    return 'Reproduções ($playing) e tarefas ($running) em andamento serão concluídas normalmente.';
   }
 
   @override
   String removeSourceClearFileSourceItems(int count) {
-    return 'Índice de biblioteca, registros de arquivos, progresso de reprodução e informações de mídia para $count itens vinculados.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Registros e progresso de $count itens.',
+      one: 'Registro e progresso de 1 item.',
+      zero: 'Registros da biblioteca desta pasta.',
+    );
+    return '$_temp0';
   }
 
   @override
   String get removeSourceKeepFilesDetail =>
-      'Os arquivos originais no seu dispositivo, NAS, servidor de mídia ou armazenamento em nuvem não serão excluídos.';
+      'Seus arquivos de mídia originais não serão alterados.';
 
   @override
   String get sourceCommonSection => 'Fontes comuns';

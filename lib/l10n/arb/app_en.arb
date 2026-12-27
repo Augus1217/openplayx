@@ -3516,9 +3516,9 @@
       }
     }
   },
-  "removeSourceWillClearTitle": "Local data to be cleared",
-  "removeSourceWillKeepTitle": "Kept untouched",
-  "removeSourceClearConnectionItems": "Connection settings, sign-in details, and {fileSources} file sources (library index, playback progress, and media info).",
+  "removeSourceWillClearTitle": "Removed from OpenPlayX",
+  "removeSourceWillKeepTitle": "Your files stay safe",
+  "removeSourceClearConnectionItems": "{fileSources, plural, =0{Saved connection and sign-in.} =1{Saved connection, sign-in, and 1 folder’s library records.} other{Saved connection, sign-in, and {fileSources} folders’ library records.}}",
   "@removeSourceClearConnectionItems": {
     "placeholders": {
       "fileSources": {
@@ -3526,7 +3526,7 @@
       }
     }
   },
-  "removeSourceActiveWorkNote": "{playing} active playbacks and {running} requests can finish.",
+  "removeSourceActiveWorkNote": "Ongoing playback ({playing}) and tasks ({running}) will finish normally.",
   "@removeSourceActiveWorkNote": {
     "placeholders": {
       "playing": {
@@ -3537,7 +3537,7 @@
       }
     }
   },
-  "removeSourceClearFileSourceItems": "Library index, file records, playback progress, and media info for {count} linked items.",
+  "removeSourceClearFileSourceItems": "{count, plural, =0{Library records for this folder.} =1{1 item’s library record and watch progress.} other{{count} items’ library records and watch progress.}}",
   "@removeSourceClearFileSourceItems": {
     "placeholders": {
       "count": {
@@ -3545,7 +3545,7 @@
       }
     }
   },
-  "removeSourceKeepFilesDetail": "Original files on your device, NAS, media server, or cloud storage will not be deleted.",
+  "removeSourceKeepFilesDetail": "Your original media files will not be touched.",
   "sourceCommonSection": "Common sources",
   "scopeOverlapTitle": "Folder range overlaps",
   "scopeOverlapExact": "Already added as \"{name}\" ({path}).",
