@@ -4104,6 +4104,46 @@ class AppLocalizationsHi extends AppLocalizations {
   String get errTmdbInvalidIdentity => 'TMDB अयोग्य आइटम पहचान या शीर्षक';
 
   @override
+  String get errBangumiResponseTooLarge => 'Bangumi का जवाब बहुत बड़ा है';
+
+  @override
+  String get errBangumiAuth => 'Bangumi ने अनुरोध अस्वीकार कर दिया';
+
+  @override
+  String get errBangumiNotFound => 'Bangumi पर यह आइटम मौजूद नहीं है';
+
+  @override
+  String get errBangumiRateLimited =>
+      'Bangumi के लिए बहुत अधिक अनुरोध हुए। बाद में फिर से कोशिश करें।';
+
+  @override
+  String get errBangumiUnavailable => 'Bangumi अस्थायी रूप से उपलब्ध नहीं है';
+
+  @override
+  String get errBangumiRequestFailed => 'Bangumi अनुरोध विफल रहा';
+
+  @override
+  String get errBangumiInvalidResponse =>
+      'Bangumi के जवाब का प्रारूप अमान्य है';
+
+  @override
+  String get errBangumiUnreachable =>
+      'Bangumi से कनेक्ट नहीं हो सका। नेटवर्क जाँचें';
+
+  @override
+  String get errBangumiNoAttachments => 'Bangumi स्रोत के अटैचमेंट नहीं पढ़ता';
+
+  @override
+  String get errBangumiInvalidIds => 'अमान्य Bangumi ID या सीज़न/एपिसोड नंबर';
+
+  @override
+  String get errBangumiRefRequired => 'विवरण के लिए Bangumi संदर्भ चाहिए';
+
+  @override
+  String get errBangumiInvalidIdentity =>
+      'Bangumi आइटम की पहचान या शीर्षक अमान्य है';
+
+  @override
   String get errNfoRefRequired => 'NFO विवरण एक संदर्भ संलग्नक की जरूरत है';
 
   @override
@@ -6019,6 +6059,14 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get syncSpaceRecoveryKey => 'पुनर्प्राप्ति कुंजी';
+
+  @override
+  String get syncSpaceRecoveryKeyFormat =>
+      'पुनर्प्राप्ति कुंजी का प्रारूप सही नहीं है। OPX1. से शुरू होने वाली पूरी कुंजी डालें।';
+
+  @override
+  String get syncSpaceRecoveryKeyInvalid =>
+      'यह पुनर्प्राप्ति कुंजी मान्य नहीं है। जाँचें कि आप स्पेस की नवीनतम कुंजी का उपयोग कर रहे हैं।';
 
   @override
   String get syncSpaceRecoveryWarning =>

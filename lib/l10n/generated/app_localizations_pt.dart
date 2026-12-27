@@ -4172,6 +4172,50 @@ class AppLocalizationsPt extends AppLocalizations {
       'TMDB Identidade ou título do item inválido';
 
   @override
+  String get errBangumiResponseTooLarge =>
+      'A resposta do Bangumi é muito grande';
+
+  @override
+  String get errBangumiAuth => 'O Bangumi recusou a solicitação';
+
+  @override
+  String get errBangumiNotFound => 'O item não existe no Bangumi';
+
+  @override
+  String get errBangumiRateLimited =>
+      'Muitas solicitações ao Bangumi. Tente novamente mais tarde.';
+
+  @override
+  String get errBangumiUnavailable =>
+      'O Bangumi está temporariamente indisponível';
+
+  @override
+  String get errBangumiRequestFailed => 'A solicitação ao Bangumi falhou';
+
+  @override
+  String get errBangumiInvalidResponse =>
+      'Formato de resposta do Bangumi inválido';
+
+  @override
+  String get errBangumiUnreachable =>
+      'Não foi possível conectar ao Bangumi. Verifique a rede';
+
+  @override
+  String get errBangumiNoAttachments => 'O Bangumi não lê anexos da fonte';
+
+  @override
+  String get errBangumiInvalidIds =>
+      'ID do Bangumi ou número de temporada/episódio inválido';
+
+  @override
+  String get errBangumiRefRequired =>
+      'Os detalhes precisam de uma referência do Bangumi';
+
+  @override
+  String get errBangumiInvalidIdentity =>
+      'Identidade ou título do item do Bangumi inválido';
+
+  @override
   String get errNfoRefRequired =>
       'NFO detalhes precisam de uma referência de anexo';
 
@@ -6112,6 +6156,14 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get syncSpaceRecoveryKey => 'Chave de recuperação';
+
+  @override
+  String get syncSpaceRecoveryKeyFormat =>
+      'O formato da chave de recuperação está incorreto. Digite a chave completa, que começa com OPX1.';
+
+  @override
+  String get syncSpaceRecoveryKeyInvalid =>
+      'Esta chave de recuperação não é válida. Verifique se você está usando a chave mais recente do espaço.';
 
   @override
   String get syncSpaceRecoveryWarning =>

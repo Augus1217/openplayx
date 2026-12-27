@@ -4191,6 +4191,47 @@ class AppLocalizationsRu extends AppLocalizations {
       'Неверный идентификатор или название элемента TMDB.';
 
   @override
+  String get errBangumiResponseTooLarge => 'Ответ Bangumi слишком велик.';
+
+  @override
+  String get errBangumiAuth => 'Bangumi отклонил запрос';
+
+  @override
+  String get errBangumiNotFound => 'Элемент Bangumi не существует.';
+
+  @override
+  String get errBangumiRateLimited =>
+      'Слишком много запросов Bangumi. Повторите попытку позже.';
+
+  @override
+  String get errBangumiUnavailable => 'Bangumi временно недоступен.';
+
+  @override
+  String get errBangumiRequestFailed => 'Запрос Bangumi не выполнен.';
+
+  @override
+  String get errBangumiInvalidResponse => 'Неверный формат ответа Bangumi.';
+
+  @override
+  String get errBangumiUnreachable =>
+      'Невозможно подключиться к Bangumi. Проверьте сеть';
+
+  @override
+  String get errBangumiNoAttachments => 'Bangumi не читает исходные вложения';
+
+  @override
+  String get errBangumiInvalidIds =>
+      'Неверный идентификатор Bangumi или номер сезона/серии.';
+
+  @override
+  String get errBangumiRefRequired =>
+      'Для получения подробной информации требуется ссылка Bangumi.';
+
+  @override
+  String get errBangumiInvalidIdentity =>
+      'Неверный идентификатор или название элемента Bangumi.';
+
+  @override
   String get errNfoRefRequired => 'Детали NFO требуют ссылки на вложение.';
 
   @override
@@ -6133,6 +6174,14 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get syncSpaceRecoveryKey => 'Ключ восстановления';
+
+  @override
+  String get syncSpaceRecoveryKeyFormat =>
+      'Неверный формат ключа восстановления. Введите ключ полностью, начиная с OPX1.';
+
+  @override
+  String get syncSpaceRecoveryKeyInvalid =>
+      'Ключ восстановления недействителен. Убедитесь, что используете последний ключ этого пространства.';
 
   @override
   String get syncSpaceRecoveryWarning =>

@@ -3908,6 +3908,42 @@ class AppLocalizationsJa extends AppLocalizations {
   String get errTmdbInvalidIdentity => '無効な TMDB アイテムのアイデンティティまたはタイトル';
 
   @override
+  String get errBangumiResponseTooLarge => 'Bangumi の応答が大きすぎます';
+
+  @override
+  String get errBangumiAuth => 'Bangumi がリクエストを拒否しました';
+
+  @override
+  String get errBangumiNotFound => 'Bangumi に該当する項目がありません';
+
+  @override
+  String get errBangumiRateLimited => 'Bangumi へのリクエストが多すぎます。後でもう一度お試しください。';
+
+  @override
+  String get errBangumiUnavailable => 'Bangumi は一時的に利用できません';
+
+  @override
+  String get errBangumiRequestFailed => 'Bangumi へのリクエストに失敗しました';
+
+  @override
+  String get errBangumiInvalidResponse => 'Bangumi の応答形式が無効です';
+
+  @override
+  String get errBangumiUnreachable => 'Bangumi に接続できません。ネットワークを確認してください';
+
+  @override
+  String get errBangumiNoAttachments => 'Bangumi はソースの添付ファイルを読み取りません';
+
+  @override
+  String get errBangumiInvalidIds => 'Bangumi ID またはシーズン/エピソード番号が無効です';
+
+  @override
+  String get errBangumiRefRequired => '詳細の取得には Bangumi の参照情報が必要です';
+
+  @override
+  String get errBangumiInvalidIdentity => 'Bangumi の項目の ID またはタイトルが無効です';
+
+  @override
   String get errNfoRefRequired => 'NFOの詳細を読み込むには添付ファイルの参照情報が必要です。';
 
   @override
@@ -5741,6 +5777,13 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get syncSpaceRecoveryKey => '復旧キー';
+
+  @override
+  String get syncSpaceRecoveryKeyFormat =>
+      '復旧キーの形式が正しくありません。OPX1. で始まるキー全体を入力してください。';
+
+  @override
+  String get syncSpaceRecoveryKeyInvalid => 'この復旧キーは無効です。スペースの最新のキーか確認してください。';
 
   @override
   String get syncSpaceRecoveryWarning =>

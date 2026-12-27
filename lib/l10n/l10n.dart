@@ -30,5 +30,6 @@ String syncFailureText(AppLocalizations l, String code) => switch (code) {
   'invalid_session' ||
   'session_expired' ||
   'sync_device_revoked' => l.syncFailureAuth,
+  'invalid_recovery_key' => l.syncSpaceRecoveryKeyInvalid,
   _ => l.syncFailure(code),
 };

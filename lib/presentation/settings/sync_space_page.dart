@@ -121,42 +121,89 @@ class _RecoveryKeyDialogState extends State<_RecoveryKeyDialog> {
   }
 }
 
+/// Asks for a recovery key and recovers the Space. Returns false when the user
+/// cancels; failures are thrown for the calling page to show.
 Future<bool> recoverSyncSpace(
   BuildContext context,
   SpaceModel sync, {
   bool reactivate = false,
 }) async {
-  final l = AppLocalizations.of(context), input = TextEditingController();
   final owner = sync.accountId;
-  try {
-    final key = await showDialog<String>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: Text(l.syncSpaceRecover),
-        content: TextField(
-          contextMenuBuilder: buildTextContextMenu,
-          key: const ValueKey('sync-space-recovery-input'),
-          controller: input,
-          minLines: 3,
-          maxLines: 5,
-          autocorrect: false,
-          enableSuggestions: false,
-          decoration: InputDecoration(labelText: l.syncSpaceRecoveryKey),
+  final key = await askSyncRecoveryKey(context);
+  if (key == null) return false;
+  await sync.recover(key, reactivate: reactivate, expectedSpace: owner);
+  return true;
+}
+
+/// Returns a well-formed recovery key, or null when cancelled.
+Future<String?> askSyncRecoveryKey(BuildContext context) => showDialog<String>(
+  context: context,
+  builder: (_) => const _RecoveryKeyInputDialog(),
+);
+
+class _RecoveryKeyInputDialog extends StatefulWidget {
+  const _RecoveryKeyInputDialog();
+  @override
+  State<_RecoveryKeyInputDialog> createState() =>
+      _RecoveryKeyInputDialogState();
+}
+
+class _RecoveryKeyInputDialogState extends State<_RecoveryKeyInputDialog> {
+  final _input = TextEditingController();
+  bool _malformed = false;
+
+  @override
+  void dispose() {
+    _input.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final key = _input.text.trim();
+    try {
+      SpaceModel.recoverySpaceId(key);
+    } on FormatException {
+      // Keep the dialog open so the typed key can be corrected.
+      setState(() => _malformed = true);
+      return;
+    }
+    Navigator.pop(context, key);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return AlertDialog(
+      title: Text(l.syncSpaceRecover),
+      content: TextField(
+        contextMenuBuilder: buildTextContextMenu,
+        key: const ValueKey('sync-space-recovery-input'),
+        controller: _input,
+        minLines: 3,
+        maxLines: 5,
+        autocorrect: false,
+        enableSuggestions: false,
+        onChanged: (_) {
+          if (_malformed) setState(() => _malformed = false);
+        },
+        decoration: InputDecoration(
+          labelText: l.syncSpaceRecoveryKey,
+          errorText: _malformed ? l.syncSpaceRecoveryKeyFormat : null,
+          errorMaxLines: 3,
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c), child: Text(l.cancel)),
-          FilledButton(
-            onPressed: () => Navigator.pop(c, input.text.trim()),
-            child: Text(l.syncSpaceRecover),
-          ),
-        ],
       ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l.cancel),
+        ),
+        FilledButton(
+          key: const ValueKey('sync-space-recovery-submit'),
+          onPressed: _submit,
+          child: Text(l.syncSpaceRecover),
+        ),
+      ],
     );
-    if (key == null) return false;
-    await sync.recover(key, reactivate: reactivate, expectedSpace: owner);
-    return true;
-  } finally {
-    input.dispose();
   }
 }
 

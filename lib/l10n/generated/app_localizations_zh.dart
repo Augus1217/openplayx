@@ -3844,6 +3844,42 @@ class AppLocalizationsZh extends AppLocalizations {
   String get errTmdbInvalidIdentity => 'TMDB 对象身份或标题无效';
 
   @override
+  String get errBangumiResponseTooLarge => 'Bangumi 响应过大';
+
+  @override
+  String get errBangumiAuth => 'Bangumi 拒绝了请求';
+
+  @override
+  String get errBangumiNotFound => 'Bangumi 对象不存在';
+
+  @override
+  String get errBangumiRateLimited => 'Bangumi 请求过多，请稍后重试。';
+
+  @override
+  String get errBangumiUnavailable => 'Bangumi 暂时不可用';
+
+  @override
+  String get errBangumiRequestFailed => 'Bangumi 请求失败';
+
+  @override
+  String get errBangumiInvalidResponse => 'Bangumi 响应格式无效';
+
+  @override
+  String get errBangumiUnreachable => '无法连接 Bangumi，请检查网络';
+
+  @override
+  String get errBangumiNoAttachments => 'Bangumi 不读取来源附件';
+
+  @override
+  String get errBangumiInvalidIds => 'Bangumi ID 或季集编号无效';
+
+  @override
+  String get errBangumiRefRequired => '详情需要 Bangumi 引用';
+
+  @override
+  String get errBangumiInvalidIdentity => 'Bangumi 对象身份或标题无效';
+
+  @override
   String get errNfoRefRequired => 'NFO 详情需要附件引用';
 
   @override
@@ -5615,6 +5651,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get syncSpaceRecoveryKey => '恢复密钥';
+
+  @override
+  String get syncSpaceRecoveryKeyFormat => '恢复密钥格式不正确，请输入以 OPX1. 开头的完整密钥。';
+
+  @override
+  String get syncSpaceRecoveryKeyInvalid => '恢复密钥无效，请确认使用的是该空间最新的密钥。';
 
   @override
   String get syncSpaceRecoveryWarning =>
@@ -12019,6 +12061,42 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get errTmdbInvalidIdentity => 'TMDB 对象身份或标题无效';
 
   @override
+  String get errBangumiResponseTooLarge => 'Bangumi 响应过大';
+
+  @override
+  String get errBangumiAuth => 'Bangumi 拒绝了请求';
+
+  @override
+  String get errBangumiNotFound => 'Bangumi 对象不存在';
+
+  @override
+  String get errBangumiRateLimited => 'Bangumi 请求过多，请稍后重试。';
+
+  @override
+  String get errBangumiUnavailable => 'Bangumi 暂时不可用';
+
+  @override
+  String get errBangumiRequestFailed => 'Bangumi 请求失败';
+
+  @override
+  String get errBangumiInvalidResponse => 'Bangumi 响应格式无效';
+
+  @override
+  String get errBangumiUnreachable => '无法连接 Bangumi，请检查网络';
+
+  @override
+  String get errBangumiNoAttachments => 'Bangumi 不读取来源附件';
+
+  @override
+  String get errBangumiInvalidIds => 'Bangumi ID 或季集编号无效';
+
+  @override
+  String get errBangumiRefRequired => '详情需要 Bangumi 引用';
+
+  @override
+  String get errBangumiInvalidIdentity => 'Bangumi 对象身份或标题无效';
+
+  @override
   String get errNfoRefRequired => 'NFO 详情需要附件引用';
 
   @override
@@ -13790,6 +13868,12 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get syncSpaceRecoveryKey => '恢复密钥';
+
+  @override
+  String get syncSpaceRecoveryKeyFormat => '恢复密钥格式不正确，请输入以 OPX1. 开头的完整密钥。';
+
+  @override
+  String get syncSpaceRecoveryKeyInvalid => '恢复密钥无效，请确认使用的是该空间最新的密钥。';
 
   @override
   String get syncSpaceRecoveryWarning =>
@@ -20195,6 +20279,42 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get errTmdbInvalidIdentity => 'TMDB 物件身分或標題無效';
 
   @override
+  String get errBangumiResponseTooLarge => 'Bangumi 回應過大';
+
+  @override
+  String get errBangumiAuth => 'Bangumi 拒絕了請求';
+
+  @override
+  String get errBangumiNotFound => 'Bangumi 物件不存在';
+
+  @override
+  String get errBangumiRateLimited => 'Bangumi 請求過多，請稍後再試。';
+
+  @override
+  String get errBangumiUnavailable => 'Bangumi 暫時無法使用';
+
+  @override
+  String get errBangumiRequestFailed => 'Bangumi 請求失敗';
+
+  @override
+  String get errBangumiInvalidResponse => 'Bangumi 回應格式無效';
+
+  @override
+  String get errBangumiUnreachable => '無法連線 Bangumi，請檢查網路';
+
+  @override
+  String get errBangumiNoAttachments => 'Bangumi 不讀取來源附件';
+
+  @override
+  String get errBangumiInvalidIds => 'Bangumi ID 或季集編號無效';
+
+  @override
+  String get errBangumiRefRequired => '詳細資訊需要 Bangumi 參照';
+
+  @override
+  String get errBangumiInvalidIdentity => 'Bangumi 物件身分或標題無效';
+
+  @override
   String get errNfoRefRequired => 'NFO 詳細資訊需要附件參照';
 
   @override
@@ -21966,6 +22086,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get syncSpaceRecoveryKey => '復原金鑰';
+
+  @override
+  String get syncSpaceRecoveryKeyFormat => '復原金鑰格式不正確，請輸入以 OPX1. 開頭的完整金鑰。';
+
+  @override
+  String get syncSpaceRecoveryKeyInvalid => '復原金鑰無效，請確認使用的是該空間最新的金鑰。';
 
   @override
   String get syncSpaceRecoveryWarning =>

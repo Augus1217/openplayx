@@ -81,7 +81,7 @@ class _SpacePasswordPageState extends State<SpacePasswordPage> {
   Map<String, dynamic>? _status;
   _PasswordStep _step = _PasswordStep.password;
   bool _busy = false, _reset = false;
-  String? _error;
+  String? _error, _legacyError;
   bool get _changing => widget.change && _status?['backup'] != null;
   bool get _setup =>
       !widget.recover && (_reset || _changing || _status?['backup'] == null);
@@ -138,6 +138,7 @@ class _SpacePasswordPageState extends State<SpacePasswordPage> {
     setState(() {
       _step = step;
       _error = null;
+      _legacyError = null;
     });
   }
 
@@ -241,6 +242,27 @@ class _SpacePasswordPageState extends State<SpacePasswordPage> {
               ? l.spacePasswordInvalid
               : l.spacePasswordFailed,
         );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _recoverWithLegacyKey() async {
+    final l = AppLocalizations.of(context);
+    setState(() => _legacyError = null);
+    final key = await askSyncRecoveryKey(context);
+    if (key == null || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await widget.space!.recover(key);
+      if (mounted) Navigator.pop(context, true);
+    } catch (error) {
+      if (mounted) {
+        setState(
+          () =>
+              _legacyError = syncFailureText(l, SpaceModel.failureCode(error)),
+        );
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -489,19 +511,17 @@ class _SpacePasswordPageState extends State<SpacePasswordPage> {
                         ],
                       ),
                       TextButton(
-                        onPressed: _busy
-                            ? null
-                            : () async {
-                                final done = await recoverSyncSpace(
-                                  context,
-                                  widget.space!,
-                                );
-                                if (done && context.mounted) {
-                                  Navigator.pop(context, true);
-                                }
-                              },
+                        onPressed: _busy ? null : _recoverWithLegacyKey,
                         child: Text(l.spacePasswordLegacyRecovery),
                       ),
+                      if (_legacyError != null)
+                        Text(
+                          _legacyError!,
+                          key: const ValueKey('space-legacy-recovery-error'),
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.error,
+                          ),
+                        ),
                     ],
                   ],
                 ),

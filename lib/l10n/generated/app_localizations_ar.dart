@@ -4095,6 +4095,45 @@ class AppLocalizationsAr extends AppLocalizations {
   String get errTmdbInvalidIdentity => 'TMDB هوية البند أو عنوان غير صحيح';
 
   @override
+  String get errBangumiResponseTooLarge => 'استجابة Bangumi كبيرة جدًا';
+
+  @override
+  String get errBangumiAuth => 'رفض Bangumi الطلب';
+
+  @override
+  String get errBangumiNotFound => 'العنصر غير موجود في Bangumi';
+
+  @override
+  String get errBangumiRateLimited =>
+      'طلبات كثيرة جدًا إلى Bangumi. حاول مرة أخرى لاحقًا.';
+
+  @override
+  String get errBangumiUnavailable => 'Bangumi غير متاح مؤقتًا';
+
+  @override
+  String get errBangumiRequestFailed => 'فشل طلب Bangumi';
+
+  @override
+  String get errBangumiInvalidResponse => 'تنسيق استجابة Bangumi غير صالح';
+
+  @override
+  String get errBangumiUnreachable => 'تعذر الاتصال بـ Bangumi. تحقق من الشبكة';
+
+  @override
+  String get errBangumiNoAttachments => 'لا يقرأ Bangumi مرفقات المصدر';
+
+  @override
+  String get errBangumiInvalidIds =>
+      'معرّف Bangumi أو رقم الموسم/الحلقة غير صالح';
+
+  @override
+  String get errBangumiRefRequired => 'تتطلب التفاصيل مرجع Bangumi';
+
+  @override
+  String get errBangumiInvalidIdentity =>
+      'هوية عنصر Bangumi أو عنوانه غير صالح';
+
+  @override
   String get errNfoRefRequired => 'NFO التفاصيل بحاجة إلى إشارة ملف';
 
   @override
@@ -5995,6 +6034,14 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get syncSpaceRecoveryKey => 'مفتاح استرداد';
+
+  @override
+  String get syncSpaceRecoveryKeyFormat =>
+      'تنسيق مفتاح الاسترداد غير صحيح. أدخل المفتاح كاملاً بدءًا من OPX1.';
+
+  @override
+  String get syncSpaceRecoveryKeyInvalid =>
+      'مفتاح الاسترداد غير صالح. تأكد من استخدام أحدث مفتاح لهذه المساحة.';
 
   @override
   String get syncSpaceRecoveryWarning =>

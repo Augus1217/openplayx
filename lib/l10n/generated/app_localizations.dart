@@ -7366,6 +7366,78 @@ abstract class AppLocalizations {
   /// **'Invalid TMDB item identity or title'**
   String get errTmdbInvalidIdentity;
 
+  /// No description provided for @errBangumiResponseTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The Bangumi response is too large'**
+  String get errBangumiResponseTooLarge;
+
+  /// No description provided for @errBangumiAuth.
+  ///
+  /// In en, this message translates to:
+  /// **'Bangumi refused the request'**
+  String get errBangumiAuth;
+
+  /// No description provided for @errBangumiNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'The Bangumi item does not exist'**
+  String get errBangumiNotFound;
+
+  /// No description provided for @errBangumiRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many Bangumi requests. Try again later.'**
+  String get errBangumiRateLimited;
+
+  /// No description provided for @errBangumiUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Bangumi is temporarily unavailable'**
+  String get errBangumiUnavailable;
+
+  /// No description provided for @errBangumiRequestFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The Bangumi request failed'**
+  String get errBangumiRequestFailed;
+
+  /// No description provided for @errBangumiInvalidResponse.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid Bangumi response format'**
+  String get errBangumiInvalidResponse;
+
+  /// No description provided for @errBangumiUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot connect to Bangumi. Check the network'**
+  String get errBangumiUnreachable;
+
+  /// No description provided for @errBangumiNoAttachments.
+  ///
+  /// In en, this message translates to:
+  /// **'Bangumi does not read source attachments'**
+  String get errBangumiNoAttachments;
+
+  /// No description provided for @errBangumiInvalidIds.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid Bangumi ID or season/episode number'**
+  String get errBangumiInvalidIds;
+
+  /// No description provided for @errBangumiRefRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Details need a Bangumi reference'**
+  String get errBangumiRefRequired;
+
+  /// No description provided for @errBangumiInvalidIdentity.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid Bangumi item identity or title'**
+  String get errBangumiInvalidIdentity;
+
   /// No description provided for @errNfoRefRequired.
   ///
   /// In en, this message translates to:
@@ -10779,6 +10851,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Recovery key'**
   String get syncSpaceRecoveryKey;
+
+  /// No description provided for @syncSpaceRecoveryKeyFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the recovery key. Enter the whole key, starting with OPX1.'**
+  String get syncSpaceRecoveryKeyFormat;
+
+  /// No description provided for @syncSpaceRecoveryKeyInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'This recovery key is not valid for the space. Check that you are using the latest key.'**
+  String get syncSpaceRecoveryKeyInvalid;
 
   /// No description provided for @syncSpaceRecoveryWarning.
   ///

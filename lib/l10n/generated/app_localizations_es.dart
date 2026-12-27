@@ -4178,6 +4178,51 @@ class AppLocalizationsEs extends AppLocalizations {
       'TMDB Identidad o título de artículo inválido';
 
   @override
+  String get errBangumiResponseTooLarge =>
+      'La respuesta de Bangumi es demasiado grande';
+
+  @override
+  String get errBangumiAuth => 'Bangumi rechazó la solicitud';
+
+  @override
+  String get errBangumiNotFound => 'El elemento no existe en Bangumi';
+
+  @override
+  String get errBangumiRateLimited =>
+      'Demasiadas solicitudes a Bangumi. Inténtalo de nuevo más tarde.';
+
+  @override
+  String get errBangumiUnavailable =>
+      'Bangumi no está disponible temporalmente';
+
+  @override
+  String get errBangumiRequestFailed => 'La solicitud a Bangumi falló';
+
+  @override
+  String get errBangumiInvalidResponse =>
+      'Formato de respuesta de Bangumi no válido';
+
+  @override
+  String get errBangumiUnreachable =>
+      'No se puede conectar a Bangumi. Comprueba la red';
+
+  @override
+  String get errBangumiNoAttachments =>
+      'Bangumi no lee los archivos adjuntos de la fuente';
+
+  @override
+  String get errBangumiInvalidIds =>
+      'ID de Bangumi o número de temporada/episodio no válido';
+
+  @override
+  String get errBangumiRefRequired =>
+      'Los detalles necesitan una referencia de Bangumi';
+
+  @override
+  String get errBangumiInvalidIdentity =>
+      'Identidad o título del elemento de Bangumi no válido';
+
+  @override
   String get errNfoRefRequired =>
       'NFO detalles necesitan una referencia de anexo';
 
@@ -6123,6 +6168,14 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get syncSpaceRecoveryKey => 'Recuperación clave';
+
+  @override
+  String get syncSpaceRecoveryKeyFormat =>
+      'El formato de la clave de recuperación no es correcto. Introduce la clave completa, que empieza por OPX1.';
+
+  @override
+  String get syncSpaceRecoveryKeyInvalid =>
+      'Esta clave de recuperación no es válida. Comprueba que usas la clave más reciente del espacio.';
 
   @override
   String get syncSpaceRecoveryWarning =>

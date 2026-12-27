@@ -4119,6 +4119,47 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errTmdbInvalidIdentity => 'Invalid TMDB item identity or title';
 
   @override
+  String get errBangumiResponseTooLarge => 'The Bangumi response is too large';
+
+  @override
+  String get errBangumiAuth => 'Bangumi refused the request';
+
+  @override
+  String get errBangumiNotFound => 'The Bangumi item does not exist';
+
+  @override
+  String get errBangumiRateLimited =>
+      'Too many Bangumi requests. Try again later.';
+
+  @override
+  String get errBangumiUnavailable => 'Bangumi is temporarily unavailable';
+
+  @override
+  String get errBangumiRequestFailed => 'The Bangumi request failed';
+
+  @override
+  String get errBangumiInvalidResponse => 'Invalid Bangumi response format';
+
+  @override
+  String get errBangumiUnreachable =>
+      'Cannot connect to Bangumi. Check the network';
+
+  @override
+  String get errBangumiNoAttachments =>
+      'Bangumi does not read source attachments';
+
+  @override
+  String get errBangumiInvalidIds =>
+      'Invalid Bangumi ID or season/episode number';
+
+  @override
+  String get errBangumiRefRequired => 'Details need a Bangumi reference';
+
+  @override
+  String get errBangumiInvalidIdentity =>
+      'Invalid Bangumi item identity or title';
+
+  @override
   String get errNfoRefRequired => 'NFO details need an attachment reference';
 
   @override
@@ -6033,6 +6074,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncSpaceRecoveryKey => 'Recovery key';
+
+  @override
+  String get syncSpaceRecoveryKeyFormat =>
+      'Check the recovery key. Enter the whole key, starting with OPX1.';
+
+  @override
+  String get syncSpaceRecoveryKeyInvalid =>
+      'This recovery key is not valid for the space. Check that you are using the latest key.';
 
   @override
   String get syncSpaceRecoveryWarning =>

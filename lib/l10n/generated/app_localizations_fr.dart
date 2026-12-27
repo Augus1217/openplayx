@@ -4197,6 +4197,50 @@ class AppLocalizationsFr extends AppLocalizations {
       'TMDB Identité ou titre de l\'article invalide';
 
   @override
+  String get errBangumiResponseTooLarge =>
+      'La réponse de Bangumi est trop volumineuse';
+
+  @override
+  String get errBangumiAuth => 'Bangumi a refusé la requête';
+
+  @override
+  String get errBangumiNotFound => 'L\'élément n\'existe pas sur Bangumi';
+
+  @override
+  String get errBangumiRateLimited =>
+      'Trop de requêtes vers Bangumi. Réessayez plus tard.';
+
+  @override
+  String get errBangumiUnavailable => 'Bangumi est temporairement indisponible';
+
+  @override
+  String get errBangumiRequestFailed => 'La requête Bangumi a échoué';
+
+  @override
+  String get errBangumiInvalidResponse =>
+      'Format de réponse Bangumi non valide';
+
+  @override
+  String get errBangumiUnreachable =>
+      'Impossible de se connecter à Bangumi. Vérifiez le réseau';
+
+  @override
+  String get errBangumiNoAttachments =>
+      'Bangumi ne lit pas les pièces jointes de la source';
+
+  @override
+  String get errBangumiInvalidIds =>
+      'ID Bangumi ou numéro de saison/épisode non valide';
+
+  @override
+  String get errBangumiRefRequired =>
+      'Les détails nécessitent une référence Bangumi';
+
+  @override
+  String get errBangumiInvalidIdentity =>
+      'Identité ou titre de l\'élément Bangumi non valide';
+
+  @override
   String get errNfoRefRequired =>
       'NFO détails ont besoin d\'une référence d\'annexe';
 
@@ -6147,6 +6191,14 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get syncSpaceRecoveryKey => 'Clé de récupération';
+
+  @override
+  String get syncSpaceRecoveryKeyFormat =>
+      'Le format de la clé de récupération est incorrect. Saisissez la clé complète, qui commence par OPX1.';
+
+  @override
+  String get syncSpaceRecoveryKeyInvalid =>
+      'Cette clé de récupération n’est pas valide. Vérifiez que vous utilisez la clé la plus récente de l’espace.';
 
   @override
   String get syncSpaceRecoveryWarning =>

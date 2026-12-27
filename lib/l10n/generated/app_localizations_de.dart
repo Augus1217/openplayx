@@ -4204,6 +4204,50 @@ class AppLocalizationsDe extends AppLocalizations {
   String get errTmdbInvalidIdentity => 'Invalid TMDB Identität oder Titel';
 
   @override
+  String get errBangumiResponseTooLarge =>
+      'Die Antwort von Bangumi ist zu groß';
+
+  @override
+  String get errBangumiAuth => 'Bangumi hat die Anfrage abgelehnt';
+
+  @override
+  String get errBangumiNotFound => 'Der Eintrag existiert auf Bangumi nicht';
+
+  @override
+  String get errBangumiRateLimited =>
+      'Zu viele Bangumi-Anfragen. Versuchen Sie es später noch einmal.';
+
+  @override
+  String get errBangumiUnavailable =>
+      'Bangumi ist vorübergehend nicht verfügbar';
+
+  @override
+  String get errBangumiRequestFailed => 'Bangumi-Anfrage fehlgeschlagen';
+
+  @override
+  String get errBangumiInvalidResponse =>
+      'Ungültiges Antwortformat von Bangumi';
+
+  @override
+  String get errBangumiUnreachable =>
+      'Keine Verbindung zu Bangumi. Überprüfen Sie das Netzwerk';
+
+  @override
+  String get errBangumiNoAttachments => 'Bangumi liest keine Quellanhänge';
+
+  @override
+  String get errBangumiInvalidIds =>
+      'Ungültige Bangumi-ID oder Staffel-/Episodennummer';
+
+  @override
+  String get errBangumiRefRequired =>
+      'Zum Abrufen der Angaben ist eine Bangumi-Referenz erforderlich.';
+
+  @override
+  String get errBangumiInvalidIdentity =>
+      'Ungültige Bangumi-Identität oder ungültiger Titel';
+
+  @override
   String get errNfoRefRequired =>
       'Zum Lesen der NFO-Angaben ist eine Anhangreferenz erforderlich.';
 
@@ -6145,6 +6189,14 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get syncSpaceRecoveryKey => 'Wiederherstellungsschlüssel';
+
+  @override
+  String get syncSpaceRecoveryKeyFormat =>
+      'Der Wiederherstellungsschlüssel hat ein falsches Format. Geben Sie den vollständigen Schlüssel ein, der mit OPX1. beginnt.';
+
+  @override
+  String get syncSpaceRecoveryKeyInvalid =>
+      'Dieser Wiederherstellungsschlüssel ist ungültig. Prüfen Sie, ob Sie den neuesten Schlüssel des Bereichs verwenden.';
 
   @override
   String get syncSpaceRecoveryWarning =>

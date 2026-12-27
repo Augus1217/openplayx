@@ -9,7 +9,7 @@ import '../shared/adaptive/app_page.dart';
 import '../shared/components/settings/settings_adaptive.dart';
 import '../shared/components/settings/settings_section.dart';
 import 'platform_login_page.dart';
-import '../shared/components/forms/text_context_menu.dart';
+import 'sync_space_page.dart';
 
 /// Authentication may succeed before this device can obtain a slot.
 Future<T?> withDeviceEnrollment<T>(
@@ -53,41 +53,10 @@ class _DeviceEnrollmentPageState extends State<DeviceEnrollmentPage> {
       {'reauthentication_required', 'space_admin_required'}.contains(_error);
 
   Future<void> _authenticate() async {
-    final l = AppLocalizations.of(context);
     setState(() => _busy = true);
     try {
       if (widget.space.usesSpaceSession) {
-        final input = TextEditingController();
-        String? key;
-        try {
-          key = await showDialog<String>(
-            context: context,
-            builder: (c) => AlertDialog(
-              title: Text(l.syncSpaceRecover),
-              content: TextField(
-                contextMenuBuilder: buildTextContextMenu,
-                controller: input,
-                minLines: 3,
-                maxLines: 5,
-                autocorrect: false,
-                enableSuggestions: false,
-                decoration: InputDecoration(labelText: l.syncSpaceRecoveryKey),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(c),
-                  child: Text(l.cancel),
-                ),
-                FilledButton(
-                  onPressed: () => Navigator.pop(c, input.text.trim()),
-                  child: Text(l.syncSpaceRecover),
-                ),
-              ],
-            ),
-          );
-        } finally {
-          input.dispose();
-        }
+        final key = await askSyncRecoveryKey(context);
         if (key == null) return;
         if (SpaceModel.recoverySpaceId(key) != _owner) {
           throw StateError('account_changed');
