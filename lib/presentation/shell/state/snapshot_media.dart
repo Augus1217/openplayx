@@ -10,10 +10,12 @@ import '../../../data/storage/app_directories.dart';
 Future<void> prepareSnapshotMedia(
   LibraryService library,
   SourceManager sources,
-  Map<String, String> fixture,
-) async {
+  Map<String, String> fixture, {
+  Directory? rootDirectory,
+  Duration waitTimeout = const Duration(seconds: 45),
+}) async {
   final root = Directory(
-    '${(await appSupportDirectory()).path}/snapshot-media',
+    '${(rootDirectory ?? await appSupportDirectory()).path}/snapshot-media',
   );
   final movie = Directory('${root.path}/Sample Film (2025)');
   final series = Directory('${root.path}/Sample Series (2025)');
@@ -74,8 +76,9 @@ Future<void> prepareSnapshotMedia(
   await library.scan(binding, sources);
 
   // The existing metadata runtime classifies the movie and series from NFO.
-  // Wait for both to appear before opening the home page.
-  final deadline = DateTime.now().add(const Duration(seconds: 20));
+  // Wait for both to appear before opening the home page (Android emulators
+  // with seeded sources can take longer than 20s to finish NFO classification).
+  final deadline = DateTime.now().add(waitTimeout);
   while (DateTime.now().isBefore(deadline)) {
     if (library
             .query(contentType: 'movie', limit: 1)
