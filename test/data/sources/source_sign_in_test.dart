@@ -60,6 +60,14 @@ void main() {
       existing.address,
     );
     expect(
+      SourceConnection.address(SourceKind.smb, r'\\192.168.1.10\Movies\4K'),
+      'smb://192.168.1.10/Movies/4K',
+    );
+    expect(
+      SourceConnection.address(SourceKind.smb, '//nas.local/media'),
+      'smb://nas.local/media',
+    );
+    expect(
       () => SourceConnection.address(SourceKind.smb, 'host', port: '1445'),
       throwsFormatException,
     );

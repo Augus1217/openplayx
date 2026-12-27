@@ -45,6 +45,28 @@ String androidSafDisplayName(String uri) {
   return parts.isEmpty ? path : parts.last;
 }
 
+/// Computes the parent SAF document URI (or [treeUri] when [docUri] is a direct
+/// child of the tree root), or null when [docUri] is already the tree root or
+/// cannot be parsed.
+String? androidSafParentUri(String treeUri, String docUri) {
+  final rootId = _extractDocumentId(treeUri);
+  final childId = _extractDocumentId(docUri);
+  if (rootId == null || childId == null || childId == rootId) return null;
+  final prefix = rootId.endsWith('/') || rootId.endsWith(':')
+      ? rootId
+      : '$rootId/';
+  if (!childId.startsWith(prefix)) return null;
+  final relative = childId.substring(prefix.length);
+  final slash = relative.lastIndexOf('/');
+  if (slash < 0) return treeUri.trim();
+  final parentDocId = '$prefix${relative.substring(0, slash)}';
+  final parsedTree = Uri.tryParse(treeUri.trim());
+  if (parsedTree == null) return treeUri.trim();
+  final encodedTree = Uri.encodeComponent(rootId);
+  final encodedParent = Uri.encodeComponent(parentDocId);
+  return '${parsedTree.scheme}://${parsedTree.authority}/tree/$encodedTree/document/$encodedParent';
+}
+
 /// Computes the slash-separated path of [docUri] relative to [treeUri], used for
 /// `SourceConfig.allows` and `SourceConfig.excludedFromScan`.
 String androidSafRelativePath(

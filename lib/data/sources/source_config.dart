@@ -1,4 +1,5 @@
 import '../remote_access/remote_config.dart';
+import 'android_saf_access.dart';
 import '../../l10n/l10n.dart';
 
 enum SourceKind {
@@ -207,7 +208,7 @@ class SourceConfig {
   /// The single user-facing connection label, shared by every screen.
   /// A custom name takes precedence; unnamed connections show type and address.
   String get displayName => configuredName.trim().isEmpty
-      ? '$typeLabel · $address'
+      ? '$typeLabel · ${kind == SourceKind.local && isAndroidContentUri(address) ? androidSafDisplayPath(address) : address}'
       : configuredName.trim();
   bool get isFileSource => kind.files;
 

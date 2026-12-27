@@ -185,10 +185,15 @@ class SourceAccess(
     }
 
     private fun listChildrenSync(treeUri: Uri, documentUriStr: String?): List<Map<String, Any?>> {
-        val parentDocId = if (documentUriStr.isNullOrEmpty()) {
+        val parentDocId = if (documentUriStr.isNullOrEmpty() || documentUriStr == treeUri.toString()) {
             DocumentsContract.getTreeDocumentId(treeUri)
         } else {
-            DocumentsContract.getDocumentId(Uri.parse(documentUriStr))
+            val parsed = Uri.parse(documentUriStr)
+            if (DocumentsContract.isDocumentUri(activity, parsed)) {
+                DocumentsContract.getDocumentId(parsed)
+            } else {
+                DocumentsContract.getTreeDocumentId(parsed)
+            }
         }
         val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentDocId)
         val projection = arrayOf(

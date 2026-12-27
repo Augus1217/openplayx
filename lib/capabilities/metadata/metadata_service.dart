@@ -7,6 +7,7 @@ import '../../core/capabilities/source_capability.dart';
 import '../../data/library/library_work_executor.dart';
 import '../../data/metadata/metadata_repository.dart';
 import '../../data/sources/source_config.dart' show SourceConfig, SourceKind;
+import '../../data/sources/android_saf_access.dart';
 import '../sources/source_manager.dart';
 import 'providers/nfo_metadata_plugin.dart';
 import '../library/library_service.dart';
@@ -826,8 +827,12 @@ class MetadataService {
     path = path.replaceFirst(RegExp(r'/+$'), '');
     MetadataRecord? show, season;
     String? showKey, seasonKey;
+    final isSaf = isAndroidContentUri(config.rootPath);
     for (var level = 0; level < 3; level++) {
-      if (!config.kind.oauth && path != root && !path.startsWith('$root/')) {
+      if (!config.kind.oauth &&
+          !isSaf &&
+          path != root &&
+          !path.startsWith('$root/')) {
         break;
       }
       final entries = await sources.browseDirectory(
@@ -881,6 +886,13 @@ class MetadataService {
         );
         if (parent == null) break;
         path = parent.id;
+        continue;
+      }
+      if (isSaf) {
+        if (fileSourceRoots.any((r) => r['root'] == path)) break;
+        final parent = androidSafParentUri(config.address, path);
+        if (parent == null || parent == path) break;
+        path = parent;
         continue;
       }
       final slash = path.lastIndexOf('/');
@@ -976,13 +988,22 @@ class MetadataService {
       // Direct-open resources carry no directory grant and never trigger scraping.
       if (config == null || !config.isFileSource || !config.enabled) continue;
       final item = resource['item'] as String;
-      final path = _sidecarPath(config, item);
-      final slash = path.lastIndexOf('/');
-      if (slash < 0 && !config.kind.oauth) continue;
-      final directory = config.kind.oauth
-          ? await sources.parent(ResourceRef(source, item))
-          : ResourceRef(source, path.substring(0, slash + 1));
-      if (directory == null) continue;
+      ResourceRef? resolvedDirectory;
+      if (isAndroidContentUri(item)) {
+        final parentUri = androidSafParentUri(config.address, item);
+        resolvedDirectory = parentUri == null
+            ? null
+            : ResourceRef(source, parentUri);
+      } else {
+        final path = _sidecarPath(config, item);
+        final slash = path.lastIndexOf('/');
+        if (slash < 0 && !config.kind.oauth) continue;
+        resolvedDirectory = config.kind.oauth
+            ? await sources.parent(ResourceRef(source, item))
+            : ResourceRef(source, path.substring(0, slash + 1));
+      }
+      if (resolvedDirectory == null) continue;
+      final directory = resolvedDirectory;
       final id = await _createJob(media, {
         'sidecars': source,
         'sourceRevision': config.revision,

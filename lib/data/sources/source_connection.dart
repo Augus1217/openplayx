@@ -32,10 +32,13 @@ class SourceConnection {
     String path = '',
     bool https = false,
   }) {
-    final text = input.trim();
-    if (text.isEmpty) {
+    final raw = input.trim();
+    if (raw.isEmpty) {
       throw FormatException(appStrings.errServerAddressRequired);
     }
+    final text = kind == SourceKind.smb && !raw.contains('://')
+        ? raw.replaceAll('\\', '/').replaceFirst(RegExp(r'^/+'), '')
+        : raw;
     final pasted = text.contains('://');
     final uri = Uri.tryParse(
       pasted

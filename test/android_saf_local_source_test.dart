@@ -83,19 +83,23 @@ void main() {
       expect(androidSafDisplayName(subDirUri), 'Anime');
     });
 
-    test('computes relative paths from tree and document URIs', () {
+    test('computes relative paths and parent URIs from tree and document URIs', () {
       expect(androidSafRelativePath(treeUri, subDirUri), 'Anime');
       expect(androidSafRelativePath(treeUri, videoUri), 'Anime/ep01.mp4');
+      expect(androidSafParentUri(treeUri, videoUri), subDirUri);
+      expect(androidSafParentUri(treeUri, subDirUri), treeUri);
+      expect(androidSafParentUri(treeUri, treeUri), isNull);
     });
 
-    test('SourceConfig.validate accepts content:// URIs for local sources', () {
+    test('SourceConfig.validate accepts content:// URIs and formats displayName', () {
       final config = SourceConfig(
         id: 'local-saf-1',
         kind: SourceKind.local,
-        name: 'Movies',
+        name: '',
         address: treeUri,
       );
       expect(() => config.validate(), returnsNormally);
+      expect(config.displayName, 'Local folder · Movies');
     });
   });
 

@@ -74,7 +74,7 @@ class SourceHttp {
             ..connectionTimeout = Duration(
               seconds: config.requestTimeoutSeconds,
             )
-            ..maxConnectionsPerHost = config.maxConcurrentRequests
+            ..maxConnectionsPerHost = config.maxConcurrentRequests + 2
             // A new connection over a Relay costs several round trips.
             ..idleTimeout = const Duration(seconds: 60));
     remote?.configure(client);
@@ -96,7 +96,11 @@ class SourceHttp {
     return connection;
   }
 
-  late final HttpClient _client = _directClient(config.maxConcurrentRequests);
+  // Keep headroom above maxConcurrentRequests so foreground playback probes
+  // and streams are not blocked behind slow background library scans.
+  late final HttpClient _client = _directClient(
+    config.maxConcurrentRequests + 2,
+  );
 
   /// Playback of a direct source uses [_client] as well, where a thumbnail
   /// could keep it waiting for a free connection.
@@ -1170,7 +1174,10 @@ class JellyfinPlugin
       throw PluginException('notFound', appStrings.errNoPlayableVersion);
     }
     final selected = selection == null
-        ? (sources.length == 1 ? sources.single : null)
+        ? sources.firstWhere(
+            (s) => s['Id'] is String && (s['Id'] as String).isNotEmpty,
+            orElse: () => sources.first,
+          )
         : sources.where((s) => s['Id'] == selection[2]).firstOrNull;
     if (selected == null) {
       throw PluginException('invalidInput', appStrings.errReselectVersion);

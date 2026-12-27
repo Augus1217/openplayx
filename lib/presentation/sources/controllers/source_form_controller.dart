@@ -353,15 +353,25 @@ class SourceFormController extends ChangeNotifier {
     _notify();
   }
 
-  /// Splits a pasted URL into host, port, path and HTTPS.
+  /// Splits a pasted URL (or Windows UNC SMB path) into host, port, path and HTTPS.
   void normalizeAddress({bool notify = true}) {
     if (_kind.oauth ||
         _kind == SourceKind.local ||
-        _kind == SourceKind.dlna ||
-        !address.text.contains('://')) {
+        _kind == SourceKind.dlna) {
       return;
     }
-    final uri = Uri.tryParse(address.text.trim());
+    final raw = address.text.trim();
+    final isSmbUnc =
+        _kind == SourceKind.smb &&
+        !raw.contains('://') &&
+        (raw.startsWith(r'\\') || raw.startsWith('//') || raw.contains('\\'));
+    if (!raw.contains('://') && !isSmbUnc) {
+      return;
+    }
+    final normalizedInput = isSmbUnc
+        ? 'smb://${raw.replaceAll('\\', '/').replaceFirst(RegExp(r'^/+'), '')}'
+        : raw;
+    final uri = Uri.tryParse(normalizedInput);
     if (uri == null ||
         uri.host.isEmpty ||
         uri.userInfo.isNotEmpty ||

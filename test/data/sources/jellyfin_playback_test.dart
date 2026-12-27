@@ -60,6 +60,14 @@ void main() {
               {'Id': 'source'},
             ],
           };
+        case '/base/Users/user/Items/multi':
+          response = {
+            'MediaType': 'Video',
+            'MediaSources': [
+              {'Id': 'src-4k', 'Container': 'mkv'},
+              {'Id': 'src-1080p', 'Container': 'mp4'},
+            ],
+          };
         case '/base/Users/user/Items/film':
           response = {
             'Id': 'film',
@@ -104,6 +112,20 @@ void main() {
         case '/base/videos/film/moved.ts':
           r.response.statusCode = 302;
           r.response.headers.set('location', 'http://foreign.invalid/x');
+        case '/base/Items/multi/PlaybackInfo':
+          final body = jsonDecode(await utf8.decoder.bind(r).join()) as Map<String, dynamic>;
+          negotiations.add(body);
+          response = {
+            'PlaySessionId': 'session-multi',
+            'MediaSources': [
+              {
+                'Id': body['MediaSourceId'],
+                'SupportsDirectPlay': true,
+                'SupportsDirectStream': true,
+                'Container': 'mkv',
+              },
+            ],
+          };
         case '/base/Items/movie/PlaybackInfo':
           final body = jsonDecode(
             await utf8.decoder.bind(r).join(),
@@ -263,6 +285,27 @@ void main() {
       await resolve();
       await plugin.dispose();
       expect(stopped, ['session-1', 'session-2']);
+    },
+  );
+  test(
+    'multi-version item falls back to first source when unspecified and rejects unknown explicit version',
+    () async {
+      final stream = await plugin.resolve(
+        const ResolveRequest(ResourceRef('jf', 'multi')),
+        CallContext.forInstance('jf'),
+      );
+      expect(negotiations.last['MediaSourceId'], 'src-4k');
+      await stream.release();
+
+      await expectLater(
+        plugin.resolve(
+          const ResolveRequest(ResourceRef('jf', 'version:multi:missing')),
+          CallContext.forInstance('jf'),
+        ),
+        throwsA(
+          isA<PluginException>().having((e) => e.code, 'code', 'invalidInput'),
+        ),
+      );
     },
   );
 

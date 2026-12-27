@@ -101,6 +101,12 @@ void main() {
       edit.changeKind(k);
       expect(edit.kind, k);
     }
+
+    edit.changeKind(SourceKind.smb);
+    edit.address.text = r'\\192.168.1.10\Movies\4K';
+    edit.normalizeAddress();
+    expect(edit.address.text, '192.168.1.10');
+    expect(edit.path.text, 'Movies/4K');
   });
 
   test('Connector Plex drafts sign in with the published token', () {

@@ -924,6 +924,7 @@ class SourceManager {
     Future<T> Function(_SourceRuntime) action, {
     Future<void> Function(T)? releaseLate,
     bool measureUse = true,
+    bool priority = false,
   }) async {
     await load();
     final config = _config(id);
@@ -939,7 +940,7 @@ class SourceManager {
             throw PluginException('cancelled', appStrings.errRequestTimedOut);
           }
           return action(runtime);
-        });
+        }, priority: priority);
         if (expired) await releaseLate?.call(value);
         if (!_disposed &&
             !expired &&
@@ -1086,14 +1087,18 @@ class SourceManager {
     } catch (_) {}
   }
 
-  Future<PlayableStream> resolve(ResourceRef resource) =>
-      _call(resource.instanceId, (runtime) async {
-        final stream = await runtime.provider.resolve(
-          ResolveRequest(resource, startup: PlaybackStartup.current),
-          CallContext.forInstance(resource.instanceId),
-        );
-        return _retainPlaybackStream(runtime, stream);
-      }, releaseLate: (stream) => stream.release());
+  Future<PlayableStream> resolve(ResourceRef resource) => _call(
+    resource.instanceId,
+    (runtime) async {
+      final stream = await runtime.provider.resolve(
+        ResolveRequest(resource, startup: PlaybackStartup.current),
+        CallContext.forInstance(resource.instanceId),
+      );
+      return _retainPlaybackStream(runtime, stream);
+    },
+    releaseLate: (stream) => stream.release(),
+    priority: true,
+  );
 
   PlayableStream _retainPlaybackStream(_SourceRuntime runtime, PlayableStream stream) {
     runtime.streams++;
@@ -1123,7 +1128,7 @@ class SourceManager {
                   throw PluginException('cancelled', appStrings.errInstanceChanged);
                 }
                 return _retainPlaybackStream(current, await lighter(lines));
-              }, releaseLate: (late) => late.release()),
+              }, releaseLate: (late) => late.release(), priority: true),
       release: () async {
         try {
           await stream.release();
@@ -1601,6 +1606,7 @@ class _SourceRuntime {
   bool retired = false;
   bool _closed = false;
   final _preparations = <PlaybackPreparationCancellation>{};
+  final _priorityWaiting = <Completer<void>>[];
   final _waiting = <Completer<void>>[];
 
   // Retain the runtime without consuming an interactive request slot.
@@ -1618,13 +1624,22 @@ class _SourceRuntime {
     }
   }
 
-  Future<T> run<T>(Future<T> Function() action) async {
-    while (active >= config.maxConcurrentRequests && !retired) {
-      if (_waiting.length >= 64) {
+  Future<T> run<T>(
+    Future<T> Function() action, {
+    bool priority = false,
+  }) async {
+    // Interactive playback resolution gets one reserved slot above the
+    // background cap and jumps ahead of queued scan/scrape work so large
+    // library scans cannot starve playback startup.
+    final limit = priority
+        ? config.maxConcurrentRequests + 1
+        : config.maxConcurrentRequests;
+    while (active >= limit && !retired) {
+      if (!priority && _waiting.length >= 64) {
         throw PluginException('quotaExceeded', appStrings.errTooManyQueued);
       }
       final waiter = Completer<void>();
-      _waiting.add(waiter);
+      (priority ? _priorityWaiting : _waiting).add(waiter);
       await waiter.future;
     }
     if (retired) {
@@ -1635,7 +1650,11 @@ class _SourceRuntime {
       return await action();
     } finally {
       active--;
-      if (_waiting.isNotEmpty) _waiting.removeAt(0).complete();
+      if (_priorityWaiting.isNotEmpty) {
+        _priorityWaiting.removeAt(0).complete();
+      } else if (active < config.maxConcurrentRequests && _waiting.isNotEmpty) {
+        _waiting.removeAt(0).complete();
+      }
       await cleanup();
     }
   }
@@ -1645,6 +1664,10 @@ class _SourceRuntime {
     for (final preparation in _preparations.toList()) {
       preparation.cancel();
     }
+    for (final waiter in _priorityWaiting) {
+      waiter.complete();
+    }
+    _priorityWaiting.clear();
     for (final waiter in _waiting) {
       waiter.complete();
     }

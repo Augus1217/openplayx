@@ -328,7 +328,9 @@ class WebDavPlugin extends RemoteFilePlugin with RemoteWriteFiles {
       });
   late final HttpClient _client = HttpClient()
     ..connectionTimeout = timeout
-    ..maxConnectionsPerHost = config.maxConcurrentRequests
+    // Keep headroom above maxConcurrentRequests so foreground playback probes
+    // and streams are not blocked behind slow background PROPFIND scans.
+    ..maxConnectionsPerHost = config.maxConcurrentRequests + 2
     // Over a Relay a new connection costs several round trips; keep idle
     // ones longer than the 15 s default (warm-up pings every 10 s).
     ..idleTimeout = Duration(seconds: config.remoteAccess == null ? 15 : 60);
@@ -1436,7 +1438,9 @@ class S3Plugin extends RemoteFilePlugin {
   final S3Signer? _signer;
   late final HttpClient _client = HttpClient()
     ..connectionTimeout = timeout
-    ..maxConnectionsPerHost = config.maxConcurrentRequests;
+    // Keep headroom above maxConcurrentRequests so foreground playback probes
+    // and streams are not blocked behind slow background PROPFIND scans.
+    ..maxConnectionsPerHost = config.maxConcurrentRequests + 2;
   Uri get _base => Uri.parse(config.address);
 
   Uri _url(String decodedPath, [Map<String, String> query = const {}]) =>
