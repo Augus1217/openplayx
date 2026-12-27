@@ -4,24 +4,25 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-class WindowsWindowChrome extends StatefulWidget {
-  const WindowsWindowChrome._({required this.dark, required this.child});
+class DesktopWindowChrome extends StatefulWidget {
+  const DesktopWindowChrome._({required this.dark, required this.child});
 
-  /// [dark] selects the outline the system draws around the window, which
-  /// otherwise follows the system theme instead of the App's.
+  /// On Windows, [dark] sets the theme of the native window outline.
   static Widget wrap(Widget child, {required bool dark}) =>
-      !kIsWeb && defaultTargetPlatform == TargetPlatform.windows
-      ? WindowsWindowChrome._(dark: dark, child: child)
+      !kIsWeb &&
+          (defaultTargetPlatform == TargetPlatform.windows ||
+              defaultTargetPlatform == TargetPlatform.linux)
+      ? DesktopWindowChrome._(dark: dark, child: child)
       : child;
 
   final bool dark;
   final Widget child;
 
   @override
-  State<WindowsWindowChrome> createState() => _WindowsWindowChromeState();
+  State<DesktopWindowChrome> createState() => _DesktopWindowChromeState();
 }
 
-class _WindowsWindowChromeState extends State<WindowsWindowChrome> {
+class _DesktopWindowChromeState extends State<DesktopWindowChrome> {
   static const _channel = MethodChannel('openplayx/window_chrome');
   bool _maximized = false;
   bool _fullscreen = false;
@@ -41,12 +42,13 @@ class _WindowsWindowChromeState extends State<WindowsWindowChrome> {
   }
 
   @override
-  void didUpdateWidget(WindowsWindowChrome oldWidget) {
+  void didUpdateWidget(DesktopWindowChrome oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.dark != widget.dark) unawaited(_syncFrame());
   }
 
   Future<void> _syncFrame() async {
+    if (defaultTargetPlatform != TargetPlatform.windows) return;
     try {
       await _channel.invokeMethod<void>('setDarkFrame', widget.dark);
     } on MissingPluginException {
@@ -123,7 +125,7 @@ class _WindowsWindowChromeState extends State<WindowsWindowChrome> {
             ),
           ),
         Expanded(
-          key: const ValueKey('windows-window-content'),
+          key: const ValueKey('desktop-window-content'),
           child: widget.child,
         ),
       ],

@@ -26,7 +26,7 @@ namespace {
 #define DWMWA_VISIBLE_FRAME_BORDER_THICKNESS 37
 #endif
 
-// Width, in logical pixels, of the buttons in windows_window_chrome.dart.
+// Width, in logical pixels, of the buttons in desktop_window_chrome.dart.
 constexpr int kCaptionButtonsWidth = 3 * 46;
 
 int ResizeFrameHeight(HWND hwnd) {

@@ -6,7 +6,7 @@ import '../presentation/shared/adaptive/app_experience.dart';
 
 import '../platform/input/remote_back.dart';
 import 'bootstrap/analytics_bootstrap.dart';
-import 'windows_window_chrome.dart';
+import 'desktop_window_chrome.dart';
 
 import '../data/analytics/analytics_service.dart';
 import '../data/analytics/analytics_navigation_observer.dart';
@@ -119,8 +119,7 @@ class _OpenPlayXAppState extends State<OpenPlayXApp> {
                     child: ShadAppBuilder(
                       backgroundColor: Colors.transparent,
                       child: AnalyticsBootstrap(
-                        // The Windows runner removes the system caption.
-                        child: WindowsWindowChrome.wrap(
+                        child: DesktopWindowChrome.wrap(
                           content,
                           dark: Theme.of(context).brightness == Brightness.dark,
                         ),
