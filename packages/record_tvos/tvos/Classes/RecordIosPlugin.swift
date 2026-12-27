@@ -2,6 +2,10 @@ import AVFoundation
 import Flutter
 import UIKit
 
+/// Runs every recorder operation, in order. Starting to record with an iPhone
+/// as the microphone can take several seconds, too long for the main thread.
+let recorderQueue = DispatchQueue(label: "com.llfbandit.record.recorder", qos: .userInitiated)
+
 public class RecordIosPlugin: NSObject, FlutterPlugin {
   // Instanciate plugin and register it to flutter engine
   public static func register(with registrar: FlutterPluginRegistrar) {
@@ -34,10 +38,13 @@ public class RecordIosPlugin: NSObject, FlutterPlugin {
   }
 
   func dispose() {
-    for (_, recorder) in m_recorders {
-      recorder.dispose()
-    }
+    let recorders = Array(m_recorders.values)
     m_recorders = [:]
+    recorderQueue.async {
+      for recorder in recorders {
+        recorder.dispose()
+      }
+    }
   }
 
   public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
@@ -64,7 +71,23 @@ public class RecordIosPlugin: NSObject, FlutterPlugin {
       return
     }
 
-    switch call.method {
+    if method == "dispose" {
+      m_recorders.removeValue(forKey: recorderId)
+    }
+
+    // Flutter takes results on the main thread only.
+    let reply: FlutterResult = { value in
+      DispatchQueue.main.async {
+        result(value)
+      }
+    }
+    recorderQueue.async {
+      self.perform(method, args: args, recorder: recorder, result: reply)
+    }
+  }
+
+  private func perform(_ method: String, args: [String: Any], recorder: Recorder, result: @escaping FlutterResult) {
+    switch method {
     case "start":
       guard let path = args["path"] as? String else  {
         result(FlutterError(code: "record", message: "Call missing mandatory parameter path.", details: nil))
@@ -144,7 +167,6 @@ public class RecordIosPlugin: NSObject, FlutterPlugin {
         result(FlutterError(code: "record", message: error.localizedDescription, details: nil))
       }
     case "dispose":
-      m_recorders.removeValue(forKey: recorderId)
       recorder.dispose()
       result(nil)
     case "ios.manageAudioSession":

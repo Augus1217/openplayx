@@ -54,7 +54,11 @@ extension AudioRecordingDelegate {
       forName: AVAudioSession.interruptionNotification,
       object: nil,
       queue: nil,
-      using: onAudioSessionInterruption)
+      using: { notification in
+        recorderQueue.async {
+          self.onAudioSessionInterruption(notification: notification)
+        }
+      })
   }
 
   private func onAudioSessionInterruption(notification: Notification) -> Void {

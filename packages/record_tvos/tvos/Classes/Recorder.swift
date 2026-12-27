@@ -150,10 +150,9 @@ class Recorder {
 
     m_state = state
 
-    if let eventSink = m_stateEventHandler.eventSink {
-      DispatchQueue.main.async {
-        eventSink(state.rawValue)
-      }
+    let handler = m_stateEventHandler
+    DispatchQueue.main.async {
+      handler.eventSink?(state.rawValue)
     }
   }
 
