@@ -309,6 +309,7 @@ class SourceFormController extends ChangeNotifier {
     _device = null;
     _localPickStatus = LocalFolderPickStatus.idle;
     _filledByVoice = false;
+    _heard.clear();
     for (final c in [
       address,
       username,
@@ -375,6 +376,22 @@ class SourceFormController extends ChangeNotifier {
   bool _filledByVoice = false;
   bool get filledByVoice => _filledByVoice;
 
+  /// The text each field got from a recording.
+  final _heard = <TextEditingController, String>{};
+
+  /// Values from a recording that are still in the form. Typed values are left
+  /// out: the user agreed to send recordings, not what they type.
+  SourceVoiceDraft get heardByVoice {
+    String? kept(TextEditingController field) =>
+        _heard[field] == field.text ? _heard[field] : null;
+    return SourceVoiceDraft(
+      address: kept(address),
+      port: int.tryParse(kept(port) ?? ''),
+      username: kept(username),
+      password: kept(password),
+    );
+  }
+
   /// Fills in what was heard and keeps everything else. The chosen type
   /// stays; the user checks the fields before connecting.
   void fillFromVoice(SourceVoiceDraft draft) {
@@ -390,6 +407,12 @@ class SourceFormController extends ChangeNotifier {
     }
     if (draft.username case final value?) username.text = value;
     if (draft.password case final value?) password.text = value;
+    _heard.addAll({
+      if (draft.address != null) address: address.text,
+      if (draft.port != null) port: port.text,
+      if (draft.username != null) username: username.text,
+      if (draft.password != null) password: password.text,
+    });
     _filledByVoice = true;
     _notify();
   }

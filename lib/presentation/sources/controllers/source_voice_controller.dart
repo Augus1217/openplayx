@@ -23,14 +23,20 @@ enum SourceVoiceStep { notice, starting, recording, recognizing, failed, done }
 /// One "fill in by voice" attempt: notice, recording, recognition. The result
 /// only fills the form; the user checks it and connects.
 class SourceVoiceController extends ChangeNotifier {
-  SourceVoiceController({required SourceVoice voice, required this.language})
-    : recorder = voice.recorder(),
-      recognizer = voice.recognizer();
+  SourceVoiceController({
+    required SourceVoice voice,
+    required this.language,
+    this.current,
+  }) : recorder = voice.recorder(),
+       recognizer = voice.recognizer();
   final VoiceRecorder recorder;
   final SourceVoiceRecognizer recognizer;
 
   /// Two-letter code of the App language.
   final String language;
+
+  /// Values from an earlier recording, which this one may correct.
+  final SourceVoiceDraft? current;
 
   static const levelHistory = 64;
   final levels = ValueNotifier<List<double>>(const []);
@@ -105,7 +111,7 @@ class SourceVoiceController extends ChangeNotifier {
     if (_disposed) return;
     try {
       _recognition = Stopwatch()..start();
-      result = await recognizer.recognize(audio, language);
+      result = await recognizer.recognize(audio, language, current: current);
       if (_disposed) return;
       reportVoiceInput('source_form', recognition: _recognition!.elapsed);
       _move(SourceVoiceStep.done);

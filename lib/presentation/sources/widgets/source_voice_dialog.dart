@@ -11,19 +11,22 @@ import '../../shared/foundations/tokens/app_spacing.dart';
 import '../controllers/source_voice_controller.dart';
 
 /// Explains voice filling, records after the user confirms, and returns what
-/// was heard. Null means the user goes on by hand.
+/// was heard. Null means the user goes on by hand. [current] holds values from
+/// an earlier recording, which the user may correct.
 Future<SourceVoiceDraft?> showSourceVoiceDialog(
   BuildContext context,
-  SourceVoice voice,
-) => showShadDialog<SourceVoiceDraft>(
+  SourceVoice voice, {
+  SourceVoiceDraft? current,
+}) => showShadDialog<SourceVoiceDraft>(
   context: context,
   barrierDismissible: false,
-  builder: (_) => _SourceVoiceDialog(voice),
+  builder: (_) => _SourceVoiceDialog(voice, current),
 );
 
 class _SourceVoiceDialog extends StatefulWidget {
-  const _SourceVoiceDialog(this.voice);
+  const _SourceVoiceDialog(this.voice, this.current);
   final SourceVoice voice;
+  final SourceVoiceDraft? current;
 
   @override
   State<_SourceVoiceDialog> createState() => _SourceVoiceDialogState();
@@ -39,6 +42,7 @@ class _SourceVoiceDialogState extends State<_SourceVoiceDialog> {
     _controller ??= SourceVoiceController(
       voice: widget.voice,
       language: Localizations.localeOf(context).languageCode,
+      current: widget.current,
     )..addListener(_changed);
   }
 

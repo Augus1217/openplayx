@@ -42,13 +42,26 @@ class SourceVoiceDraft {
 
   bool get hasFields =>
       address != null || port != null || username != null || password != null;
+
+  /// What the server needs to apply a correction to these values.
+  Map<String, String> get fields => {
+    'address': ?address,
+    if (port case final value?) 'port': '$value',
+    'username': ?username,
+    'password': ?password,
+  };
   bool get isEmpty => kind == null && !hasFields;
 }
 
 abstract interface class SourceVoiceRecognizer {
   /// Turns a WAV recording into connection fields; null when the speaker
-  /// asked to keep the details private. Throws [VoiceFailure].
-  Future<SourceVoiceDraft?> recognize(Uint8List audio, String language);
+  /// asked to keep the details private. [current] holds values heard earlier,
+  /// which the speaker may be correcting. Throws [VoiceFailure].
+  Future<SourceVoiceDraft?> recognize(
+    Uint8List audio,
+    String language, {
+    SourceVoiceDraft? current,
+  });
   void cancel();
 }
 
@@ -60,7 +73,11 @@ class CloudSourceVoiceRecognizer implements SourceVoiceRecognizer {
   http.Client? _client;
 
   @override
-  Future<SourceVoiceDraft?> recognize(Uint8List audio, String language) async {
+  Future<SourceVoiceDraft?> recognize(
+    Uint8List audio,
+    String language, {
+    SourceVoiceDraft? current,
+  }) async {
     final client = _client = _newClient();
     try {
       final request =
@@ -76,6 +93,9 @@ class CloudSourceVoiceRecognizer implements SourceVoiceRecognizer {
                 filename: 'voice.wav',
               ),
             );
+      if (current != null && current.hasFields) {
+        request.fields['current'] = jsonEncode(current.fields);
+      }
       final response = await client
           .send(request)
           .then(http.Response.fromStream)

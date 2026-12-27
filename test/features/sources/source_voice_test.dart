@@ -55,11 +55,17 @@ class FakeRecognizer implements SourceVoiceRecognizer {
   SourceVoiceDraft? draft;
   String? failure, language;
   int calls = 0;
+  SourceVoiceDraft? current;
   bool cancelled = false;
   Completer<void>? pending;
   @override
-  Future<SourceVoiceDraft?> recognize(Uint8List audio, String language) async {
+  Future<SourceVoiceDraft?> recognize(
+    Uint8List audio,
+    String language, {
+    SourceVoiceDraft? current,
+  }) async {
     calls++;
+    this.current = current;
     this.language = language;
     await pending?.future;
     if (failure case final code?) throw VoiceFailure(code);
@@ -84,6 +90,7 @@ void main() {
       int status,
       Object body, {
       void Function(http.Request)? check,
+      SourceVoiceDraft? current,
     }) => CloudSourceVoiceRecognizer(
       client: () => MockClient((request) async {
         check?.call(request);
@@ -92,7 +99,7 @@ void main() {
           status,
         );
       }),
-    ).recognize(Uint8List(100), 'zh');
+    ).recognize(Uint8List(100), 'zh', current: current);
 
     Matcher fails(String code) =>
         throwsA(isA<VoiceFailure>().having((e) => e.code, 'code', code));
@@ -114,6 +121,7 @@ void main() {
           final body = latin1.decode(request.bodyBytes);
           expect(body, contains('name="language"\r\n\r\nzh\r\n'));
           expect(body, contains('name="file"; filename="voice.wav"'));
+          expect(body, isNot(contains('name="current"')));
         },
       );
       expect(draft!.kind, SourceKind.smb);
@@ -121,6 +129,20 @@ void main() {
       expect(draft.username, '家');
       expect(draft.port, isNull);
       expect(draft.password, isNull);
+    });
+
+    test('sends the values a correction refers to', () async {
+      await ask(
+        200,
+        {'username': 'app-test'},
+        current: const SourceVoiceDraft(port: 445, username: 'app_test'),
+        check: (request) => expect(
+          latin1.decode(request.bodyBytes),
+          contains(
+            'name="current"\r\n\r\n{"port":"445","username":"app_test"}\r\n',
+          ),
+        ),
+      );
     });
 
     test('a request for privacy returns no fields', () async {
@@ -343,6 +365,34 @@ void main() {
     await tester.pumpAndSettle();
     expect(field(tester, 'typed.local'), 'typed.local');
     expect(field(tester, 'new'), 'new');
+  });
+
+  testWidgets('a second recording corrects the first, without typed values', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      SourceInstanceForm(
+        manager: sources,
+        initialKind: SourceKind.jellyfin,
+        providerSelected: true,
+        voice: voice,
+        voiceDraft: heard,
+      ),
+    );
+    await tester.enterText(find.byType(SecretInput), 'typed secret');
+    recognizer.draft = const SourceVoiceDraft(username: 'admin-2');
+    await tap(tester, 'source-voice-fill');
+    await tap(tester, 'source-voice-confirm');
+    await tap(tester, 'source-voice-finish');
+    await tester.pumpAndSettle();
+    expect(recognizer.current!.fields, {
+      'address': '192.168.1.10',
+      'port': '8920',
+      'username': 'admin',
+    });
+    expect(field(tester, 'admin-2'), 'admin-2');
+    expect(field(tester, '192.168.1.10'), '192.168.1.10');
   });
 
   testWidgets('hidden without a recorder and where it cannot help', (

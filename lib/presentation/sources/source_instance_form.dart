@@ -208,7 +208,11 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
 
   Future<void> _fillByVoice() async {
     FocusScope.of(context).unfocus();
-    final draft = await showSourceVoiceDialog(context, widget.voice);
+    final draft = await showSourceVoiceDialog(
+      context,
+      widget.voice,
+      current: _c.heardByVoice,
+    );
     if (draft == null || !mounted) return;
     if (draft.hasFields) {
       _c.fillFromVoice(draft);
