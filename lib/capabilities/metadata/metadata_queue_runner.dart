@@ -9,6 +9,8 @@ import 'tmdb_credentials.dart';
 
 import '../../core/capabilities/metadata_capability.dart';
 import '../../core/capabilities/source_capability.dart';
+import '../../data/analytics/analytics_service.dart';
+import '../../data/analytics/failure_category.dart';
 import '../../data/library/library_work_executor.dart';
 import '../../data/metadata/metadata_queue.dart';
 import '../../data/metadata/metadata_retry_policy.dart';
@@ -22,6 +24,10 @@ import 'metadata_service.dart';
 import '../../l10n/l10n.dart';
 
 typedef MetadataCredentialReader = Future<String?> Function();
+typedef MetadataReporter = void Function(
+  String event,
+  Map<String, Object> properties,
+);
 
 /// A bounded runner, usable by Android WorkManager and foreground desktop hosts.
 /// It owns no widgets; fallback covers resolve videos through the artwork service.
@@ -34,6 +40,7 @@ class MetadataQueueRunner {
     ArtworkService? artwork,
     MetadataRetryPolicy? retryPolicy,
     DateTime Function()? clock,
+    MetadataReporter? report,
   }) : queue = MetadataQueue(
          library.db,
          retryPolicy: retryPolicy,
@@ -41,6 +48,7 @@ class MetadataQueueRunner {
        ),
        // ignore: prefer_initializing_formals
        _registry = registry,
+       _report = report ?? AnalyticsService.instance.capture,
        _clock = clock,
        _usePlatform =
            credentials == null &&
@@ -59,6 +67,9 @@ class MetadataQueueRunner {
   final MetadataQueue queue;
   final ArtworkService artwork;
   final MetadataRegistry? _registry;
+
+  /// The default needs the SDK, which a background engine does not have.
+  final MetadataReporter _report;
   final DateTime Function()? _clock;
   final MetadataCredentialReader _credentials;
   final bool _usePlatform;
@@ -67,6 +78,10 @@ class MetadataQueueRunner {
   bool _stopped = false;
   String? _owner;
   String? _activeMedia;
+
+  /// How the items of the current batch ended, by queue state.
+  final _tally = <String, int>{};
+  String? _lastCategory;
   static const matchRule = RecognitionMatcher.matchRule;
 
   Future<int> reconcile({bool full = true}) async {
@@ -157,6 +172,9 @@ class MetadataQueueRunner {
     _owner = owner;
     library.beginMetadataWork(owner);
     final until = DateTime.now().add(budget);
+    final timer = Stopwatch()..start();
+    _tally.clear();
+    _lastCategory = null;
     try {
       for (
         var index = 0;
@@ -223,6 +241,7 @@ class MetadataQueueRunner {
         }
       }
     } finally {
+      _reportBatch(timer.elapsed);
       try {
         await library.writer.write(_release, owner);
       } catch (_) {
@@ -232,6 +251,27 @@ class MetadataQueueRunner {
       _activeMedia = null;
       library.endMetadataWork(owner);
     }
+  }
+
+  /// One report for the whole batch: a library has thousands of items.
+  void _reportBatch(Duration elapsed) {
+    int count(String state) => _tally[state] ?? 0;
+    final matched = count('completed'),
+        unmatched = count('unmatched'),
+        selection = count('awaitingSelection'),
+        failed = count('failed');
+    final total = matched + unmatched + selection + failed;
+    if (total == 0) return;
+    _report('metadata_batch_completed', {
+      'status': failed == total ? 'failed' : 'success',
+      'duration_ms': elapsed.inMilliseconds,
+      'item_count': total,
+      'matched_count': matched,
+      'unmatched_count': unmatched,
+      'selection_count': selection,
+      'failed_count': failed,
+      if (failed > 0) 'error_category': ?_lastCategory,
+    });
   }
 
   bool _valid(String media, String owner) =>
@@ -354,11 +394,11 @@ class MetadataQueueRunner {
     int? phase,
     Duration delay = Duration.zero,
     bool retryable = false,
-  }) {
+  }) async {
     final retryDelay = retryable
         ? queue.retryPolicy.delay(queue.item(media)?['attempts'] as int? ?? 0)
         : Duration.zero;
-    return library.writer.write(_finishItem, (
+    final finished = await library.writer.write(_finishItem, (
       media,
       owner,
       state,
@@ -369,6 +409,21 @@ class MetadataQueueRunner {
       retryable,
       _clock?.call().millisecondsSinceEpoch,
     ));
+    // Taken over by another batch, which counts it.
+    if (!finished) return false;
+    // A failure that will be retried goes back to the queue with its error.
+    final failed =
+        state == 'failed' ||
+        state == 'waitingConfiguration' ||
+        state == 'queued' && error != null;
+    final outcome = failed ? 'failed' : state;
+    _tally[outcome] = (_tally[outcome] ?? 0) + 1;
+    if (failed) {
+      _lastCategory = state == 'waitingConfiguration' && !_configured
+          ? 'configuration'
+          : analyticsFailureCategory(error);
+    }
+    return true;
   }
 
   Future<void> _images(String media, String owner) async {

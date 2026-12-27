@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../../assistant/voice/voice_service.dart';
 import '../../../assistant/voice/voice_settings.dart';
+import '../../../data/analytics/voice_analytics.dart';
 
 enum VoiceInputState { idle, starting, recording, transcribing, cancelling }
 
@@ -96,7 +97,9 @@ class VoiceInputController extends ChangeNotifier {
       try {
         await recorder.cancel();
       } catch (_) {}
+      if (generation != _generation) return;
       error = e is VoiceFailure ? e.code : 'recording';
+      reportVoiceInput('assistant', errorCode: error);
       state = VoiceInputState.idle;
     }
     _notify();
@@ -120,6 +123,7 @@ class VoiceInputController extends ChangeNotifier {
     final generation = _generation;
     _endRecording();
     var added = false;
+    final timer = Stopwatch()..start();
     state = VoiceInputState.transcribing;
     _notify();
     try {
@@ -130,7 +134,9 @@ class VoiceInputController extends ChangeNotifier {
       if (generation != _generation) return false;
       if (key.isEmpty) throw const VoiceFailure('settings');
       final text = await transcriber.transcribe(config, key, audio);
-      if (generation != _generation || _conversation != conversationId()) {
+      if (generation != _generation) return false;
+      if (_conversation != conversationId()) {
+        reportVoiceInput('assistant', cancelled: true);
         return false;
       }
       if (text.trim().isEmpty) throw const VoiceFailure('empty');
@@ -142,6 +148,7 @@ class VoiceInputController extends ChangeNotifier {
         selection: TextSelection.collapsed(offset: joined.length),
       );
       added = true;
+      reportVoiceInput('assistant', recognition: timer.elapsed);
     } catch (e) {
       if (generation == _generation) {
         try {
@@ -149,6 +156,11 @@ class VoiceInputController extends ChangeNotifier {
         } catch (_) {}
         if (generation != _generation) return false;
         error = e is VoiceFailure ? e.code : 'transcription';
+        reportVoiceInput(
+          'assistant',
+          errorCode: error,
+          recognition: timer.elapsed,
+        );
       }
     } finally {
       if (generation == _generation) {
@@ -162,6 +174,7 @@ class VoiceInputController extends ChangeNotifier {
   Future<void> cancel() async {
     if (!busy || state == VoiceInputState.cancelling) return;
     ++_generation;
+    reportVoiceInput('assistant', cancelled: true);
     _endRecording();
     state = VoiceInputState.cancelling;
     transcriber.cancel();
@@ -179,6 +192,9 @@ class VoiceInputController extends ChangeNotifier {
 
   @override
   void dispose() {
+    if (busy && state != VoiceInputState.cancelling) {
+      reportVoiceInput('assistant', cancelled: true);
+    }
     _disposed = true;
     ++_generation;
     _endRecording();

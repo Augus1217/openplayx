@@ -57,6 +57,14 @@ class BillingClient extends ChangeNotifier {
   final String expectedSpaceId;
   Map<String, dynamic>? summary;
   bool _pricingObserved = false;
+
+  /// The page with the plans is open; counted once per client.
+  void plansShown() {
+    if (_pricingObserved) return;
+    _pricingObserved = true;
+    _track('pricing_viewed');
+  }
+
   void _track(String event, [String? planId]) {
     unawaited(
       AnalyticsService.instance.capture(event, {
@@ -123,10 +131,7 @@ class BillingClient extends ChangeNotifier {
     _changed();
     try {
       await _refreshSummary();
-      if (!_pricingObserved) {
-        _pricingObserved = true;
-        _track('pricing_viewed');
-      }
+      // The traffic usage view loads the same summary without showing plans.
       if (includeStore && !readOnly && provider != null) {
         _purchases ??= store.purchaseStream.listen(
           (items) {

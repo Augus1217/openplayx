@@ -9,6 +9,8 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../core/capabilities/metadata_capability.dart';
 import '../../core/capabilities/source_capability.dart';
+import '../../data/analytics/analytics_service.dart';
+import '../../data/analytics/failure_reason.dart';
 import '../../capabilities/sources/source_manager.dart';
 import '../../capabilities/metadata/providers/tmdb_metadata_plugin.dart';
 import '../../capabilities/artwork/artwork_service.dart';
@@ -210,6 +212,30 @@ class _MetadataPageState extends State<MetadataPage> {
         await _service.confirm(_job!, candidate.ref);
       }
     });
+  }
+
+  Future<String> _reportSearch(Future<String> Function() search) async {
+    final timer = Stopwatch()..start();
+    Object? failure;
+    int? found;
+    try {
+      final job = await search();
+      found = (jsonDecode(
+        _service.repository.job(job)['candidates'] as String,
+      ) as List).length;
+      return job;
+    } catch (error) {
+      failure = error;
+      rethrow;
+    } finally {
+      unawaited(
+        AnalyticsService.instance.capture('metadata_search_completed', {
+          ...taskOutcome(failure),
+          'duration_ms': timer.elapsedMilliseconds,
+          'item_count': ?found,
+        }),
+      );
+    }
   }
 
   Future<void> _edit(String field, String label) async {
@@ -448,14 +474,16 @@ class _MetadataPageState extends State<MetadataPage> {
                             appStrings.errInvalidYear,
                           );
                         }
-                        _job = await _service.search(
-                          widget.media,
-                          query: _query.text,
-                          year: int.tryParse(_year.text),
-                          kind: _kind,
-                          providerId: _providerId.text.trim().isEmpty
-                              ? null
-                              : _providerId.text.trim(),
+                        _job = await _reportSearch(
+                          () => _service.search(
+                            widget.media,
+                            query: _query.text,
+                            year: int.tryParse(_year.text),
+                            kind: _kind,
+                            providerId: _providerId.text.trim().isEmpty
+                                ? null
+                                : _providerId.text.trim(),
+                          ),
                         );
                       }),
                       child: Text(l.metadataSearch),

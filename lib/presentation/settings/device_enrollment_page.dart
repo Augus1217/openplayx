@@ -28,7 +28,10 @@ Future<T?> withDeviceEnrollment<T>(
     }
     if (!context.mounted) return null;
     final done = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(builder: (_) => DeviceEnrollmentPage(space: space)),
+      MaterialPageRoute(
+        settings: const RouteSettings(name: 'DeviceEnrollmentPage'),
+        builder: (_) => DeviceEnrollmentPage(space: space),
+      ),
     );
     if (done != true || !context.mounted) {
       throw StateError('device_enrollment_cancelled');
@@ -76,6 +79,7 @@ class _DeviceEnrollmentPageState extends State<DeviceEnrollmentPage> {
       } else {
         final done = await Navigator.of(context).push<bool>(
           MaterialPageRoute(
+            settings: const RouteSettings(name: 'platform_login'),
             builder: (_) => PlatformLoginPage(
               email: widget.space.email,
               login: widget.space.login,

@@ -87,16 +87,23 @@ enum SourceFormStep {
 /// One visit to the form that adds a source: which type was chosen, how each
 /// connection attempt ended, and where the user left.
 class SourceFormAnalytics {
+  /// With [editing], a form for a source that already exists: only its
+  /// connection attempts count, as `source_connection_completed`.
+  SourceFormAnalytics({this.editing = false});
+  final bool editing;
   final _open = Stopwatch()..start();
   var _step = SourceFormStep.opened;
   int _attempts = 0;
   bool _inputStarted = false, _closed = false;
 
-  void opened(String sourceType) => unawaited(
-    AnalyticsService.instance.capture('source_form_opened', {
-      'source_type': sourceType,
-    }),
-  );
+  void opened(String sourceType) {
+    if (editing) return;
+    unawaited(
+      AnalyticsService.instance.capture('source_form_opened', {
+        'source_type': sourceType,
+      }),
+    );
+  }
 
   void reached(SourceFormStep step) {
     if (step == SourceFormStep.input) _inputStarted = true;
@@ -105,26 +112,47 @@ class SourceFormAnalytics {
 
   /// Covers everything behind the connect button, including input checks and
   /// media server sign-in, which happen before the connection test.
-  void attempted(String sourceType, Duration duration, {Object? error}) {
+  /// [cancelled] when the form was closed before it ended.
+  void attempted(
+    String sourceType,
+    Duration duration, {
+    Object? error,
+    bool cancelled = false,
+  }) {
     _attempts++;
-    reached(
-      error == null ? SourceFormStep.connected : SourceFormStep.connectFailed,
-    );
+    if (!cancelled) {
+      reached(
+        error == null ? SourceFormStep.connected : SourceFormStep.connectFailed,
+      );
+    }
+    final properties = {
+      'source_type': sourceType,
+      'status': cancelled
+          ? 'cancelled'
+          : error == null
+          ? 'success'
+          : 'failed',
+      'duration_ms': duration.inMilliseconds,
+      if (error != null) ...{
+        'error_category': onboardingFailureCategory(error),
+        'failure_reason': ?failureReason(error),
+      },
+    };
     unawaited(
-      AnalyticsService.instance.capture('source_connect_attempted', {
-        'source_type': sourceType,
-        'status': error == null ? 'success' : 'failed',
-        'duration_ms': duration.inMilliseconds,
-        if (error != null) ...{
-          'error_category': onboardingFailureCategory(error),
-          'failure_reason': ?failureReason(error),
-        },
-      }),
+      editing
+          ? AnalyticsService.instance.capture(
+              'source_connection_completed',
+              properties,
+            )
+          : AnalyticsService.instance.capture(
+              'source_connect_attempted',
+              properties,
+            ),
     );
   }
 
   void closed(String sourceType) {
-    if (_closed) return;
+    if (_closed || editing) return;
     _closed = true;
     unawaited(
       AnalyticsService.instance.capture('source_form_closed', {

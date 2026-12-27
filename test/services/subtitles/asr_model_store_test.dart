@@ -124,7 +124,7 @@ void main() {
         'status': 'success',
         'duration_ms': 1200,
         'screen_name': 'home',
-        'success': true,
+        'completed': true,
         'secret_token': 'drop-me',
         'bad_num': double.infinity,
         'bad_label': 'spaces not allowed!',
@@ -136,7 +136,7 @@ void main() {
           'status',
           'duration_ms',
           'screen_name',
-          'success',
+          'completed',
         ]),
       );
       expect(safe.containsKey('secret_token'), isFalse);
@@ -145,15 +145,13 @@ void main() {
 
       await svc.screen('settings');
       await svc.screen('bad screen name!'); // ignored
-      svc.interaction(const Offset(100, 200));
-      await svc.capture('playback_started', {'source_type': 'local'});
-      await svc.capture('not_an_allowed_event', {'source_type': 'local'});
+      svc.interaction();
+      await svc.capture('playback_requested', {'source_type': 'local'});
       await tester.pump();
 
       expect(sent.any((e) => e.$1 == r'$screen'), isTrue);
-      expect(sent.any((e) => e.$1 == 'ui_interaction'), isTrue);
-      expect(sent.any((e) => e.$1 == 'playback_started'), isTrue);
-      expect(sent.any((e) => e.$1 == 'not_an_allowed_event'), isFalse);
+      expect(sent.any((e) => e.$1 == AnalyticsService.windowTap), isTrue);
+      expect(sent.any((e) => e.$1 == 'playback_requested'), isTrue);
 
       // Lifecycle hooks are safe when not owning SDK.
       svc.didChangeAppLifecycleState(AppLifecycleState.paused);

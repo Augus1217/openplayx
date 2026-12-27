@@ -38,6 +38,10 @@ void main() {
         'file_missing',
         'not_found',
       ),
+      const SocketException(
+        'Failed to create server socket',
+        osError: OSError('Address already in use', 98),
+      ): ('port_in_use', 'configuration'),
       const PluginException('networkUnavailable', 'private'): (null, 'network'),
       PluginException(
         'networkUnavailable',

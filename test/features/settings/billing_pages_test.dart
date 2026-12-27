@@ -17,6 +17,8 @@ import 'package:openplayx/data/remote_access/relay_subscription.dart';
 import 'package:sqlite3/sqlite3.dart';
 import 'package:shadcn_ui/shadcn_ui.dart' show ShadButton;
 
+import '../../support/analytics_recorder.dart';
+
 class PreviewAccount extends RelaySubscription {
   PreviewAccount(
     super.db, {
@@ -217,6 +219,17 @@ void main() {
     await tester.pumpAndSettle();
     return (sources, account, appearance, key);
   }
+
+  testWidgets('the plans count as viewed once they are on screen', (
+    tester,
+  ) async {
+    final events = recordAnalytics();
+    await host(tester);
+    expect(events.of('pricing_viewed'), isEmpty);
+    await tester.tap(find.byKey(const ValueKey('billing-open-plans')));
+    await tester.pumpAndSettle();
+    expect(events.of('pricing_viewed'), hasLength(1));
+  });
 
   Future<void> selectPlan(WidgetTester tester, String id) async {
     await tester.tap(find.byKey(const ValueKey('billing-open-plans')));

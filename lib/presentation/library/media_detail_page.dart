@@ -320,6 +320,7 @@ class _MediaDetailPageState extends State<MediaDetailPage>
     }
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
+        settings: const RouteSettings(name: 'SyncHistoryPage'),
         builder: (_) => SyncHistoryPage(
           space: service.space,
           resource: binding!,

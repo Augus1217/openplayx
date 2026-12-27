@@ -10,6 +10,8 @@ import 'package:posthog_flutter/posthog_flutter_dart.dart';
 
 import '../../core/app_platform.dart';
 import '../configuration/configuration_database.dart';
+import 'analytics_device.dart';
+import 'analytics_events.dart';
 
 /// Only the main engine owns the SDK. Other engines forward bounded events.
 class AnalyticsService with WidgetsBindingObserver {
@@ -49,47 +51,7 @@ class AnalyticsService with WidgetsBindingObserver {
       built == 'production' && (automated || variables[testRunVariable] == '1')
       ? 'validation'
       : built;
-  static const events = {
-    'pricing_viewed',
-    'plan_selected',
-    'checkout_failed',
-    'checkout_cancelled',
-    'app_first_observed',
-    'app_session_started',
-    'app_usage',
-    'screen_usage',
-    'ui_interaction',
-    'playback_progress',
-    'playback_finished',
-    'playback_video_decoding',
-    'player_fullscreen_changed',
-    r'$screen',
-    r'$exception',
-    'welcome_choice',
-    'sign_in_completed',
-    'source_picker_closed',
-    'source_form_opened',
-    'source_connect_attempted',
-    'source_form_closed',
-    'source_connection_completed',
-    'source_added',
-    'space_pairing_completed',
-    'connector_binding_approved',
-    'library_scan_completed',
-    'playback_requested',
-    'playback_started',
-    'playback_startup_completed',
-    'playback_failed',
-    'ai_request_submitted',
-    'ai_task_completed',
-    'mcp_configured',
-    'mcp_first_call_succeeded',
-    'mcp_probe_completed',
-    'mcp_call_completed',
-    'builtin_plugin_enabled',
-    'builtin_plugin_first_use_succeeded',
-    'subtitle_generation_completed',
-  };
+  static Iterable<String> get events => analyticsEvents.keys;
   static const _sourceTypes = {
     'local',
     'smb',
@@ -140,6 +102,7 @@ class AnalyticsService with WidgetsBindingObserver {
       'unreachable',
       'tls',
       'timeout',
+      'port_in_use',
       'other',
     },
     'route': {'local', 'direct', 'relay', 'unknown'},
@@ -183,7 +146,8 @@ class AnalyticsService with WidgetsBindingObserver {
     'backend': {'local', 'http', 'platform', 'unknown'},
     'task_type': {'agent', 'subtitle'},
     'ai_failure_stage': {'model_configuration', 'response', 'history'},
-    'builtin_plugin_kind': {'source', 'embedded_whisper'},
+    'builtin_plugin_kind': {'embedded_whisper'},
+    'voice_purpose': {'assistant', 'source_form'},
     'error_category': {
       'network',
       'authentication',
@@ -222,16 +186,14 @@ class AnalyticsService with WidgetsBindingObserver {
     'position_ms',
     'media_duration_ms',
     'progress_percent',
-    'screen_width',
-    'screen_height',
-    'viewport_width',
-    'viewport_height',
-    'x',
-    'y',
-    'timezone_offset_minutes',
     'item_count',
     'attempt_count',
     'key_count',
+    'tap_count',
+    'matched_count',
+    'unmatched_count',
+    'selection_count',
+    'failed_count',
     'scroll_percent',
     'source_count',
     'expected_media_ms',
@@ -259,7 +221,6 @@ class AnalyticsService with WidgetsBindingObserver {
     'error_code',
     'error_module',
     'error_function',
-    'locale',
     'hardware_decoder',
     'video_codec',
     'pixel_format',
@@ -276,25 +237,27 @@ class AnalyticsService with WidgetsBindingObserver {
     'gpu_driver',
     'os_version',
   };
+
+  /// Yes-or-no properties.
+  static const flagKeys = {
+    'completed',
+    'bookmark_retry',
+    'connector_source',
+    'remote_source',
+    'physical_device',
+    'input_started',
+    'selected',
+    'ai_configured',
+    'fullscreen',
+    'handled',
+    'smooth_motion',
+  };
   static bool _safeValue(String key, Object value) =>
       values[key]?.contains(value) == true ||
       (key == 'activation_id' &&
           value is String &&
           RegExp(r'^[a-f0-9]{32}$').hasMatch(value)) ||
-      ({
-            'success',
-            'completed',
-            'bookmark_retry',
-            'connector_source',
-            'remote_source',
-            'physical_device',
-            'input_started',
-            'selected',
-            'ai_configured',
-            'fullscreen',
-            'handled',
-          }.contains(key) &&
-          value is bool) ||
+      (flagKeys.contains(key) && value is bool) ||
       (numericKeys.contains(key) &&
           value is num &&
           value.isFinite &&
@@ -349,7 +312,16 @@ class AnalyticsService with WidgetsBindingObserver {
   bool get enabled => _ready;
   bool get configured => token.isNotEmpty;
   String _version = 'unknown';
-  final _foreground = Stopwatch();
+  bool _foreground = false;
+
+  /// Player windows on screen. They count as use while the main one is hidden.
+  final _windows = <String>{};
+
+  /// The page of the player window while that window is used, not the main one.
+  String? _windowScreen;
+  String _windowPage = 'player';
+  bool get _inUse => _foreground || _windows.isNotEmpty;
+  String get _shown => _windowScreen ?? _screen;
   final _screenTime = Stopwatch();
   String _screen = 'home';
   String tabScreen = 'home';
@@ -363,7 +335,8 @@ class AnalyticsService with WidgetsBindingObserver {
     return {
       'origin': 'app',
       'environment': environment,
-      'schema_version': 2,
+      // 3: one event per fact, and `status` for every outcome.
+      'schema_version': 3,
       'app_version': _version,
       'platform': platform,
       'locale': WidgetsBinding.instance.platformDispatcher.locale
@@ -382,61 +355,125 @@ class AnalyticsService with WidgetsBindingObserver {
   /// [end] says why this stretch of use ended.
   Future<void> _flushUsage(String end) async {
     final sends = <Future<void>>[];
-    if (_foreground.isRunning && _foreground.elapsedMilliseconds > 0) {
-      sends.add(
-        capture('app_usage', {'duration_ms': _foreground.elapsedMilliseconds}),
-      );
-      _foreground.reset();
-    }
     if (_screenTime.isRunning && _screenTime.elapsedMilliseconds > 0) {
       sends.add(
         capture('screen_usage', {
-          'screen_name': _screen,
+          'screen_name': _shown,
           'duration_ms': _screenTime.elapsedMilliseconds,
           'usage_end': end,
+          'tap_count': _taps,
           if (_television) 'key_count': _keys,
         }),
       );
       _screenTime.reset();
-      _keys = 0;
+      _keys = _taps = 0;
     }
     await Future.wait(sends);
   }
 
   Future<void> screen(String name) async {
     if (!_safeValue('screen_name', name) ||
-        name == _screen && _screenTime.isRunning) {
+        name == _shown && (_screenTime.isRunning || forwarding)) {
       return;
     }
-    unawaited(_flushUsage('navigation'));
+    assert(_registeredScreen(name));
+    if (!forwarding) unawaited(_flushUsage('navigation'));
     _screen = name;
-    if (_foreground.isRunning) _screenTime.start();
+    _windowScreen = null;
+    if (_foreground) _screenTime.start();
     await _captureScreen();
+  }
+
+  /// The user turned to a player window, or to another page in it.
+  void windowScreen(String name) {
+    if (!_safeValue('screen_name', name)) return;
+    _windowPage = name;
+    if (_windowScreen == name) return;
+    unawaited(_flushUsage('navigation'));
+    _windowScreen = name;
+    unawaited(_captureScreen());
+  }
+
+  /// The user turned back to the main window.
+  void _mainScreen() {
+    if (_windowScreen == null) return;
+    unawaited(_flushUsage('navigation'));
+    _windowScreen = null;
+    if (_foreground) unawaited(_captureScreen());
+  }
+
+  /// A player window appeared, was hidden or closed. It is measured here, as
+  /// only this engine knows which of the windows is used.
+  void windowVisible(String window, bool visible) {
+    if (_forward case final forward?) {
+      unawaited(
+        forward(windowVisibility, {
+          'window': window,
+          'visible': visible,
+        }).catchError((Object _) {}),
+      );
+      return;
+    }
+    final before = _inUse;
+    visible ? _windows.add(window) : _windows.remove(window);
+    if (!_ready) return;
+    _settleWindows();
+    if (_inUse == before) return;
+    _inUse ? _resumeUsage() : _suspendUsage();
+  }
+
+  Timer? _settling;
+
+  /// Turns to the only window that is left on screen. macOS hides and shows
+  /// all of them at once, and each engine reports it on its own: waiting for
+  /// the others keeps the page that was used before.
+  void _settleWindows() {
+    if (_windows.isEmpty && _windowScreen == null) return;
+    _settling?.cancel();
+    _settling = Timer(const Duration(milliseconds: 300), () {
+      if (_foreground && _windows.isEmpty) _mainScreen();
+      if (!_foreground && _windows.isNotEmpty) windowScreen(_windowPage);
+    });
   }
 
   /// Setup state sent with each screen, so a visit that did nothing can be
   /// told apart from one that had nothing to do.
   Map<String, Object> Function()? screenState;
 
+  /// A page can already be shown while the SDK is being set up.
+  bool _screenSent = false;
+
   Future<void> _captureScreen() {
+    _screenSent = _ready;
     var state = const <String, Object>{};
     try {
       state = screenState?.call() ?? state;
     } catch (_) {
       // Unavailable while the library is opening or closing.
     }
-    return capture(r'$screen', {...state, r'$screen_name': _screen});
+    return capture(r'$screen', {...state, r'$screen_name': _shown});
   }
 
-  void interaction(Offset position) {
-    unawaited(
-      capture('ui_interaction', {
-        'screen_name': _screen,
-        'x': position.dx,
-        'y': position.dy,
-      }),
-    );
+  /// Taps and clicks on the current screen; where they landed is not kept.
+  int _taps = 0;
+  void interaction() {
+    if (_forward case final forward?) {
+      unawaited(forward(windowTap, const {}).catchError((Object _) {}));
+    } else {
+      _mainScreen();
+      _taps++;
+    }
   }
+
+  /// What a player window sends the main engine for each tap; not an event.
+  static const windowTap = 'window_tap';
+  void countWindowTap() {
+    windowScreen(_windowPage);
+    _taps++;
+  }
+
+  /// Like [windowTap]: [windowVisible] of a player window.
+  static const windowVisibility = 'window_visibility';
 
   Future<void>? _initialization;
   bool _tvAdapterRegistered = false;
@@ -444,6 +481,9 @@ class AnalyticsService with WidgetsBindingObserver {
 
   void forwardTo(Future<void> Function(String, Map<String, Object>) callback) {
     _forward = callback;
+    // Its first page has no route name of its own.
+    tabScreen = 'player';
+    _screen = '';
   }
 
   /// Configured builds start analytics automatically; there is no user setting.
@@ -504,14 +544,27 @@ class AnalyticsService with WidgetsBindingObserver {
       return;
     }
     await _captureFirstObserved();
-    await capture('app_session_started');
-    _foreground.start();
+    await _captureSession();
+    _foreground = true;
     _screenTime.start();
-    await _captureScreen();
+    if (!_screenSent) await _captureScreen();
+    _usageTimer?.cancel();
     _usageTimer = Timer.periodic(
       const Duration(minutes: 1),
       (_) => _flushUsage('interval'),
     );
+  }
+
+  Future<void> _captureSession() async {
+    var device = const <String, Object>{};
+    try {
+      device = await AnalyticsDevice.properties().timeout(
+        const Duration(seconds: 2),
+      );
+    } catch (_) {
+      // The session counts without them.
+    }
+    await capture('app_session_started', device);
   }
 
   /// Link server-verified purchase events to this installation, without account data.
@@ -563,7 +616,11 @@ class AnalyticsService with WidgetsBindingObserver {
     if (!_ready) return;
     await _flushUsage('closed');
     await Future.wait(_sending.toList());
-    _foreground.stop();
+    _foreground = false;
+    _settling?.cancel();
+    _screenSent = false;
+    _windows.clear();
+    _windowScreen = null;
     _screenTime.stop();
     _usageTimer?.cancel();
     _usageTimer = null;
@@ -580,15 +637,50 @@ class AnalyticsService with WidgetsBindingObserver {
     String event, [
     Map<String, Object> properties = const {},
   ]) {
+    // Release builds drop what is not registered; here it is a mistake.
+    assert(_registered(event, properties));
     final sending = _capture(event, properties);
     _sending.add(sending);
     return sending.whenComplete(() => _sending.remove(sending));
   }
 
+  static bool _registered(String event, Map<String, Object> properties) {
+    final allowed = analyticsEvents[event];
+    if (allowed == null) {
+      throw ArgumentError('$event is not in analyticsEvents');
+    }
+    final unknown = properties.keys.where((key) => !allowed.contains(key));
+    if (unknown.isNotEmpty) {
+      throw ArgumentError('$event does not declare ${unknown.join(', ')}');
+    }
+    for (final MapEntry(:key, :value) in properties.entries) {
+      // Names of hardware and formats come from outside the App; anything that
+      // is not a plain name is dropped without being a mistake here.
+      final known =
+          (values[key]?.contains(value) ?? true) &&
+          (!numericKeys.contains(key) || value is num) &&
+          (!flagKeys.contains(key) || value is bool);
+      if (!known) throw ArgumentError('$event: $key does not allow $value');
+    }
+    return true;
+  }
+
+  static bool _registeredScreen(String name) {
+    if (!analyticsScreens.contains(name) &&
+        !analyticsScreenPrefixes.any(name.startsWith)) {
+      throw ArgumentError('$name is not in analyticsScreens');
+    }
+    return true;
+  }
+
   Future<void> _capture(String event, Map<String, Object> properties) async {
-    if (!events.contains(event)) return;
+    final allowed = analyticsEvents[event];
+    if (allowed == null) return;
     try {
-      final safe = sanitize(properties);
+      final safe = sanitize({
+        for (final entry in properties.entries)
+          if (allowed.contains(entry.key)) entry.key: entry.value,
+      });
       if (_forward != null) {
         await _forward!(event, safe).timeout(const Duration(seconds: 1));
         return;
@@ -629,30 +721,41 @@ class AnalyticsService with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (!_ready) return;
     if (state == AppLifecycleState.resumed) {
-      if (_backgroundAt != null &&
-          DateTime.now().difference(_backgroundAt!) >=
-              const Duration(minutes: 30)) {
-        unawaited(capture('app_session_started'));
-      }
-      _backgroundAt = null;
-      _foreground.start();
-      _screenTime.start();
-      _usageTimer ??= Timer.periodic(
-        const Duration(minutes: 1),
-        (_) => _flushUsage('interval'),
-      );
+      _foreground = true;
+      _settleWindows();
+      _resumeUsage();
     } else if ({
       AppLifecycleState.paused,
       AppLifecycleState.hidden,
       AppLifecycleState.detached,
     }.contains(state)) {
-      unawaited(_flushUsage('background'));
-      _foreground.stop();
-      _screenTime.stop();
-      _backgroundAt ??= DateTime.now();
-      _usageTimer?.cancel();
-      _usageTimer = null;
-      unawaited(Posthog().flush());
+      _foreground = false;
+      _settleWindows();
+      // A player window can still be on screen.
+      if (_windows.isEmpty) _suspendUsage();
     }
+  }
+
+  void _resumeUsage() {
+    if (_backgroundAt != null &&
+        DateTime.now().difference(_backgroundAt!) >=
+            const Duration(minutes: 30)) {
+      unawaited(_captureSession());
+    }
+    _backgroundAt = null;
+    _screenTime.start();
+    _usageTimer ??= Timer.periodic(
+      const Duration(minutes: 1),
+      (_) => _flushUsage('interval'),
+    );
+  }
+
+  void _suspendUsage() {
+    unawaited(_flushUsage('background'));
+    _screenTime.stop();
+    _backgroundAt ??= DateTime.now();
+    _usageTimer?.cancel();
+    _usageTimer = null;
+    unawaited(Posthog().flush());
   }
 }

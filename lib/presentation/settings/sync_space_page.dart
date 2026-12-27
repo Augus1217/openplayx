@@ -350,6 +350,7 @@ class _SyncSpaceSetupOptionsState extends State<SyncSpaceSetupOptions> {
   Future<bool> _recover() async =>
       await Navigator.of(context).push<bool>(
         MaterialPageRoute(
+          settings: const RouteSettings(name: 'SpacePasswordPage'),
           builder: (_) => SpacePasswordPage(space: widget.space, recover: true),
         ),
       ) ??
@@ -921,6 +922,7 @@ class _SyncSpaceApprovePageState extends State<SyncSpaceApprovePage> {
     bool snapshotPreview = false,
   }) => Navigator.of(context).push<bool>(
     MaterialPageRoute(
+      settings: const RouteSettings(name: 'SpaceDeviceReviewPage'),
       builder: (_) => SpaceDeviceReviewPage(
         space: widget.space,
         pair: pair,
@@ -1017,6 +1019,7 @@ class _SyncSpaceApprovePageState extends State<SyncSpaceApprovePage> {
               : () async {
                   final code = await Navigator.of(context).push<String>(
                     MaterialPageRoute(
+                      settings: const RouteSettings(name: 'PairingScanPage'),
                       builder: (_) => PairingScanPage(
                         validate: SpaceModel.pairingCode,
                         title: l.syncSpaceScan,

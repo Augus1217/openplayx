@@ -11,7 +11,14 @@ python3 ../test-integration/app/native/run.py device --device macos analytics_sm
   --dart-define=ANALYTICS_ENVIRONMENT=validation
 ```
 
-配置了公开 Project Token 的构建启动时自动初始化 SDK。显式事件包括首次可观测、会话开始、来源连接、媒体库扫描、播放请求/开始/失败、Agent 与字幕任务完成。上报仅允许有限枚举和布尔业务属性；禁止路径、文件名、来源地址、对话和密钥。回放、原生自动生命周期、问卷、用户画像和功能旗标均关闭。
+增加或修改事件时，同时更新两处：
+
+- `lib/data/analytics/analytics_events.dart`：允许上报的事件、每个事件的属性，以及页面名。未登记的事件或属性在 debug 和测试中直接报错，在正式版中丢弃。属性的取值规则在 `analytics_service.dart`。
+- 兄弟仓库 `build/analytics/events.json`：App、官网、支付和采集器全部事件的触发时机、平台和负责的代码。`python3 ../build/analytics/test_events.py` 核对它与各仓库代码、看板是否一致。
+
+约定：一件事只记一个事件；结果一律用 `status`，失败时带 `error_category`，能细分时再带 `failure_reason`；页面名在 `RouteSettings` 中写固定值，不用控件类名，改类名不改页面名。
+
+配置了公开 Project Token 的构建启动时自动初始化 SDK。全部事件见 `lib/data/analytics/analytics_events.dart`。上报仅允许有限枚举和布尔业务属性；禁止路径、文件名、来源地址、对话和密钥。原生自动生命周期、问卷和功能旗标均关闭；会话回放在智能电视系统（Tizen、webOS、Vega）以外开启，并遮蔽文本、图片和自绘内容。
 
 桌面播放器子窗口只向主窗口转交白名单事件，由主窗口统一检查初始化状态与发送，避免重复 SDK 实例。业务异常、SDK 不可达和上报失败不影响播放。
 
@@ -50,7 +57,7 @@ AI 和插件激活漏斗使用七天转化窗口。AI 从本安装第一次接�
 - `welcome_choice`：在欢迎页点了哪一项，`apple` / `google` / `email` / `join`（扫码加入空间）/ `skip`。
 - `sign_in_completed`：`sign_in_method` 为 `apple` / `google` / `email` / `register`，`status` 为 `success` / `failed` / `cancelled`，失败带 `error_category`。每次尝试记一条；未登录就离开邮箱登录页记为 `cancelled`，并用 `input_started` 标明是否输入过。改空间密码时的身份复核不记录。
 - `source_form_opened`：打开新增来源表单，带 `source_type`。编辑已有来源和设置 Connector 来源不记录。
-- `source_connect_attempted`：每次点连接的最终结果，带 `status`、`error_category`、`duration_ms`。它包含输入校验和媒体服务器登录；`source_connection_completed` 只覆盖其后的连接测试，所以 Jellyfin/Emby 登录失败等情况不会出现在旧事件里。
+- `source_connect_attempted`：每次点连接的最终结果，带 `status`、`error_category`、`duration_ms`。它包含输入校验和媒体服务器登录；1.1.8 及更早版本的 `source_connection_completed` 只覆盖其后的连接测试，所以 Jellyfin/Emby 登录失败等情况不会出现在旧事件里。
 - `source_form_closed`：离开表单时记录，`form_step` 是走到的最远一步：`opened` → `input` → `sign_in`（Plex 或网盘授权）→ `connect_failed` → `connected` → `added`；另有 `input_started`、`attempt_count`、`duration_ms`。App 直接被关闭时可能只有 `source_form_opened`。
 - `$screen` 增加 `source_count`（已保存的来源数）和 `ai_configured`（AI 是否可用），用来区分“没有可做的事”和“看了没做”。AI 模块未加载时省略后者。
 - `screen_usage` 增加 `usage_end`：`navigation`（切换页面）/ `background`（切出 App）/ `interval`（每分钟定时）/ `closed`。用户最后一条为 `background` 时，对应的 `screen_name` 就是离开时的页面。
@@ -71,10 +78,42 @@ AI 和插件激活漏斗使用七天转化窗口。AI 从本安装第一次接�
 
 新增：
 
-- `failure_reason`（`playback_startup_completed`、`source_connect_attempted`）：`file_missing`、`source_missing`（本地文件夹本身不在，如硬盘已拔出）、`access_denied`、`sign_in_required`、`storage_error`、`server_error`（HTTP 5xx）、`request_rejected`（其他 HTTP 错误）、`invalid_response`、`host_lookup`、`connection_refused`、`unreachable`、`tls`、`timeout`、`other`。无法细分时省略。
+- `failure_reason`（`playback_startup_completed`、`source_connect_attempted`）：`file_missing`、`source_missing`（本地文件夹本身不在，如硬盘已拔出）、`access_denied`、`sign_in_required`、`storage_error`、`server_error`（HTTP 5xx）、`request_rejected`（其他 HTTP 错误）、`invalid_response`、`host_lookup`、`connection_refused`、`unreachable`、`tls`、`timeout`、`port_in_use`（本机端口被占用）、`other`。无法细分时省略。
 - `$exception` 增加 `error_code`、`error_module`、`error_function`、`error_line` 和 `handled`。位置取调用栈中离出错点最近的本项目代码；错误码为内部错误码、平台错误码或 `os_<系统错误号>`。PostHog 按类型、错误码和位置分组。
 - `playback_method`（开播事件）：Jellyfin/Emby 的 `direct_play` / `remux` / `transcode`，其他来源省略。配合 `resolve_ms`、`open_started_ms`、`first_source_byte_ms` 判断开播慢在哪一段。
 - `disc_content`：光盘当前播放 `menu` / `title` / `unknown`；`disc_menu_ms`（`playback_progress`、`playback_finished`）是停在菜单的时长，已包含在 `playing_ms` 内。非光盘省略。
 - `player_fullscreen_changed`：桌面播放器进入或退出全屏，带 `fullscreen`、`status`、`duration_ms`（上一状态持续的时长）、`viewport_display_percent`（1 秒后界面面积占显示器的百分比）和 `playback_id`。Windows 上画面被放大时 Flutter 得到的尺寸仍是正确的，所以该百分比发现不了这类问题，要看短时间内反复进出全屏。
 
-测试运行：用正式包做自测时设置环境变量 `OPENPLAYX_TEST_RUN=1`（桌面端），事件的 `environment` 改为 `validation`，不计入正式数据。截图巡检和调试数据构建（`OPENPLAYX_SNAPSHOT_TOUR`、`OPENPLAYX_DEBUG_SEED`）自动归入 `validation`。
+2026-12-27：合并重复事件，统一结果字段，补上缺失的功能（`schema_version` 3，1.1.8 之后的版本）。
+
+不再发送：
+
+| 旧事件 | 现在用 |
+| --- | --- |
+| `app_usage` | `screen_usage` 的 `duration_ms` 之和，两者一直是同一段时间 |
+| `ui_interaction` | `screen_usage` 的 `tap_count`；不再采集点击坐标 |
+| `playback_started` | `playback_startup_completed` 且 `status=success`，0.1.3 起每次开播都有 |
+| 来源的 `builtin_plugin_enabled`、`builtin_plugin_first_use_succeeded` | `source_added`；这两个事件只剩本机 Whisper |
+
+口径变化：
+
+- `playback_failed` 只表示已经开始播放后出错中断，带 `source_type`、`playback_engine` 和中断位置 `position_ms`，能细分时带 `failure_reason`。断流后自动换流失败也算；换流成功不算。超过 30 秒才开播、之后又中断的也算。没能开播只看 `playback_startup_completed` 的 `failed` / `timeout`。旧版本里部分开播失败会记，超时不记。
+- `source_connection_completed`、`library_scan_completed` 的布尔值 `success` 改为 `status`。前者只在编辑已有来源时记录，由表单上报，范围与 `source_connect_attempted` 相同；新来源只看后者，系统检测不再计入。连接途中关闭表单记 `cancelled`。
+- `pricing_viewed` 只在打开套餐选择页时记录，当前套餐概览和流量用量不再计入。
+- `subtitle_generation_completed` 失败时带 `error_category`。
+- `app_session_started` 带设备型号、芯片、显卡和系统版本，没播放过视频的安装也能看到机型。Tizen、webOS、Vega 仍没有这些字段。
+- 桌面独立播放器窗口使用期间，时长和点击都记在 `screen_name=player`，由主窗口统一计时，不重复；点回主窗口或关闭播放窗口后，再记主窗口的页面。主窗口被遮住或最小化时，播放窗口可见就继续计时。旧版本记在主窗口当前页，点击记在 `home`。
+- 所有页面路由都有固定页面名，宽屏设置按所选分类上报 `settings_*`。旧版本中这些页面的时长算在上一个页面。
+- 页面名 `AppPage` 拆为 `PluginDetails` 和 `ExternalServiceDetails`，`settings_page` 改为 `settings_<分类>`。
+
+新增，均只有结果、耗时和数量：
+
+- `source_removed`
+- `metadata_batch_completed`：后台匹配一批影片，带匹配、未匹配、待选择、失败的数量；未配置影片资料服务算失败，`error_category=configuration`。Android 与 tvOS 的系统后台任务没有 SDK，结果先存本机（最多 50 批），下次打开 App 时上报，事件时间为上报时间；`metadata_search_completed`：手动搜索。
+- `online_subtitle_search_completed`、`online_subtitle_download_completed`：中途关闭面板记 `cancelled`
+- `voice_input_completed`：`voice_purpose` 为 `assistant` / `source_form`；中途关闭或切换对话记 `cancelled`
+- `picture_in_picture_started`、`smooth_motion_changed`、`smooth_motion_download_completed`
+- `web_playback_enabled`、`web_playback_started`（仅桌面端）
+- `space_sync_completed`：只在结果与上次不同时记录，不能用来算同步次数或成功率。
+
+测试运行：用正式包做自测时设置环境变量 `OPENPLAYX_TEST_RUN=1`（桌面端），事件的 `environment` 改为 `validation`，不计入正式数据。截图巡检和调试数据构建（`OPENPLAYX_SNAPSHOT_TOUR`、`OPENPLAYX_DEBUG_SEED`）自动归入 `validation`。Linux 安装包的启动检查（`build/scripts/app/linux/verify-window.sh`）已设置该变量。

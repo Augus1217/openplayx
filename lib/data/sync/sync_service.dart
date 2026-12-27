@@ -7,6 +7,8 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:sqlite3/sqlite3.dart';
 
+import '../analytics/analytics_service.dart';
+import '../analytics/onboarding_analytics.dart';
 import '../remote_access/relay_subscription.dart';
 import '../metadata/metadata_queue.dart';
 import '../library/library_database.dart';
@@ -665,7 +667,10 @@ class AccountSyncService extends ChangeNotifier {
     final owner = accountId;
     return _running ??=
         (() async {
+          final timer = Stopwatch()..start();
+          _syncFailure = null;
           await _sync();
+          _reportSync(timer.elapsed);
         })().whenComplete(() {
           _running = null;
           _lastSync = DateTime.now();
@@ -678,6 +683,29 @@ class AccountSyncService extends ChangeNotifier {
             unawaited(synchronizeChanges());
           }
         });
+  }
+
+  Object? _syncFailure;
+  String? _reportedSync;
+
+  /// Syncs run all the time, so only a changed result is reported.
+  void _reportSync(Duration elapsed) {
+    final failure = _syncFailure;
+    // Leaving or switching the account stops a sync; that is no result.
+    if (_closed || !enabled || accountId == null || failure is StateError) {
+      return;
+    }
+    final category = failure == null ? null : onboardingFailureCategory(failure);
+    final result = category ?? 'success';
+    if (result == _reportedSync) return;
+    _reportedSync = result;
+    unawaited(
+      AnalyticsService.instance.capture('space_sync_completed', {
+        'status': failure == null ? 'success' : 'failed',
+        'error_category': ?category,
+        'duration_ms': elapsed.inMilliseconds,
+      }),
+    );
   }
 
   /// Pulls only `/changes` (no device, catalog or upload steps): the
@@ -728,6 +756,7 @@ class AccountSyncService extends ChangeNotifier {
     try {
       await _resolveSpace(force: true);
     } catch (e) {
+      _syncFailure = e;
       error = e is RelayApiException ? e.code : 'sync_unavailable';
       return;
     }
@@ -768,6 +797,7 @@ class AccountSyncService extends ChangeNotifier {
           ? null
           : 'content_confirmation_required';
     } catch (e) {
+      _syncFailure = e;
       error = e is RelayApiException
           ? e.code
           : e is StateError

@@ -46,7 +46,7 @@ class _TvSettingsView extends StatelessWidget {
           item.onOpen ??
           () => Navigator.of(context).push<void>(
             MaterialPageRoute(
-              settings: const RouteSettings(name: 'settings_page'),
+              settings: RouteSettings(name: item.screenName),
               builder: (_) =>
                   _SettingsSubPage(title: item.title, sections: item.sections),
             ),

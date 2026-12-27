@@ -21,6 +21,11 @@ class _SettingsSplitViewState extends State<_SettingsSplitView> {
 
   final _editor = GlobalKey<NavigatorState>();
   BuildContext? _editorContext;
+  String _category = 'settings';
+  late final _analytics = AnalyticsNavigationObserver(
+    within: () => mounted ? AnalyticsNavigationObserver.of(context) : null,
+    fallback: () => _category,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -54,7 +59,9 @@ class _SettingsSplitViewState extends State<_SettingsSplitView> {
         return;
       }
       setState(() => _selection.value = index);
+      _category = item.screenName;
       _editor.currentState?.popUntil((route) => route.isFirst);
+      _analytics.show(_category);
     }
 
     Widget entry(int index) {
@@ -176,7 +183,12 @@ class _SettingsSplitViewState extends State<_SettingsSplitView> {
                     child: FocusTraversalGroup(
                       child: Navigator(
                         key: _editor,
+                        observers: [_analytics],
+                        // Reported as the category it shows.
                         onGenerateRoute: (_) => MaterialPageRoute<void>(
+                          settings: const RouteSettings(
+                            name: Navigator.defaultRouteName,
+                          ),
                           builder: (context) => ValueListenableBuilder<int>(
                             valueListenable: _selection,
                             builder: (context, selected, _) {

@@ -111,7 +111,6 @@ class PlaybackStartup {
     _data['duration_ms'] = milliseconds;
     if (status == 'success') {
       _data['startup_ms'] = milliseconds;
-      _send('playback_started');
     } else if (status == 'timeout' || status == 'failed') {
       _data.putIfAbsent('error_category', () => status == 'timeout' ? 'timeout' : 'playback');
     }
@@ -121,8 +120,9 @@ class PlaybackStartup {
   void _send(String event) {
     try {
       emit(event, properties);
-    } catch (_) {
+    } catch (error) {
       /* Never delay playback. */
+      assert(error is! ArgumentError, '$error');
     }
   }
 

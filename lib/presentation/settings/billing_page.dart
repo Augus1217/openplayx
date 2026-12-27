@@ -42,6 +42,7 @@ class BillingPage extends StatelessWidget {
         final isMember = space?.deviceRole == 'member';
         void openPlans() => Navigator.of(context).push<void>(
           MaterialPageRoute(
+            settings: const RouteSettings(name: 'BillingPlansPage'),
             builder: (_) => _PlanPicker(
               client: client,
               space: client is SnapshotBillingClient ? null : space,
@@ -116,6 +117,7 @@ Future<bool> showRelayQuotaIfNeeded(
   if (viewPlans && context.mounted) {
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
+        settings: const RouteSettings(name: 'BillingPage'),
         builder: (_) => BillingPage(sources: sources, space: space),
       ),
     );
@@ -300,6 +302,12 @@ class _PlanPickerState extends State<_PlanPicker> {
       ? 'relay100'
       : null;
   bool confirming = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.client.plansShown();
+  }
 
   @override
   Widget build(BuildContext context) {

@@ -6,6 +6,8 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 
 import '../../core/capabilities/source_capability.dart';
+import '../../data/analytics/analytics_service.dart';
+import '../../data/analytics/failure_reason.dart';
 import 'web_playback_catalog.dart';
 import 'web_playback_assets.dart';
 
@@ -108,6 +110,8 @@ class WebPlaybackService extends ChangeNotifier {
     }
     _starting = true;
     final epoch = ++_epoch;
+    final timer = Stopwatch()..start();
+    Object? failure;
     try {
       final server = await HttpServer.bind(bindAddress, port, shared: false);
       if (_disposed || epoch != _epoch) {
@@ -133,7 +137,16 @@ class WebPlaybackService extends ChangeNotifier {
         (_) => _sweep(),
       );
       _changed();
+    } catch (error) {
+      failure = error;
+      rethrow;
     } finally {
+      unawaited(
+        AnalyticsService.instance.capture('web_playback_enabled', {
+          ...taskOutcome(failure, cancelled: failure == null && !running),
+          'duration_ms': timer.elapsedMilliseconds,
+        }),
+      );
       _starting = false;
     }
   }
@@ -350,7 +363,7 @@ class WebPlaybackService extends ChangeNotifier {
           'nextOffset': items.length == 48 ? offset + 48 : null,
         });
       } else if (path == '/api/playback' && r.method == 'POST') {
-        await _startPlayback(r, owner);
+        await _reportPlayback(r, () => _startPlayback(r, owner));
       } else if (segments.length >= 3 &&
           segments.take(2).join('/') == 'api/playback') {
         final parts = segments;
@@ -448,6 +461,40 @@ class WebPlaybackService extends ChangeNotifier {
         ..maxAge = 12 * 60 * 60,
     );
     _json(r, 200, {'ok': true});
+  }
+
+  Future<void> _reportPlayback(
+    HttpRequest r,
+    Future<void> Function() start,
+  ) async {
+    final timer = Stopwatch()..start();
+    Object? failure;
+    try {
+      await start();
+    } catch (error) {
+      failure = error;
+      rethrow;
+    } finally {
+      final status = r.response.statusCode;
+      unawaited(
+        AnalyticsService.instance.capture('web_playback_started', {
+          // A refusal is answered, not thrown.
+          if (failure == null && status >= 400 && status != 409) ...{
+            'status': 'failed',
+            'error_category': switch (status) {
+              400 => 'invalid_input',
+              404 => 'not_found',
+              422 => 'unsupported',
+              429 => 'budget',
+              _ => 'unknown',
+            },
+          } else
+            // 409: a newer request replaced this one.
+            ...taskOutcome(failure, cancelled: status == 409),
+          'duration_ms': timer.elapsedMilliseconds,
+        }),
+      );
+    }
   }
 
   Future<void> _startPlayback(HttpRequest r, String owner) async {

@@ -9,6 +9,8 @@ import 'package:openplayx/capabilities/space/space_model.dart';
 
 import 'account_sync_test.dart' show setup, source, resource, progress;
 
+import '../../support/analytics_recorder.dart';
+
 class _Worker implements LibraryWorkExecutor {
   final calls = <(String, Map<String, Object?>)>[];
   List<Map<String, Object?>> rows = [];
@@ -199,6 +201,34 @@ void main() {
       h.sync.resourceBinding('local')!['resource_uid'],
       resource,
       reason: 'Replacement registration leaves the old local locator bound until projection confirms it',
+    );
+  });
+  test('syncs report a changed result once, not every run', () async {
+    final events = recordAnalytics();
+    var online = false;
+    final h = setup((request) async {
+      if (!online) return http.Response('{"error":{"code":"offline"}}', 503);
+      final path = request.url.path;
+      if (path.endsWith('/devices/register')) {
+        return http.Response('{"device_id":"device","role":"admin"}', 200);
+      }
+      if (path.endsWith('/changes')) {
+        return http.Response('{"items":[],"cursor":0,"until":0}', 200);
+      }
+      return http.Response('{"items":[]}', 200);
+    });
+    await h.sync.synchronize();
+    await h.sync.synchronize();
+    final reports = events.of('space_sync_completed');
+    expect(reports, hasLength(1));
+    expect(reports.single['status'], 'failed');
+    expect(reports.single['error_category'], 'provider');
+    online = true;
+    await h.sync.synchronize();
+    await h.sync.synchronize();
+    expect(
+      [for (final r in events.of('space_sync_completed')) r['status']],
+      ['failed', 'success'],
     );
   });
   test('Space model returns detached snapshots and stages playback and settings while offline', () async {

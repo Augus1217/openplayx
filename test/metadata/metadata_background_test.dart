@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite3/sqlite3.dart';
 import 'package:openplayx/core/capabilities/metadata_capability.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
+import 'package:openplayx/data/analytics/analytics_service.dart';
+import 'package:openplayx/data/analytics/background_reports.dart';
 import 'package:openplayx/data/metadata/metadata_queue.dart';
 import 'package:openplayx/data/metadata/metadata_retry_policy.dart';
 import 'package:openplayx/data/metadata/metadata_repository.dart';
@@ -21,6 +23,7 @@ import 'package:openplayx/capabilities/metadata/metadata_service.dart';
 import 'metadata_page_test.dart' show OfflineSources;
 import 'metadata_test.dart' show FixtureSources;
 import '../support/library_test_helpers.dart';
+import '../support/analytics_recorder.dart';
 
 class TestMetadataProvider implements Plugin, MetadataCapability {
   int calls = 0;
@@ -221,6 +224,7 @@ void main() {
     expect(library.db.select('SELECT * FROM metadata_queue'), hasLength(1));
   });
   test('unique exact match automatically updates title, association and image cache', () async {
+    final events = recordAnalytics();
     addToLibrary(library, media);
     final worker = runner();
     try {
@@ -236,6 +240,12 @@ void main() {
       await worker.reconcile();
       await worker.runBatch();
       expect(provider.calls, before);
+      // One report per batch that did something.
+      final batch = events.of('metadata_batch_completed').single;
+      expect(batch['status'], 'success');
+      expect(batch['item_count'], 1);
+      expect(batch['matched_count'], 1);
+      expect(batch['failed_count'], 0);
     } finally {
       await worker.dispose();
     }
@@ -1124,6 +1134,62 @@ void main() {
     } finally {
       await runtime.dispose();
     }
+  });
+  test('a background batch is reported once by the App itself', () async {
+    // A cold start: nothing can be sent yet, so nothing may be dropped.
+    if (!AnalyticsService.instance.forwarding) {
+      BackgroundReports.add(library.configuration, 'metadata_batch_completed', {
+        'item_count': 7,
+      });
+      BackgroundReports.send(library.configuration);
+      final early = recordAnalytics();
+      BackgroundReports.send(library.configuration);
+      expect(early.single.$2['item_count'], 7);
+    }
+    final events = recordAnalytics();
+    addToLibrary(library, media);
+    final worker = backgroundMetadataRunner(
+      library,
+      sources,
+      registry: MetadataRegistry()..register('tmdb', provider),
+      artwork: artwork,
+    );
+    await worker.reconcile();
+    await worker.runBatch();
+    await worker.dispose();
+    // Its engine has no SDK: nothing may be sent, and so lost, there.
+    expect(events.of('metadata_batch_completed'), isEmpty);
+    final runtime = MetadataRuntime(
+      library,
+      sources,
+      scheduler: TestScheduler(true),
+      runnerFactory: runner,
+    );
+    try {
+      await runtime.start();
+      await runtime.refresh();
+      final batch = events.of('metadata_batch_completed').single;
+      expect(batch['matched_count'], 1);
+    } finally {
+      await runtime.dispose();
+    }
+  });
+  test('a batch without a provider fails for its configuration', () async {
+    final events = recordAnalytics();
+    addToLibrary(library, media);
+    final worker = MetadataQueueRunner(
+      library,
+      sources,
+      credentials: () async => null,
+      artwork: artwork,
+    );
+    await worker.reconcile();
+    await worker.runBatch();
+    await worker.dispose();
+    final batch = events.of('metadata_batch_completed').single;
+    expect(batch['status'], 'failed');
+    expect(batch['failed_count'], 1);
+    expect(batch['error_category'], 'configuration');
   });
   test('foreground host uses the same automatic pipeline when native scheduling is unavailable', () async {
     addToLibrary(library, media);

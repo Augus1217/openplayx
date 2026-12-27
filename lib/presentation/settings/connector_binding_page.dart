@@ -109,6 +109,7 @@ class _ConnectorBindingPageState extends State<ConnectorBindingPage> {
     final l = AppLocalizations.of(context);
     final raw = await Navigator.of(context).push<String>(
       MaterialPageRoute(
+        settings: const RouteSettings(name: 'PairingScanPage'),
         builder: (_) => PairingScanPage(
           validate: ConnectorBindingCode.parse,
           title: l.connectorBindScan,

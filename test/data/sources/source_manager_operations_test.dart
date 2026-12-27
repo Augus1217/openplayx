@@ -397,13 +397,18 @@ void main() {
       'source_type': 'local',
       'connector_source': false,
     });
-    final enabled = events.singleWhere((event) => event.$1 == 'builtin_plugin_enabled');
+    // Adding is one event, and neither a health check nor browsing is another.
     await manager.testConnection(source.id);
-    expect(events.where((event) => event.$1 == 'builtin_plugin_first_use_succeeded'), isEmpty);
     await manager.browse(source.id, const BrowseRequest());
-    await manager.browse(source.id, const BrowseRequest());
-    final succeeded = events.singleWhere((event) => event.$1 == 'builtin_plugin_first_use_succeeded');
-    expect(succeeded.$2, enabled.$2);
-    expect(succeeded.$2.toString(), isNot(contains(source.id)));
+    expect(events.map((event) => event.$1), ['source_added']);
+
+    final current = manager.configs.singleWhere((c) => c.id == source.id);
+    // The form reports its connection attempts.
+    await manager.testDraft(current, '');
+    expect(events, hasLength(1));
+
+    await manager.remove(source.id);
+    expect(events.last.$1, 'source_removed');
+    expect(events.last.$2, {'source_type': 'local', 'connector_source': false});
   });
 }

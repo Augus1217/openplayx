@@ -78,6 +78,8 @@ import 'package:openplayx_media/openplayx_media.dart'
     show MacOSMpvBackend, MpvBackend, RoutedPlayerBackend;
 import 'package:openplayx_playback/playback.dart';
 
+import '../../data/analytics/analytics_service.dart';
+import '../../data/analytics/failure_reason.dart';
 import '../../data/analytics/fullscreen_analytics.dart';
 import '../../data/files/local_media_picker.dart';
 import '../../data/diagnostics/diagnostics_bootstrap.dart';
@@ -281,6 +283,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     final callback = widget.onPictureInPicture;
     final was = _pipWasActive;
     _pipWasActive = _pip.active;
+    if (!was && _pip.active) _reportPipStart(null);
     if (callback == null || !_mobileDisplay || !_pip.requiresVideoHandle) {
       return;
     }
@@ -292,6 +295,14 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       callback(PictureInPicturePhase.closed);
     }
   }
+
+  /// Also covers Android entering it by itself on Home.
+  void _reportPipStart(Object? error) => unawaited(
+    AnalyticsService.instance.capture('picture_in_picture_started', {
+      'playback_id': ?_player.playbackId,
+      ...taskOutcome(error),
+    }),
+  );
 
   void _pipChanged() {
     if (!mounted) return;
@@ -330,6 +341,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       }
     } catch (error, stack) {
       debugPrint('Picture in picture failed: $error\n$stack');
+      _reportPipStart(error);
       if (mounted) {
         showAppToast(
           context,
@@ -1018,6 +1030,12 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     if (model.progress != null) return model.cancel();
     final preferences = AppAppearance.maybeOf(context);
     void choose(bool on) {
+      unawaited(
+        AnalyticsService.instance.capture('smooth_motion_changed', {
+          'playback_id': ?_player.playbackId,
+          'smooth_motion': on,
+        }),
+      );
       if (preferences != null) {
         unawaited(preferences.setSmoothMotion(on));
       } else if (mounted) {
@@ -1038,11 +1056,21 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
         _panelClosed();
       }
       if (!confirmed) return;
+      final timer = Stopwatch()..start();
+      void report(Object? error, {bool cancelled = false}) => unawaited(
+        AnalyticsService.instance.capture('smooth_motion_download_completed', {
+          ...taskOutcome(error, cancelled: cancelled),
+          'duration_ms': timer.elapsedMilliseconds,
+        }),
+      );
       try {
         await model.download();
+        report(null);
       } on SmoothMotionCancelled {
+        report(null, cancelled: true);
         return;
       } catch (error) {
+        report(error);
         debugPrint('Smooth motion model: $error');
         if (mounted) {
           showAppToast(
@@ -3286,6 +3314,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     final tried = playbackCompatibilityTried(_backend);
     final retry = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
+        settings: const RouteSettings(name: 'DiagnosticsPage'),
         builder: (_) => DiagnosticsPage(
           health: SystemHealth(
             sources: _sources,

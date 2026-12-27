@@ -42,8 +42,9 @@ enum ActivationAnalytics {
           'activation_id': activationId,
         }),
       );
-    } catch (_) {
+    } catch (error) {
       // Analytics must not affect the configuration change.
+      assert(error is! ArgumentError, '$error');
     }
   }
 
@@ -86,7 +87,8 @@ enum ActivationAnalytics {
           }),
         );
       }
-    } catch (_) {
+    } catch (error) {
+      assert(error is! ArgumentError, '$error');
       // Use may finish as the underlying database is closing.
     }
   }

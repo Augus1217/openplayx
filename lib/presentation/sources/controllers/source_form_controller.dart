@@ -136,18 +136,21 @@ class SourceFormController extends ChangeNotifier {
     if (initial == null) {
       for (final field in [address, username, password, manualToken]) {
         field.addListener(() {
-          if (field.text.isNotEmpty) _analytics?.reached(SourceFormStep.input);
+          if (field.text.isNotEmpty) _analytics.reached(SourceFormStep.input);
         });
       }
-      _analytics?.opened(_kind.name);
+      _analytics.opened(_kind.name);
     }
   }
 
   /// Follows adding a new source; editing a saved one is not reported.
-  late final _analytics = initial == null ? SourceFormAnalytics() : null;
+  late final _analytics = SourceFormAnalytics(editing: initial != null);
+
+  /// Runs while a connection attempt can still be given up.
+  Stopwatch? _attempt;
 
   /// The form finished: the source is saved and, from Home, being indexed.
-  void markAdded() => _analytics?.reached(SourceFormStep.added);
+  void markAdded() => _analytics.reached(SourceFormStep.added);
 
   final SourceManager manager;
 
@@ -683,7 +686,7 @@ class SourceFormController extends ChangeNotifier {
   }
 
   Future<void> loginPlex() async {
-    _analytics?.reached(SourceFormStep.signIn);
+    _analytics.reached(SourceFormStep.signIn);
     final generation = ++_loginGeneration;
     _busy = true;
     _authorizing = true;
@@ -781,7 +784,7 @@ class SourceFormController extends ChangeNotifier {
   }
 
   Future<void> loginCloud() async {
-    _analytics?.reached(SourceFormStep.signIn);
+    _analytics.reached(SourceFormStep.signIn);
     final generation = ++_loginGeneration;
     final previousStatus = _cloudAuthStatus;
     _busy = true;
@@ -968,7 +971,7 @@ class SourceFormController extends ChangeNotifier {
 
   /// Tests and saves the connection; true once saved.
   Future<bool> save() async {
-    final attempt = Stopwatch()..start();
+    final attempt = _attempt = Stopwatch()..start();
     _busy = true;
     _notify();
     try {
@@ -1054,13 +1057,17 @@ class SourceFormController extends ChangeNotifier {
           await manager.testDraft(draft, secret);
       }
       if (_disposed) return false;
+      _attempt = null;
       await manager.save(draft, secret);
-      _analytics?.attempted(_kind.name, attempt.elapsed);
+      _analytics.attempted(_kind.name, attempt.elapsed);
       _saved = manager.configs.where((c) => c.id == id).firstOrNull;
       password.clear();
       return !_disposed;
     } catch (error) {
-      _analytics?.attempted(_kind.name, attempt.elapsed, error: error);
+      // Closing the form has already reported an attempt that it gave up.
+      if (!_disposed || _attempt == null) {
+        _analytics.attempted(_kind.name, attempt.elapsed, error: error);
+      }
       if (!_disposed) {
         if (_kind.oauth &&
             error is PluginException &&
@@ -1077,6 +1084,7 @@ class SourceFormController extends ChangeNotifier {
       }
       return false;
     } finally {
+      _attempt = null;
       _busy = false;
       _notify();
     }
@@ -1084,7 +1092,10 @@ class SourceFormController extends ChangeNotifier {
 
   @override
   void dispose() {
-    _analytics?.closed(_kind.name);
+    if (_attempt case final attempt?) {
+      _analytics.attempted(_kind.name, attempt.elapsed, cancelled: true);
+    }
+    _analytics.closed(_kind.name);
     _disposed = true;
     _loginGeneration++;
     cancelCloudLogin();

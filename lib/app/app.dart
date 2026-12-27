@@ -102,8 +102,7 @@ class _OpenPlayXAppState extends State<OpenPlayXApp> {
             return AnnotatedRegion<SystemUiOverlayStyle>(
               value: appSystemUiStyle(Theme.of(context).brightness),
               child: Listener(
-                onPointerUp: (event) =>
-                    AnalyticsService.instance.interaction(event.position),
+                onPointerUp: (_) => AnalyticsService.instance.interaction(),
                 child: AppBackground(
                   decoration: BoxDecoration(
                     color: ShadTheme.of(context).colorScheme.background,

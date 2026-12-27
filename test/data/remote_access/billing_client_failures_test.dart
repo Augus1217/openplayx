@@ -13,6 +13,8 @@ import 'package:openplayx/data/configuration/configuration_database.dart';
 import 'package:openplayx/data/remote_access/billing_client.dart';
 import 'package:openplayx/data/remote_access/relay_subscription.dart';
 
+import '../../support/analytics_recorder.dart';
+
 class _Store implements BillingStore {
   final updates = StreamController<List<PurchaseDetails>>.broadcast();
   Future<void> close() => updates.close();
@@ -190,6 +192,18 @@ void main() {
       null,
     ),
   );
+  test('only the page with the plans counts as a view of them', () async {
+    final events = recordAnalytics();
+    final f = _Billing('apple');
+    addTearDown(f.close);
+    // The traffic usage and the overview of the current plan.
+    await f.client.load(includeStore: false);
+    await f.client.load();
+    expect(events.of('pricing_viewed'), isEmpty);
+    f.client.plansShown();
+    f.client.plansShown();
+    expect(events.of('pricing_viewed'), hasLength(1));
+  });
   test('pending, canceled and rejected store callbacks never finish an unverified purchase', () async {
     final f = _Billing('apple');
     addTearDown(f.close);

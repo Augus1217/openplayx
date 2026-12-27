@@ -212,7 +212,7 @@ class _PluginGroupPageState extends State<PluginGroupPage> {
     }
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        settings: const RouteSettings(name: 'AppPage'),
+        settings: const RouteSettings(name: 'PluginDetails'),
         builder: (_) => AppPage(
           pageContext: PageContextData(
             pageType: 'plugin_detail',
@@ -262,7 +262,7 @@ class _PluginGroupPageState extends State<PluginGroupPage> {
     }
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        settings: const RouteSettings(name: 'AppPage'),
+        settings: const RouteSettings(name: 'ExternalServiceDetails'),
         builder: (route) => AppPage(
           pageContext: PageContextData(
             pageType: 'external_service_detail',
@@ -419,6 +419,7 @@ class _PluginGroupPageState extends State<PluginGroupPage> {
   void _openAdvanced(BuildContext context, String pluginId) =>
       Navigator.of(context).push(
         MaterialPageRoute<void>(
+          settings: const RouteSettings(name: 'PluginDiagnosticsPage'),
           builder: (_) => AppPage(
             pageContext: PageContextData(
               pageType: 'plugin_diagnostics',
@@ -870,6 +871,7 @@ class _McpConnectionMethodPage extends StatelessWidget {
 
   void _openConnectors(BuildContext context) => Navigator.of(context).push(
     MaterialPageRoute<void>(
+      settings: const RouteSettings(name: 'PluginMcpConnectorsPage'),
       builder: (_) => AppPage(
         pageContext: const PageContextData(pageType: 'plugin_mcp_connectors'),
         title: Text(appStrings.pluginMcpConnectorTitle),
@@ -903,6 +905,9 @@ class _McpConnectionMethodPage extends StatelessWidget {
                         chevron: true,
                         onTap: () => Navigator.of(context).push(
                           MaterialPageRoute<void>(
+                            settings: const RouteSettings(
+                              name: 'ExternalServiceDetails',
+                            ),
                             builder: (_) => AppPage(
                               pageContext: PageContextData(
                                 pageType: 'external_service',
@@ -951,6 +956,9 @@ class _McpConnectionMethodPage extends StatelessWidget {
                 onTap: () async {
                   final saved = await Navigator.of(context).push<bool>(
                     MaterialPageRoute<bool>(
+                      settings: const RouteSettings(
+                        name: 'ExternalServiceConfigPage',
+                      ),
                       builder: (_) => ExternalServiceConfigPage(
                         setup: setup,
                         scope: ExternalServiceScope.mcp,

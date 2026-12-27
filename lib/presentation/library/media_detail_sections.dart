@@ -609,7 +609,7 @@ extension _DetailSections on _MediaDetailPageState {
     final header = '$label · ${l.detailEpisodeCount(episodes.length)}';
     Navigator.of(context).push<void>(
       MaterialPageRoute(
-        settings: const RouteSettings(name: 'AppPage'),
+        settings: const RouteSettings(name: 'EpisodeListPage'),
         builder: (_) => AppPage(
           pageContext: PageContextData(
             pageType: 'episode_list',

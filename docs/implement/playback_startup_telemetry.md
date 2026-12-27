@@ -2,9 +2,10 @@
 
 The PostHog event `playback_startup_completed` is the primary startup outcome.
 Each attempt emits one `playback_requested`, then one terminal outcome with
-`status=success|failed|cancelled|timeout`. A successful attempt also emits
-`playback_started`. Both events share `playback_id` with playback progress and
-completion. Only successful outcomes have `startup_ms`; every outcome has
+`status=success|failed|cancelled|timeout`. Both events share `playback_id` with
+playback progress and completion. Up to 1.1.8 a successful attempt also emitted
+`playback_started`. `playback_failed` is only for an error after a successful
+start. Only successful outcomes have `startup_ms`; every outcome has
 `duration_ms`. `startup_metric_version=2` separates this instrumentation from
 the older playing-state-only startup metric.
 

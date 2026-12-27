@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import '../../../capabilities/subtitles/online_subtitle_ranking.dart';
 import '../../../capabilities/subtitles/opensubtitles_service.dart';
 import '../../../core/capabilities/source_capability.dart';
+import '../../../data/analytics/analytics_service.dart';
+import '../../../data/analytics/failure_reason.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../shared/adaptations/tv/tv_action.dart';
 import '../../shared/adaptations/tv/tv_text_input.dart';
@@ -127,6 +129,15 @@ class _OnlineSubtitlePanelState extends State<OnlineSubtitlePanel> {
       _error = null;
       _searched = true;
     });
+    final timer = Stopwatch()..start();
+    void report({int? found, Object? error}) => unawaited(
+      AnalyticsService.instance.capture('online_subtitle_search_completed', {
+        // Another search or closing the panel replaced this one.
+        ...taskOutcome(error, cancelled: !mounted || epoch != _searchEpoch),
+        'duration_ms': timer.elapsedMilliseconds,
+        'item_count': ?found,
+      }),
+    );
     try {
       var list = await widget.transport.search(
         query: canUseIds ? null : query,
@@ -145,6 +156,7 @@ class _OnlineSubtitlePanelState extends State<OnlineSubtitlePanel> {
           languages: _language.isEmpty ? null : _language,
         );
       }
+      report(found: list.length);
       if (!mounted || epoch != _searchEpoch) return;
       setState(() {
         _results = rankOnlineSubtitles(
@@ -159,12 +171,14 @@ class _OnlineSubtitlePanelState extends State<OnlineSubtitlePanel> {
         _loading = false;
       });
     } on PluginException catch (e) {
+      report(error: e);
       if (!mounted || epoch != _searchEpoch) return;
       setState(() {
         _error = e.message;
         _loading = false;
       });
-    } catch (_) {
+    } catch (error) {
+      report(error: error);
       if (!mounted || epoch != _searchEpoch) return;
       setState(() {
         _error = l.errOpenSubtitlesUnavailable;
@@ -179,6 +193,13 @@ class _OnlineSubtitlePanelState extends State<OnlineSubtitlePanel> {
       _downloadingFileId = item.fileId;
       _error = null;
     });
+    final timer = Stopwatch()..start();
+    void report(Map<String, Object> outcome) => unawaited(
+      AnalyticsService.instance.capture('online_subtitle_download_completed', {
+        ...outcome,
+        'duration_ms': timer.elapsedMilliseconds,
+      }),
+    );
     try {
       final bool applied;
       if (widget.onDownloadAndApply case final custom?) {
@@ -186,9 +207,18 @@ class _OnlineSubtitlePanelState extends State<OnlineSubtitlePanel> {
       } else {
         final download = await widget.transport.requestDownload(item.fileId);
         final localUri = await widget.transport.downloadToFile(download);
-        if (!mounted) return;
+        if (!mounted) {
+          report(taskOutcome(null, cancelled: true));
+          return;
+        }
         applied = await widget.onApplySubtitle(localUri, item.displayTitle);
       }
+      // Downloaded, but the player refused the file, or the panel was closed.
+      report(
+        applied || !mounted
+            ? taskOutcome(null, cancelled: !applied)
+            : const {'status': 'failed', 'error_category': 'unsupported'},
+      );
       if (!mounted) return;
       if (applied) {
         widget.close();
@@ -196,8 +226,10 @@ class _OnlineSubtitlePanelState extends State<OnlineSubtitlePanel> {
         setState(() => _error = l.errOpenSubtitlesUnavailable);
       }
     } on PluginException catch (e) {
+      report(taskOutcome(e, cancelled: !mounted));
       if (mounted) setState(() => _error = e.message);
-    } catch (_) {
+    } catch (error) {
+      report(taskOutcome(error, cancelled: !mounted));
       if (mounted) setState(() => _error = l.errOpenSubtitlesUnavailable);
     } finally {
       if (mounted) setState(() => _downloadingFileId = null);

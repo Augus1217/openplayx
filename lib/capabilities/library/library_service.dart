@@ -5,7 +5,7 @@ import '../space/space_model.dart';
 import '../sync/space_events_lifecycle.dart';
 
 import '../../data/analytics/analytics_service.dart';
-import '../../data/analytics/failure_category.dart';
+import '../../data/analytics/failure_reason.dart';
 import '../../data/diagnostics/diagnostics_bootstrap.dart';
 
 import 'dart:io';
@@ -946,9 +946,8 @@ class LibraryService {
   /// successful traversal marks old observations unavailable; failures retain data.
   Future<void> scan(String fileSource, SourceManager sources) async {
     if (!_running.add(fileSource)) throw StateError(appStrings.errScanRunning);
-    var analyticsSuccess = false;
+    Object? analyticsFailure;
     var analyticsSourceType = 'unknown';
-    String? analyticsErrorCategory;
     final analyticsTimer = Stopwatch()..start();
     var analyticsCount = 0;
     var batch = _id();
@@ -1052,15 +1051,8 @@ class LibraryService {
         });
       }
       _sync.captureScanClock(fileSource);
-      analyticsSuccess = true;
     } catch (error) {
-      analyticsErrorCategory = analyticsFailureCategory(
-        error is PluginException
-            ? error.code
-            : error is TimeoutException
-            ? 'timeout'
-            : null,
-      );
+      analyticsFailure = error;
       try {
         await write(_markScanFailed, (
           error is PluginException
@@ -1077,12 +1069,14 @@ class LibraryService {
       notifyChanged();
       unawaited(
         AnalyticsService.instance.capture('library_scan_completed', {
-          'success': analyticsSuccess,
+          // Closing the library stops a scan, which resumes next time.
+          ...taskOutcome(
+            analyticsFailure,
+            cancelled: analyticsFailure != null && _closeRequested,
+          ),
           'source_type': analyticsSourceType,
           'duration_ms': analyticsTimer.elapsedMilliseconds,
           'item_count': analyticsCount,
-          if (!analyticsSuccess && analyticsErrorCategory != null)
-            'error_category': analyticsErrorCategory,
         }),
       );
       if (_closeRequested && _running.isEmpty) _closeDatabase();

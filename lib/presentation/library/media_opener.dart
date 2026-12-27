@@ -140,6 +140,7 @@ mixin MediaOpener<T extends StatefulWidget> on State<T> {
           if (action == 'diagnose' && mounted && detail.mounted) {
             final retry = await Navigator.of(detail).push<bool>(
               MaterialPageRoute(
+                settings: const RouteSettings(name: 'DiagnosticsPage'),
                 builder: (_) => DiagnosticsPage(
                   health: health,
                   playbackFailure: failure,

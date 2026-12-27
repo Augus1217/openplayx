@@ -135,6 +135,7 @@ class _AccountSyncPageState extends State<AccountSyncPage>
     final owner = sync.accountId;
     await Navigator.of(context).push<bool>(
       MaterialPageRoute(
+        settings: const RouteSettings(name: 'SpacePasswordPage'),
         builder: (_) => SpacePasswordPage(space: sync, change: true),
       ),
     );
@@ -209,6 +210,7 @@ class _AccountSyncPageState extends State<AccountSyncPage>
     if (sync.accountId == null) {
       final connected = await Navigator.of(context).push<bool>(
         MaterialPageRoute(
+          settings: const RouteSettings(name: 'SyncSpaceSetupPage'),
           builder: (_) => SyncSpaceSetupPage(
             space: sync,
             loginWithEmail: _loginWithEmail,
@@ -525,6 +527,7 @@ class _AccountSyncPageState extends State<AccountSyncPage>
   void _openBilling({bool fromMemberLimit = false}) {
     Navigator.of(context).push<void>(
       MaterialPageRoute(
+        settings: const RouteSettings(name: 'BillingPage'),
         builder: (_) => BillingPage(
           sources: widget.sources,
           space: sync,
@@ -748,6 +751,7 @@ class _AccountSyncPageState extends State<AccountSyncPage>
                 final owner = sync.accountId;
                 final added = await Navigator.of(context).push<bool>(
                   MaterialPageRoute(
+                    settings: const RouteSettings(name: 'SyncSpaceApprovePage'),
                     builder: (_) => SyncSpaceApprovePage(
                       space: sync,
                       openPlans: () => _openBilling(fromMemberLimit: true),
@@ -1153,6 +1157,7 @@ class _AccountSyncPageState extends State<AccountSyncPage>
                   onTap: () => Navigator.push(
                     context,
                     MaterialPageRoute<void>(
+                      settings: const RouteSettings(name: 'SyncHistoryPage'),
                       builder: (_) => SyncHistoryPage(
                         space: sync,
                         resource: r,
@@ -1188,7 +1193,10 @@ class _AccountSyncPageState extends State<AccountSyncPage>
   Future<void> _bindConnector() async {
     final owner = sync.accountId;
     final bound = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(builder: (_) => ConnectorBindingPage(space: sync)),
+      MaterialPageRoute(
+        settings: const RouteSettings(name: 'ConnectorBindingPage'),
+        builder: (_) => ConnectorBindingPage(space: sync),
+      ),
     );
     if (bound == true && mounted && sync.accountId == owner && _canManage) {
       await _run(sync.loadSpaceOverview);
@@ -1363,6 +1371,7 @@ class _AccountSyncPageState extends State<AccountSyncPage>
             chevron: true,
             onTap: () => Navigator.of(context).push<void>(
               MaterialPageRoute(
+                settings: const RouteSettings(name: 'UsagePage'),
                 builder: (_) => UsagePage(
                   sources: widget.sources,
                   space: sync,
@@ -1556,6 +1565,7 @@ class _AccountSyncPageState extends State<AccountSyncPage>
       open: allowSnapshotPreview
           ? () => Navigator.of(context).push<void>(
               MaterialPageRoute(
+                settings: const RouteSettings(name: 'AccountSyncPage'),
                 builder: (_) => AccountSyncPage(
                   library: widget.library,
                   sources: widget.sources,

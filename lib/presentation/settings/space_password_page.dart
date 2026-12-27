@@ -18,6 +18,7 @@ import '../shared/components/forms/text_context_menu.dart';
 Future<({String? password})?> collectSpacePassword(BuildContext context) =>
     Navigator.of(context).push<({String? password})>(
       MaterialPageRoute(
+        settings: const RouteSettings(name: 'SpacePasswordPage'),
         builder: (_) => const SpacePasswordPage(allowSkip: true),
       ),
     );
@@ -41,6 +42,7 @@ Future<bool> ensureSpacePassword(
     return true;
   return await Navigator.of(context).push<bool>(
         MaterialPageRoute(
+          settings: const RouteSettings(name: 'SpacePasswordPage'),
           builder: (_) => SpacePasswordPage(
             space: space,
             initial: status,
@@ -184,6 +186,7 @@ class _SpacePasswordPageState extends State<SpacePasswordPage> {
       if (_step == _PasswordStep.reset) {
         final done = await Navigator.of(context).push<bool>(
           MaterialPageRoute(
+            settings: const RouteSettings(name: 'platform_login'),
             builder: (_) => PlatformLoginPage(
               email: widget.space!.email,
               login: widget.space!.login,
@@ -539,6 +542,9 @@ class _SpacePasswordPageState extends State<SpacePasswordPage> {
                     : () async {
                         await Navigator.of(context).push<bool>(
                           MaterialPageRoute(
+                            settings: const RouteSettings(
+                              name: 'sync_space_join',
+                            ),
                             builder: (_) => SyncSpaceJoinPage(
                               space: widget.space!,
                               keyOnly: true,

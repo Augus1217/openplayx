@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -9,6 +11,8 @@ import 'package:openplayx/presentation/shared/adaptive/app_experience.dart';
 import 'package:openplayx/presentation/shared/components/settings/settings_section.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+
+import '../../support/analytics_recorder.dart';
 
 enum _Device { phone, desktop, tv }
 
@@ -66,6 +70,31 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     debugDefaultTargetPlatformOverride = null;
   }
+
+  testWidgets('wide settings report the category that is shown', (
+    tester,
+  ) async {
+    final events = recordAnalytics();
+    await open(tester, _Device.desktop, 'About OpenPlayX');
+    Object? shown() => events.of(r'$screen').last[r'$screen_name'];
+    final category = shown();
+    expect(category, startsWith('settings_'));
+    final inner = Navigator.of(tester.element(version));
+    unawaited(
+      inner.push<void>(
+        MaterialPageRoute(
+          settings: const RouteSettings(name: 'SettingsChoicePage'),
+          builder: (_) => const SizedBox(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(shown(), 'SettingsChoicePage');
+    inner.pop();
+    await tester.pumpAndSettle();
+    expect(shown(), category);
+    await close(tester);
+  });
 
   Future<void> press(WidgetTester tester, LogicalKeyboardKey key) async {
     await tester.sendKeyEvent(key);

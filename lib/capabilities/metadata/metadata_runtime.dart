@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 
 import '../sources/source_manager.dart';
 import '../library/library_service.dart';
+import '../../data/analytics/background_reports.dart';
 import 'metadata_background.dart';
 import 'metadata_queue_runner.dart';
 import '../sync/space_upload_runtime.dart';
@@ -95,6 +96,7 @@ class MetadataRuntime with WidgetsBindingObserver {
     if (_closed || library.isClosing || _refreshing || _tvosBackground) return;
     _refreshing = true;
     try {
+      BackgroundReports.send(library.configuration);
       await sources.reload();
       if (_closed || library.isClosing) return;
       final config =

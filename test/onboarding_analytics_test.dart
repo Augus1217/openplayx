@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -15,12 +16,14 @@ import 'app_test_host.dart';
 
 class _Manager extends SourceManager {
   Object? failure;
+  Completer<void>? pending;
   @override
   Future<void> load() async {}
   @override
   Future<String?> storedSecret(String id) async => null;
   @override
   Future<void> testDraft(SourceConfig draft, String secret) async {
+    await pending?.future;
     if (failure case final error?) throw error;
   }
 
@@ -91,6 +94,58 @@ void main() {
         'duration_ms': isA<int>(),
       });
       expect('$sent', isNot(contains('secret')));
+    },
+  );
+
+  test('closing the form gives up the attempt in progress', () async {
+    final manager = _Manager()..pending = Completer();
+    final form = SourceFormController(
+      manager: manager,
+      initialKind: SourceKind.smb,
+      onFailure: (_) {},
+    );
+    form.address.text = 'nas';
+    final saving = form.save();
+    await Future<void>.delayed(Duration.zero);
+    form.dispose();
+    manager.pending!.complete();
+    expect(await saving, isFalse);
+    expect(
+      sent.where((e) => e.$1 == 'source_connect_attempted').single.$2['status'],
+      'cancelled',
+    );
+    expect(last('source_form_closed')['attempt_count'], 1);
+  });
+
+  test(
+    'editing a source is a connection result, not an attempt to add one',
+    () async {
+      final manager = _Manager();
+      final failures = <String>[];
+      final form = SourceFormController(
+        manager: manager,
+        initial: const SourceConfig(
+          id: 'nas',
+          kind: SourceKind.smb,
+          name: 'NAS',
+          address: 'nas',
+          username: 'user',
+          hasSecret: true,
+        ),
+        onFailure: (message) => failures.add(message),
+      );
+      form.address.text = 'nas';
+      expect(await form.save(), isTrue, reason: '$failures');
+      manager.failure = const PluginException('timeout', '');
+      expect(await form.save(), isFalse);
+      form.dispose();
+      expect(
+        [for (final (name, properties) in sent) (name, properties['status'])],
+        [
+          ('source_connection_completed', 'success'),
+          ('source_connection_completed', 'failed'),
+        ],
+      );
     },
   );
 

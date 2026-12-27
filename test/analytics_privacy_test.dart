@@ -32,7 +32,7 @@ void main() {
         'screen_name': 'MediaDetailPage',
         'playback_id': 'attempt-123',
         'completed': true,
-        'timezone_offset_minutes': -660,
+        'position_ms': -660,
         'startup_ms': double.nan,
         'buffering_ms': double.infinity,
         'item_count': 999999999999,
@@ -46,7 +46,7 @@ void main() {
         'screen_name': 'MediaDetailPage',
         'playback_id': 'attempt-123',
         'completed': true,
-        'timezone_offset_minutes': -660,
+        'position_ms': -660,
       },
     );
   });
@@ -65,23 +65,20 @@ void main() {
   test('private paths, credentials, conversations and forged enum values are dropped', () {
     final safe = AnalyticsService.sanitize({
       'source_type': 'smb',
-      'success': true,
+      'completed': true,
       'server': 'smb://private-host/films',
       'filename': 'Private Movie.mkv',
       'password': 'must-not-leave-device',
       'prompt': 'private conversation',
       'error_category': 'failed at /Users/example/private.mkv',
     });
-    expect(safe, {'source_type': 'smb', 'success': true});
+    expect(safe, {'source_type': 'smb', 'completed': true});
   });
   test('unconfigured debug builds do not initialize analytics', () async {
     expect(AnalyticsService.instance.configured, isFalse);
     await AnalyticsService.instance.load();
     expect(AnalyticsService.instance.enabled, isFalse);
-    await AnalyticsService.instance.capture('playback_started');
-    await AnalyticsService.instance.capture('unexpected_event', {
-      'secret': 'private',
-    });
+    await AnalyticsService.instance.capture('playback_requested');
     expect(AnalyticsService.instance.enabled, isFalse);
   });
 

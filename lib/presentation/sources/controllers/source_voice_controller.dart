@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../../assistant/voice/source_voice_service.dart';
 import '../../../assistant/voice/voice_service.dart';
+import '../../../data/analytics/voice_analytics.dart';
 
 /// The recorder and the recognizer behind "fill in by voice".
 class SourceVoice {
@@ -45,6 +46,9 @@ class SourceVoiceController extends ChangeNotifier {
   SourceVoiceDraft? result;
 
   bool _disposed = false;
+
+  /// Runs from the end of the recording.
+  Stopwatch? _recognition;
   Future<void>? _starting;
   Timer? _limit;
   StreamSubscription<double>? _levelSub;
@@ -61,6 +65,7 @@ class SourceVoiceController extends ChangeNotifier {
       return Future.value();
     }
     error = null;
+    _recognition = null;
     _move(SourceVoiceStep.starting);
     return _starting = _start();
   }
@@ -99,7 +104,10 @@ class SourceVoiceController extends ChangeNotifier {
     }
     if (_disposed) return;
     try {
+      _recognition = Stopwatch()..start();
       result = await recognizer.recognize(audio, language);
+      if (_disposed) return;
+      reportVoiceInput('source_form', recognition: _recognition!.elapsed);
       _move(SourceVoiceStep.done);
     } catch (e) {
       await _fail(e, 'recognition');
@@ -112,7 +120,13 @@ class SourceVoiceController extends ChangeNotifier {
     try {
       await recorder.cancel();
     } catch (_) {}
+    if (_disposed) return;
     error = cause is VoiceFailure ? cause.code : fallback;
+    reportVoiceInput(
+      'source_form',
+      errorCode: error,
+      recognition: _recognition?.elapsed,
+    );
     _move(SourceVoiceStep.failed);
   }
 
@@ -125,6 +139,11 @@ class SourceVoiceController extends ChangeNotifier {
 
   @override
   void dispose() {
+    if (_step == SourceVoiceStep.starting ||
+        _step == SourceVoiceStep.recording ||
+        _step == SourceVoiceStep.recognizing) {
+      reportVoiceInput('source_form', cancelled: true);
+    }
     _disposed = true;
     _endRecording();
     recognizer.cancel();

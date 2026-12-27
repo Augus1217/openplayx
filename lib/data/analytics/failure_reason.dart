@@ -27,6 +27,8 @@ String? failureReason(Object error) => switch (error) {
         ? 'host_lookup'
         : _refused.contains(osError?.errorCode)
         ? 'connection_refused'
+        : _inUse.contains(osError?.errorCode)
+        ? 'port_in_use'
         : 'unreachable',
   http.ClientException() => 'unreachable',
   HttpException() || FormatException() || TypeError() => 'invalid_response',
@@ -35,6 +37,9 @@ String? failureReason(Object error) => switch (error) {
 
 /// ECONNREFUSED on macOS and iOS, Linux and Android, and Windows.
 const _refused = {61, 111, 1225, 10061};
+
+/// EADDRINUSE on the same systems: a local server could not start.
+const _inUse = {48, 98, 10048};
 
 /// For a response that is neither a sign-in problem nor a missing file.
 String httpFailureReason(int status) =>
@@ -50,11 +55,22 @@ String openFailureCategory(Object error) => switch (failureReason(error)) {
   'server_error' => 'provider',
   'invalid_response' => 'protocol',
   'timeout' => 'timeout',
-  'tls' ||
-  'host_lookup' ||
-  'connection_refused' ||
-  'unreachable' => 'network',
+  'port_in_use' => 'configuration',
+  'tls' || 'host_lookup' || 'connection_refused' || 'unreachable' => 'network',
   // An unknown error is no evidence of a network problem.
   'other' => 'unknown',
   _ => analyticsFailureCategory(error is PluginException ? error.code : null),
 };
+
+/// `status` and, for a failure, its cause: how every finished task reports.
+Map<String, Object> taskOutcome(Object? error, {bool cancelled = false}) {
+  if (cancelled || error is PluginException && error.code == 'cancelled') {
+    return const {'status': 'cancelled'};
+  }
+  if (error == null) return const {'status': 'success'};
+  return {
+    'status': 'failed',
+    'error_category': openFailureCategory(error),
+    'failure_reason': ?failureReason(error),
+  };
+}

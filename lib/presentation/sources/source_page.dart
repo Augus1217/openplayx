@@ -338,6 +338,7 @@ class _SourcePageState extends State<SourcePage> {
     if (library == null) return;
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
+        settings: const RouteSettings(name: 'AccountSyncPage'),
         builder: (_) =>
             AccountSyncPage(sources: widget.manager, library: library),
       ),

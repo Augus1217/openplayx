@@ -47,7 +47,6 @@ void main() {
       await service.capture('subtitle_generation_completed', {
         'backend': 'local',
         'status': 'success',
-        'filename': 'private.mkv',
       });
       await Posthog().flush();
       final subtitle = events.singleWhere(
@@ -56,7 +55,6 @@ void main() {
       final properties = subtitle['properties'] as Map;
       expect(properties['platform'], 'tizen');
       expect(properties['backend'], 'local');
-      expect(properties.containsKey('filename'), isFalse);
       expect(
         events.any((event) => event['event'] == 'app_session_started'),
         isTrue,

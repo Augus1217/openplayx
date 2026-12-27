@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../capabilities/playback/adapters/player_engines.dart';
 import '../../capabilities/playback/smooth_motion_model.dart';
 import '../../core/format/byte_size.dart';
+import '../../data/analytics/analytics_service.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../player/state/desktop_chrome.dart';
 import '../player/state/player_prefs.dart';
@@ -106,6 +109,13 @@ class PlayerPrefsSection extends StatelessWidget {
         destructive: true,
       );
       if (!confirmed) return;
+      if (settings.smoothMotion) {
+        unawaited(
+          AnalyticsService.instance.capture('smooth_motion_changed', {
+            'smooth_motion': false,
+          }),
+        );
+      }
       await settings.setSmoothMotion(false);
       await model.remove();
     }
@@ -210,7 +220,9 @@ class PlayerPrefsSection extends StatelessWidget {
               chevron: true,
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                  settings: const RouteSettings(name: 'AppPage'),
+                  settings: const RouteSettings(
+                    name: 'settings_player_shortcuts',
+                  ),
                   builder: (_) => const PlayerKeysPage(),
                 ),
               ),

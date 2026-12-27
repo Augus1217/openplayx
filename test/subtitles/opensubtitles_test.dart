@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -19,6 +20,7 @@ import 'package:openplayx/presentation/shared/foundations/theme/app_palette.dart
 import 'package:sqlite3/sqlite3.dart';
 
 import '../app_test_host.dart';
+import '../support/analytics_recorder.dart';
 
 class _RealHttpOverrides extends HttpOverrides {}
 
@@ -193,6 +195,7 @@ void main() {
   testWidgets('OnlineSubtitlePanel searches and applies downloaded subtitle', (
     tester,
   ) async {
+    final events = recordAnalytics();
     final transport = _FakeOpenSubtitlesTransport();
     Uri? appliedUri;
     var closed = false;
@@ -223,6 +226,42 @@ void main() {
 
     expect(appliedUri, Uri.file('/tmp/inception.srt'));
     expect(closed, isTrue);
+    final search = events.of('online_subtitle_search_completed').single;
+    expect(search['status'], 'success');
+    expect(search['item_count'], 1);
+    final download = events.of('online_subtitle_download_completed').single;
+    expect(download['status'], 'success');
+    expect(events.toString().toLowerCase(), isNot(contains('inception')));
+  });
+
+  testWidgets('closing the panel cancels its download', (tester) async {
+    final events = recordAnalytics();
+    final applied = Completer<bool>();
+    await tester.pumpWidget(
+      TestApp(
+        home: PlayerTheme(
+          child: Scaffold(
+            body: OnlineSubtitlePanel(
+              transport: _FakeOpenSubtitlesTransport(),
+              initialQuery: 'Inception',
+              onApplySubtitle: (_, _) async => true,
+              onDownloadAndApply: (_, _) => applied.future,
+              close: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('online-sub-item-777')));
+    await tester.pump();
+    await tester.pumpWidget(const SizedBox());
+    applied.complete(false);
+    await tester.pump();
+    expect(
+      events.of('online_subtitle_download_completed').single['status'],
+      'cancelled',
+    );
   });
 
   testWidgets('language chips stay readable when the App theme is light', (
@@ -255,6 +294,7 @@ void main() {
   testWidgets('a failed search is not also reported as no match', (
     tester,
   ) async {
+    final events = recordAnalytics();
     await tester.pumpWidget(
       TestApp(
         home: PlayerTheme(
@@ -276,6 +316,9 @@ void main() {
     );
     expect(find.text('service down'), findsOneWidget);
     expect(find.text(l.openSubtitlesEmpty), findsNothing);
+    final search = events.of('online_subtitle_search_completed').single;
+    expect(search['status'], 'failed');
+    expect(search['error_category'], 'provider');
   });
 
   test('platform 404 is notFound only when OpenSubtitles reports it', () async {

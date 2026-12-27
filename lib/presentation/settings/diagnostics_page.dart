@@ -93,6 +93,7 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
   Future<void> _openArea(HealthArea area) async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
+        settings: const RouteSettings(name: 'HealthDetailPage'),
         builder: (_) => _HealthDetailPage(
           health: _health,
           area: area,
@@ -124,6 +125,7 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
     );
     Navigator.of(context).push<void>(
       MaterialPageRoute(
+        settings: const RouteSettings(name: 'DiagnosticReportPage'),
         builder: (_) => _DiagnosticReportPage(
           readings: _readings,
           playbackFailure: widget.playbackFailure,
@@ -681,9 +683,14 @@ class _HealthDetailPageState extends State<_HealthDetailPage> {
                         onTap: dest == null
                             ? null
                             : () async {
-                                await Navigator.of(
-                                  context,
-                                ).push<void>(MaterialPageRoute(builder: dest));
+                                await Navigator.of(context).push<void>(
+                                  MaterialPageRoute(
+                                    settings: const RouteSettings(
+                                      name: 'ExternalServiceDetails',
+                                    ),
+                                    builder: dest,
+                                  ),
+                                );
                                 if (mounted) {
                                   unawaited(_check(probeRemote: false));
                                 }
@@ -714,8 +721,14 @@ class _HealthDetailPageState extends State<_HealthDetailPage> {
                   title: l.diagOpenSettings,
                   chevron: true,
                   onTap: () async {
-                    await Navigator.of(context)
-                        .push<void>(MaterialPageRoute(builder: destination));
+                    await Navigator.of(context).push<void>(
+                      MaterialPageRoute(
+                        settings: RouteSettings(
+                          name: 'diagnostics_${widget.area.name}',
+                        ),
+                        builder: destination,
+                      ),
+                    );
                     if (mounted) unawaited(_check(probeRemote: false));
                   },
                 ),

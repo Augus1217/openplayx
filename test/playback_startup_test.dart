@@ -5,6 +5,10 @@ import 'package:openplayx/data/analytics/playback_startup_reporting.dart';
 import 'package:openplayx/data/analytics/analytics_service.dart';
 import 'package:openplayx_playback/playback.dart';
 
+/// A successful start; there is no event of its own for it.
+bool started((String, Map<String, Object>) event) =>
+    event.$1 == 'playback_startup_completed' && event.$2['status'] == 'success';
+
 void main() {
   test('one attempt includes resolution, player preparation and first output; playing is not presentation', () {
     var clock = Duration.zero;
@@ -25,7 +29,7 @@ void main() {
     startup.mark('open_started_ms');
     clock = const Duration(seconds: 5);
     tracker.update(const PlayerSnapshot(status: PlaybackStatus.playing));
-    expect(events.where((e) => e.$1 == 'playback_started'), isEmpty);
+    expect(events.where(started), isEmpty);
     clock = const Duration(seconds: 7);
     startup.presented('displayed_frame', sampleIntervalMs: 100);
     startup.presented('displayed_frame');
@@ -40,7 +44,12 @@ void main() {
     expect(result['startup_ms'], 7000);
     expect(result['status'], 'success');
     expect(events.where((e) => e.$1 == 'playback_requested').length, 1);
-    expect(events.where((e) => e.$1 == 'playback_started').length, 1);
+    expect(events.where(started).length, 1);
+    expect(events.map((e) => e.$1).toSet(), {
+      'playback_requested',
+      'playback_startup_completed',
+      'playback_finished',
+    });
     expect(events.map((e) => e.$2['playback_id']).toSet(), {startup.id});
   });
 
@@ -53,7 +62,7 @@ void main() {
         s.finish(status);
         s.presented('displayed_frame');
         s.cancelIfUnclaimed();
-        expect(events.where((e) => e.$1 == 'playback_started'), isEmpty);
+        expect(events.where(started), isEmpty);
         expect(events.last.$2['status'], status);
         expect(events.last.$2.containsKey('startup_ms'), isFalse);
         expect(
@@ -75,7 +84,7 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
     expect(s.pending, isFalse);
     expect(events.last.$2['status'], 'timeout');
-    expect(events.where((e) => e.$1 == 'playback_started'), isEmpty);
+    expect(events.where(started), isEmpty);
   });
 
   test(

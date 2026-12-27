@@ -86,11 +86,11 @@ void main() {
           'channel': 'mixin.one/window_controller/child',
           'method': 'analytics_event',
           'arguments': {
-            'event': 'window_test',
+            'event': 'picture_in_picture_started',
             'properties': {
-              'name': 'player',
-              'count': 1,
-              'active': true,
+              'playback_id': 'player',
+              'duration_ms': 1,
+              'status': 'success',
               'nested': {'discard': true},
             },
           },

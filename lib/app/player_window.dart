@@ -54,9 +54,27 @@ Future<void> initializeAnalyticsWindowBridge() async {
         }
       }
       final event = data['event'] as String;
+      if (event == AnalyticsService.windowTap) {
+        AnalyticsService.instance.countWindowTap();
+        return null;
+      }
+      if (event == r'$screen') {
+        AnalyticsService.instance.windowScreen(
+          properties[r'$screen_name'] as String? ?? 'player',
+        );
+        return null;
+      }
+      if (event == AnalyticsService.windowVisibility) {
+        final window = properties['window'] as String;
+        final visible = properties['visible'] == true;
+        // A message can arrive after its window is gone.
+        if (!visible || _windowSessions.containsKey(window)) {
+          AnalyticsService.instance.windowVisible(window, visible);
+        }
+        return null;
+      }
       final startup = _windowStartups[properties['playback_id']];
-      if (startup != null &&
-          {'playback_started', 'playback_startup_completed'}.contains(event)) {
+      if (startup != null && event == 'playback_startup_completed') {
         for (final entry in startup.properties.entries) {
           if ({
             'cache_read_bytes',
@@ -69,9 +87,6 @@ Future<void> initializeAnalyticsWindowBridge() async {
             properties[entry.key] = entry.value;
           }
         }
-      }
-      if (startup != null && event == 'playback_started') {
-        startup.completeTransfer();
       }
       if (startup != null && event == 'playback_startup_completed') {
         _windowStartups.remove(startup.id);
@@ -255,6 +270,7 @@ class _WindowSession {
   Future<void> close() async {
     closed = true;
     _windowSessions.remove(key);
+    AnalyticsService.instance.windowVisible(key, false);
     await _path?.dispose();
     await Future.wait(_media.keys.toList().map(release));
   }
@@ -620,9 +636,21 @@ class _PlayerWindowPageState extends State<PlayerWindowPage> {
   bool _unmounted = false;
   Future<void>? _closed;
 
+  late final AppLifecycleListener _lifecycle;
+  void _visible(bool visible) {
+    if (widget.request['session'] case final String session) {
+      AnalyticsService.instance.windowVisible(session, visible);
+    }
+  }
+
   @override
   void initState() {
     super.initState();
+    _visible(true);
+    _lifecycle = AppLifecycleListener(
+      onShow: () => _visible(true),
+      onHide: () => _visible(false),
+    );
     // The runner holds back a native close request (title-bar button, Alt+F4)
     // and asks us to stop playback first; `close` then really closes it.
     _nativeChannel.setMethodCallHandler((call) async {
@@ -819,6 +847,7 @@ class _PlayerWindowPageState extends State<PlayerWindowPage> {
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     _nativeChannel.setMethodCallHandler(null);
     super.dispose();
   }

@@ -6,6 +6,7 @@ import 'dart:async';
 
 import '../../data/analytics/activation_analytics.dart';
 import '../../data/analytics/analytics_service.dart';
+import '../../data/analytics/failure_category.dart';
 
 import 'dart:convert';
 import 'dart:io';
@@ -749,6 +750,7 @@ class SubtitleGenerationService {
         stageStart,
         cancelled ? SubtitleRunStatus.cancelled : SubtitleRunStatus.failed,
         analyticsBackend,
+        errorCode: code,
       );
       final remote =
           db.select(
@@ -982,8 +984,9 @@ class SubtitleGenerationService {
     AsrStage stage,
     int stageStart,
     SubtitleRunStatus status,
-    String analyticsBackend,
-  ) {
+    String analyticsBackend, {
+    String? errorCode,
+  }) {
     stageMs[stage.name] = (stageMs[stage.name] ?? 0) + _now - stageStart;
     unawaited(
       AnalyticsService.instance.capture('subtitle_generation_completed', {
@@ -994,6 +997,8 @@ class SubtitleGenerationService {
             : status.name == 'cancelled'
             ? 'cancelled'
             : 'failed',
+        if (status == SubtitleRunStatus.failed)
+          'error_category': analyticsFailureCategory(errorCode),
       }),
     );
     _queueUpdate(run.taskId, {

@@ -8,6 +8,8 @@ import 'package:openplayx/capabilities/web_playback/web_playback_service.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
 import 'package:openplayx/data/sources/stream_gateway.dart';
 
+import '../../support/analytics_recorder.dart';
+
 class TestCatalog implements WebPlaybackCatalog {
   TestCatalog(this.file);
   final File file;
@@ -373,6 +375,21 @@ void main() {
       await service.endSession(p['id'] as String);
     },
   );
+  test('serving and each playback report their outcome', () async {
+    final events = recordAnalytics();
+    await service.stop();
+    await service.start(InternetAddress.loopbackIPv4, port: 0);
+    expect(events.of('web_playback_enabled').single['status'], 'success');
+    await pair();
+    // Not shared yet.
+    await request('/api/playback', method: 'POST', body: {'id': 'resource-1'});
+    await service.setSharedScopes({'movies'});
+    await play();
+    final plays = events.of('web_playback_started');
+    expect([for (final p in plays) p['status']], ['failed', 'success']);
+    expect(plays.first['error_category'], 'not_found');
+    expect(events.toString(), isNot(contains('resource-1')));
+  });
   test('only specific local interfaces can be bound', () async {
     await service.stop();
     expect(

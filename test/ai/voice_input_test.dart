@@ -11,6 +11,8 @@ import 'package:openplayx/data/configuration/configuration_database.dart';
 import 'package:openplayx/presentation/assistant/controllers/voice_input_controller.dart';
 import 'package:sqlite3/sqlite3.dart';
 
+import '../support/analytics_recorder.dart';
+
 class FakeVoiceRecorder implements VoiceRecorder {
   @override
   bool supported = true;
@@ -331,6 +333,61 @@ void main() {
       expect(controller.error, 'transcription');
       expect(draft.text, 'existing draft');
       expect(controller.busy, false);
+    },
+  );
+
+  test('each voice input reports how it ended, never what was said', () async {
+    final events = recordAnalytics();
+    await controller.toggle();
+    await controller.toggle();
+    await controller.toggle();
+    await controller.cancel();
+    transcriber.fail = true;
+    await controller.toggle();
+    await controller.toggle();
+    recorder.denied = true;
+    await controller.toggle();
+    final reports = events.of('voice_input_completed');
+    expect(
+      [for (final r in reports) (r['status'], r['error_category'])],
+      [
+        ('success', null),
+        ('cancelled', null),
+        ('failed', 'provider'),
+        ('failed', 'policy'),
+      ],
+    );
+    expect(reports.first['voice_purpose'], 'assistant');
+    expect(reports.first['duration_ms'], isA<int>());
+    expect(reports.toString(), isNot(contains('recognized words')));
+  });
+
+  test(
+    'a conversation left while transcribing cancels its voice input',
+    () async {
+      final events = recordAnalytics();
+      var conversation = 'a';
+      final other = VoiceInputController(
+        settings: controller.settings,
+        draft: draft,
+        conversationId: () => conversation,
+        recorder: recorder,
+        transcriber: transcriber,
+      );
+      transcriber.pending = Completer();
+      await other.toggle();
+      final stopping = other.toggle();
+      conversation = 'b';
+      transcriber.pending!.complete('late');
+      await stopping;
+      // Closed while recording.
+      await other.toggle();
+      other.dispose();
+      await Future<void>.delayed(Duration.zero);
+      expect(
+        [for (final r in events.of('voice_input_completed')) r['status']],
+        ['cancelled', 'cancelled'],
+      );
     },
   );
 

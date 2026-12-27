@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:openplayx_playback/playback.dart';
 
 import '../../core/diagnostics/playback_startup.dart';
+import 'failure_reason.dart';
 
 /// Measures wall time in each playback state, excluding paused time and seeks.
 /// Does not retain media names, URLs, paths or resource identities.
@@ -50,6 +51,9 @@ class PlaybackAnalytics {
   PlayerSnapshot _previous = const PlayerSnapshot();
   int _playing = 0, _buffering = 0, _bufferCount = 0;
   bool _hasPlayed = false;
+
+  /// Where it last played: an error or a reopened stream resets the position.
+  Duration _lastPosition = Duration.zero;
   String? _id;
 
   /// Media time that should have passed, and did, since the first picture.
@@ -85,6 +89,7 @@ class PlaybackAnalytics {
     _frames = null;
     _lastFrames = null;
     _hasPlayed = false;
+    _lastPosition = Duration.zero;
     _decodingReads = 0;
     _decodingBusy = _decodingDone = false;
     _previous = const PlayerSnapshot();
@@ -179,6 +184,11 @@ class PlaybackAnalytics {
       _bufferCount++;
     }
     _previous = value;
+    if (value.position > Duration.zero &&
+        (value.status == PlaybackStatus.playing ||
+            value.status == PlaybackStatus.paused)) {
+      _lastPosition = value.position;
+    }
     _disc = readDisc?.call() ?? _disc;
     if (_disc case final disc?) startup?.context({'disc_content': disc});
     if (!_hasPlayed &&
@@ -190,12 +200,7 @@ class PlaybackAnalytics {
     if (value.status == PlaybackStatus.ended) {
       finish(completed: true);
     } else if (value.status == PlaybackStatus.error) {
-      startup?.finish('failed');
-      emit('playback_failed', {
-        'playback_id': _id!,
-        'error_category': 'playback',
-      });
-      finish();
+      fail();
     } else if (now - _lastReport! >= const Duration(minutes: 1)) {
       _lastReport = now;
       // Progress reports are cumulative; final summaries are a separate event.
@@ -220,6 +225,37 @@ class PlaybackAnalytics {
     }
   }
 
+  /// Whether something was playing: it started, or did so after the startup
+  /// had been given up as a timeout.
+  bool get _started => switch (startup?.properties['status']) {
+    'success' => true,
+    'timeout' => _advanced >= _playingProofMs,
+    _ => false,
+  };
+
+  /// Ends this playback with an error, [error] where the player shows none of
+  /// its own. A failure to start is the outcome of
+  /// `playback_startup_completed`; `playback_failed` interrupted something
+  /// that was playing.
+  void fail([Object? error]) {
+    if (_id == null) return;
+    final category = error == null ? null : openFailureCategory(error);
+    final reason = error == null ? null : failureReason(error);
+    startup?.context({'error_category': ?category, 'failure_reason': ?reason});
+    startup?.finish('failed');
+    if (_started) {
+      emit('playback_failed', {
+        'playback_id': _id!,
+        'error_category': category ?? 'playback',
+        'failure_reason': ?reason,
+        'source_type': ?startup?.properties['source_type'],
+        'playback_engine': ?startup?.properties['playback_engine'],
+        'position_ms': _lastPosition.inMilliseconds,
+      });
+    }
+    finish();
+  }
+
   /// Reports once per playback how its video is decoded.
   Future<void> _reportDecoding() async {
     final read = readDecoding;
@@ -240,8 +276,9 @@ class PlaybackAnalytics {
         ...?device,
         ...decoding,
       });
-    } catch (_) {
+    } catch (error) {
       // Optional diagnostics must never interrupt playback.
+      assert(error is! ArgumentError, '$error');
     } finally {
       if (identical(attempt, startup)) _decodingBusy = false;
     }

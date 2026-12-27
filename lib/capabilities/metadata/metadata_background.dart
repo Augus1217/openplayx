@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../../data/analytics/background_reports.dart';
 import '../../data/diagnostics/diagnostics_bootstrap.dart';
 
 import 'dart:async';
@@ -8,6 +9,8 @@ import 'dart:io';
 
 import 'package:workmanager/workmanager.dart';
 
+import '../../core/capabilities/metadata_capability.dart';
+import '../artwork/artwork_service.dart';
 import '../sources/source_manager.dart';
 import '../library/library_service.dart';
 import 'metadata_queue_runner.dart';
@@ -21,6 +24,21 @@ const metadataDatabaseName = String.fromEnvironment(
 const metadataCollectTask = 'openplayx.metadata.collect';
 const metadataOnlineTask = 'openplayx.metadata.online';
 MetadataQueueRunner? _androidRunner;
+
+/// A runner whose reports wait for the App, see [BackgroundReports].
+MetadataQueueRunner backgroundMetadataRunner(
+  LibraryService library,
+  SourceManager sources, {
+  MetadataRegistry? registry,
+  ArtworkService? artwork,
+}) => MetadataQueueRunner(
+  library,
+  sources,
+  registry: registry,
+  artwork: artwork,
+  report: (event, properties) =>
+      BackgroundReports.add(library.configuration, event, properties),
+);
 
 /// Android invokes this entry point in its own Flutter engine, without a page.
 @pragma('vm:entry-point')
@@ -43,7 +61,7 @@ void metadataCallbackDispatcher() {
         );
         sources = SourceManager()..libraryWriter = library.writer;
         await sources.load();
-        runner = _androidRunner = MetadataQueueRunner(library, sources);
+        runner = _androidRunner = backgroundMetadataRunner(library, sources);
         await runner.reconcile();
         final online = task == metadataOnlineTask;
         await runner.runBatch(allowOnline: online);
@@ -154,7 +172,7 @@ Future<void> tvosMetadataBackgroundMain() async {
     );
     sources = SourceManager();
     await sources.load();
-    runner = MetadataQueueRunner(library, sources);
+    runner = backgroundMetadataRunner(library, sources);
     await runner.reconcile();
     await runner.runBatch(allowOnline: true);
     succeeded = !runner.queue.pending(allowOnline: true);

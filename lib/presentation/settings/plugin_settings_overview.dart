@@ -211,6 +211,7 @@ class _PluginAssistantOverviewState extends State<_PluginAssistantOverview> {
     var saving = false;
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
+        settings: const RouteSettings(name: 'PluginPlatformServicePage'),
         builder: (pageContext) => _SettingsSubPage(
           title: l.pluginPlatformService,
           showSectionHeaders: true,
@@ -359,6 +360,7 @@ class _SubtitleRecognitionSettingsPageState
   Future<void> _open(String title, List<Widget> sections) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
+        settings: const RouteSettings(name: 'SubtitleRecognitionServicePage'),
         builder: (_) => _SettingsSubPage(
           title: title,
           showSectionHeaders: true,
@@ -474,6 +476,9 @@ class _SubtitleRecognitionSettingsPageState
                   unawaited(plugins.refresh());
                   Navigator.of(context).push(
                     MaterialPageRoute<void>(
+                      settings: const RouteSettings(
+                        name: 'PluginDiagnosticsPage',
+                      ),
                       builder: (_) => AppPage(
                         pageContext: const PageContextData(
                           pageType: 'plugin_diagnostics',

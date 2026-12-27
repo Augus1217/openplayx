@@ -7,6 +7,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../data/analytics/analytics_navigation_observer.dart';
 import '../shared/adaptive/snapshot_navigation.dart';
 import 'app_theme_controller.dart';
 import '../shared/adaptive/app_experience.dart';
@@ -80,6 +81,9 @@ class _Category {
   final List<Widget> sections;
   final VoidCallback? onOpen;
   final WidgetBuilder? detailBuilder;
+
+  /// Name of its page in the statistics.
+  String get screenName => 'settings_${id.replaceFirst('settings-', '')}';
 }
 
 class _SettingsGroup {
@@ -187,6 +191,7 @@ class SettingsPage extends StatelessWidget {
                   ? null
                   : () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
+                        settings: const RouteSettings(name: 'SourcePage'),
                         builder: (_) =>
                             SourcePage(manager: sources!, library: library),
                       ),
@@ -270,6 +275,7 @@ class SettingsPage extends StatelessWidget {
             ),
             onOpen: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
+                settings: const RouteSettings(name: 'AccountSyncPage'),
                 builder: (_) => AccountSyncPage(
                   library: library!,
                   sources: sources!,
@@ -288,6 +294,7 @@ class SettingsPage extends StatelessWidget {
                 BillingPage(sources: sources!, space: library?.space),
             onOpen: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
+                settings: const RouteSettings(name: 'BillingPage'),
                 builder: (_) =>
                     BillingPage(sources: sources!, space: library?.space),
               ),
@@ -459,7 +466,7 @@ class SettingsPage extends StatelessWidget {
                     category.onOpen ??
                     () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
-                        settings: const RouteSettings(name: 'settings_page'),
+                        settings: RouteSettings(name: category.screenName),
                         builder: (_) => _SettingsSubPage(
                           title: category.title,
                           sections: category.sections,
@@ -895,7 +902,7 @@ PluginEditorOpener pluginEditorOpener({
     if (target == null) return;
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        settings: const RouteSettings(name: 'settings_page'),
+        settings: RouteSettings(name: 'settings_$pluginId'),
         builder: (_) => target,
       ),
     );

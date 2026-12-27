@@ -409,7 +409,7 @@ class PlayerController extends ChangeNotifier {
   PlayerState get state => _state;
   bool _disposed = false;
   PlayableStream? _stream;
-  Future<void>? _streamRecovery;
+  Future<bool>? _streamRecovery;
   int _mediaEpoch = 0;
 
   /// Identity of the current media; changes when media is opened or stopped.
@@ -920,11 +920,11 @@ class PlayerController extends ChangeNotifier {
         await _openBackend(selection.stream.uri);
       } catch (_) {
         if (selection.stream.fallback == null) rethrow;
-        await _recoverStream(selection.stream);
+        await _recoverOrFail(selection.stream);
       }
       if (backend.value.status == PlaybackStatus.error &&
           selection.stream.fallback != null) {
-        await _recoverStream(selection.stream);
+        await _recoverOrFail(selection.stream);
       }
       await tools.restoreSpeed();
     });
@@ -1014,7 +1014,7 @@ class PlayerController extends ChangeNotifier {
         _streamRecovery == null &&
         !_disposed &&
         !_state.closing) {
-      unawaited(command(() => _recoverStream(stream!)));
+      unawaited(command(() => _recoverOrFail(stream!)));
     } else if (snapshot.status == PlaybackStatus.error &&
         _state.error == null &&
         _streamRecovery == null &&
@@ -1077,25 +1077,40 @@ class PlayerController extends ChangeNotifier {
     }
   }
 
-  Future<void> _recoverStream(PlayableStream stream) {
+  /// Errors are not shown to [_analytics] during a recovery, which may still
+  /// succeed; one that does not is what ended the playback.
+  Future<void> _recoverOrFail(PlayableStream stream) async {
+    final epoch = _mediaEpoch;
+    bool current() => !_disposed && epoch == _mediaEpoch;
+    try {
+      final recovered = await _recoverStream(stream);
+      if (!recovered && current()) _analytics.fail();
+    } catch (error) {
+      if (current()) _analytics.fail(error);
+      rethrow;
+    }
+  }
+
+  /// False when nothing plays in place of [stream].
+  Future<bool> _recoverStream(PlayableStream stream) {
     final pending = _streamRecovery;
     if (pending != null) return pending;
     final epoch = _mediaEpoch;
     // Defer until the backend has finished notifying listeners.
-    final recovery = Future<void>(() async {
-      if (_disposed || epoch != _mediaEpoch || _stream != stream) return;
+    final recovery = Future<bool>(() async {
+      if (_disposed || epoch != _mediaEpoch || _stream != stream) return true;
       _recordLifecycle('stream_recovery_started');
       await backend.stop();
       final next = await stream.retry(releaseCurrent: true);
-      if (next == null) return;
+      if (next == null) return false;
       if (_disposed || epoch != _mediaEpoch || _stream != stream) {
         await next.release();
-        return;
+        return true;
       }
       await stream.release();
       if (_disposed || epoch != _mediaEpoch || _stream != stream) {
         await next.release();
-        return;
+        return true;
       }
       _stream = next;
       _analytics.startup?.context({
@@ -1104,12 +1119,11 @@ class PlayerController extends ChangeNotifier {
       previews.open(next.previews);
       _openChapters(next.chapters);
       await _openBackend(next.uri);
-      if (backend.value.status == PlaybackStatus.error) {
-        _analytics.startup?.finish('failed');
-      }
+      if (backend.value.status == PlaybackStatus.error) return false;
       await tools.restoreSpeed();
       _recordLifecycle('stream_recovery_opened');
       if (_state.background && !_disposed) await backend.pause();
+      return true;
     });
     _streamRecovery = recovery;
     return recovery.whenComplete(() {

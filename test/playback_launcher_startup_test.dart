@@ -40,6 +40,11 @@ class Sources extends SourceManager {
   }
 }
 
+/// A successful start; there is no event of its own for it.
+bool started((String, Map<String, Object>) event) =>
+    event.$1 == 'playback_startup_completed' &&
+    event.$2['status'] == 'success';
+
 void main() {
   test('resolution shares the click attempt; releasing an unopened selection records cancellation', () async {
     var clock = Duration.zero;
@@ -84,9 +89,9 @@ void main() {
       startupFactory: () => startup,
     ).select(const ResourceRef('source', '/private.mp4'), 'Private title');
     startup.presented('displayed_frame');
-    final started = events.singleWhere((event) => event.$1 == 'playback_started');
-    expect(started.$2['connector_source'], true);
-    expect(started.$2.toString(), isNot(contains('private-')));
+    final start = events.singleWhere(started);
+    expect(start.$2['connector_source'], true);
+    expect(start.$2.toString(), isNot(contains('private-')));
     await selection!.stream.release();
     await sources.dispose();
   });
@@ -112,7 +117,7 @@ void main() {
       expect(events.last.$2['startup_stage'], 'source_resolution');
       expect(events.last.$2['error_category'], 'configuration');
       expect(events.last.$2.toString(), isNot(contains('private')));
-      expect(events.where((e) => e.$1 == 'playback_started'), isEmpty);
+      expect(events.where(started), isEmpty);
       await sources.dispose();
     },
   );

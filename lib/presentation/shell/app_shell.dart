@@ -790,6 +790,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     void openWelcome() => _previewWelcome(recovering: true);
     Navigator.of(context).push<void>(
       MaterialPageRoute(
+        settings: const RouteSettings(name: 'home'),
         builder: (_) => AppPage(
           pageContext: const PageContextData(pageType: 'home'),
           title: Text(l.home),
@@ -1000,6 +1001,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     navigator.popUntil((route) => route.isFirst);
     navigator.push<void>(
       MaterialPageRoute(
+        settings: const RouteSettings(name: 'SourcePage'),
         builder: (_) => SourcePage(
           manager: _sources,
           library: _library,
@@ -1062,7 +1064,12 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         final navigator =
             _branches[AppDestination.settings.index].currentState!;
         navigator.popUntil((route) => route.isFirst);
-        navigator.push<void>(MaterialPageRoute(builder: (_) => _settings()));
+        navigator.push<void>(
+          MaterialPageRoute(
+            settings: const RouteSettings(name: 'settings'),
+            builder: (_) => _settings(),
+          ),
+        );
       },
     ),
   );

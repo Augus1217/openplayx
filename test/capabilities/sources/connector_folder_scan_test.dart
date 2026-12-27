@@ -9,6 +9,7 @@ import 'package:openplayx/data/sync/sync_store.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import '../../data/sync/account_sync_test.dart' show session, source;
+import '../../support/analytics_recorder.dart';
 
 const _config = SourceConfig(
   id: 'nas',
@@ -18,6 +19,7 @@ const _config = SourceConfig(
 );
 
 class _Sources extends SourceManager {
+  bool offline = false;
   @override
   Future<void> load() async {}
   @override
@@ -25,15 +27,17 @@ class _Sources extends SourceManager {
   @override
   List<SourceConfig> get configs => const [_config];
   @override
-  Future<BrowseResult> browse(String id, BrowseRequest request) async =>
-      BrowseResult([
-        SourceEntry(
-          ResourceRef(id, '${request.node!.id}/clip.mkv'),
-          'clip.mkv',
-          isFolder: false,
-          size: 1024,
-        ),
-      ]);
+  Future<BrowseResult> browse(String id, BrowseRequest request) async {
+    if (offline) throw const PluginException('unreachable', 'nas is offline');
+    return BrowseResult([
+      SourceEntry(
+        ResourceRef(id, '${request.node!.id}/clip.mkv'),
+        'clip.mkv',
+        isFolder: false,
+        size: 1024,
+      ),
+    ]);
+  }
 }
 
 void main() {
@@ -88,6 +92,20 @@ void main() {
 
     await library.removeFileSourceAsync(id);
     expect(roots(), ['video']);
+  });
+
+  test('a scan reports its outcome like every other task', () async {
+    open(role: 'admin');
+    final events = recordAnalytics();
+    final id = await library.addFileSourceAsync('nas', root: '/movie/Youtube');
+    await library.scan(id, sources);
+    sources.offline = true;
+    await library.scan(id, sources).catchError((Object _) {});
+    final scans = events.of('library_scan_completed');
+    expect([for (final s in scans) s['status']], ['success', 'failed']);
+    expect(scans.first['item_count'], 1);
+    expect(scans.last['error_category'], 'network');
+    expect(events.toString(), isNot(contains('nas is offline')));
   });
 
   test('removing the connection keeps its folders shared', () async {

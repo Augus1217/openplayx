@@ -96,6 +96,9 @@ class WebSearchOverview extends StatelessWidget {
                     chevron: true,
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
+                        settings: const RouteSettings(
+                          name: 'PluginDiagnosticsPage',
+                        ),
                         builder: (pageContext) => AppPage(
                           pageContext: const PageContextData(
                             pageType: 'plugin_diagnostics',

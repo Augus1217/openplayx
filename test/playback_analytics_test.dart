@@ -4,6 +4,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/data/analytics/playback_analytics.dart';
 import 'package:openplayx_playback/playback.dart';
 
+/// A successful start; there is no event of its own for it.
+bool started((String, Map<String, Object>) event) =>
+    event.$1 == 'playback_startup_completed' &&
+    event.$2['status'] == 'success';
+
 void main() {
   test('measures startup, playing, buffering and pause separately; ending emits once', () {
     var clock = Duration.zero;
@@ -15,10 +20,10 @@ void main() {
     tracker.begin();
     clock = const Duration(seconds: 2);
     tracker.update(const PlayerSnapshot(status: PlaybackStatus.playing));
-    expect(events.where((e) => e.$1 == 'playback_started'), isEmpty);
+    expect(events.where(started), isEmpty);
     tracker.startup!.presented('displayed_frame', sampleIntervalMs: 100);
     expect(
-      events.where((e) => e.$1 == 'playback_started').single.$2['startup_ms'],
+      events.where(started).single.$2['startup_ms'],
       2000,
     );
     clock = const Duration(seconds: 12);
@@ -76,10 +81,71 @@ void main() {
         isNot(events.last.$2['playback_id']),
       );
       tracker.update(const PlayerSnapshot(status: PlaybackStatus.error));
-      expect(events.where((e) => e.$1 == 'playback_failed').length, 1);
+      // It never started, which the startup result says already.
+      expect(events.where((e) => e.$1 == 'playback_failed'), isEmpty);
+      expect(
+        events
+            .lastWhere((e) => e.$1 == 'playback_startup_completed')
+            .$2['status'],
+        'failed',
+      );
       expect(events.where((e) => e.$1 == 'playback_finished').length, 2);
     },
   );
+
+  test('playback_failed is an error after a successful start', () {
+    final events = <(String, Map<String, Object>)>[];
+    final tracker = PlaybackAnalytics(emit: (e, p) => events.add((e, p)));
+    tracker.begin();
+    tracker.update(const PlayerSnapshot(status: PlaybackStatus.playing));
+    tracker.startup!.presented('displayed_frame');
+    tracker.update(
+      const PlayerSnapshot(
+        status: PlaybackStatus.playing,
+        position: Duration(seconds: 9),
+      ),
+    );
+    tracker.update(const PlayerSnapshot(status: PlaybackStatus.error));
+    expect(events.where(started).length, 1);
+    final failed = events.singleWhere((e) => e.$1 == 'playback_failed').$2;
+    expect(failed['playback_id'], tracker.startup!.id);
+    expect(failed['position_ms'], 9000);
+  });
+
+  test('playback that began after the startup timeout can still fail', () {
+    var clock = Duration.zero;
+    final events = <(String, Map<String, Object>)>[];
+    final tracker = PlaybackAnalytics(
+      clock: () => clock,
+      emit: (e, p) => events.add((e, p)),
+    );
+    void play(int seconds) {
+      clock = Duration(seconds: 40 + seconds);
+      tracker.update(
+        PlayerSnapshot(
+          status: PlaybackStatus.playing,
+          position: Duration(seconds: seconds),
+        ),
+      );
+    }
+
+    for (final seconds in [1, 5]) {
+      events.clear();
+      tracker.begin();
+      tracker.startup!.finish('timeout');
+      for (var at = 0; at <= seconds; at++) {
+        play(at);
+      }
+      tracker.update(const PlayerSnapshot(status: PlaybackStatus.error));
+      expect(
+        [
+          for (final (name, properties) in events)
+            if (name == 'playback_failed') properties['position_ms'],
+        ],
+        [if (seconds == 5) 5000],
+      );
+    }
+  });
 
   test('slow playback without buffering reports its real speed and drops', () async {
     var clock = Duration.zero;

@@ -388,6 +388,9 @@ class _AsrHttpServiceSettingsPageState
                     : () async {
                         final added = await Navigator.of(context).push<bool>(
                           MaterialPageRoute(
+                            settings: const RouteSettings(
+                              name: 'AsrHttpServiceSettingsPage',
+                            ),
                             builder: (_) => AsrHttpServiceSettingsPage(
                               registry: widget.registry,
                               verifyBeforeSave: true,

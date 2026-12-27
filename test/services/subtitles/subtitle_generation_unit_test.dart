@@ -15,6 +15,7 @@ import 'package:openplayx/data/analytics/analytics_service.dart';
 import 'package:openplayx_whisper/openplayx_whisper.dart';
 import 'package:sqlite3/sqlite3.dart';
 
+import '../../support/analytics_recorder.dart';
 import '../../support/fake_media_processor.dart';
 
 class _NoSources extends SourceManager {
@@ -341,6 +342,7 @@ void main() {
     );
 
     // Unavailable backend
+    final events = recordAnalytics();
     fakeBackend.available = false;
     fakeBackend.unavailableReason = 'model_missing';
     final missing = await service
@@ -356,6 +358,9 @@ void main() {
         .done;
     expect(missing.status, SubtitleRunStatus.failed);
     expect(missing.error, 'model_missing');
+    final report = events.of('subtitle_generation_completed').single;
+    expect(report['status'], 'failed');
+    expect(report['error_category'], 'configuration');
 
     // Silent transcript succeeds with empty cues; save rejects empty transcript.
     fakeBackend.available = true;
