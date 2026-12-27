@@ -4104,44 +4104,45 @@ class AppLocalizationsHi extends AppLocalizations {
   String get errTmdbInvalidIdentity => 'TMDB अयोग्य आइटम पहचान या शीर्षक';
 
   @override
-  String get errBangumiResponseTooLarge => 'Bangumi का जवाब बहुत बड़ा है';
+  String get errBangumiResponseTooLarge => 'Bangumi response is too large';
 
   @override
-  String get errBangumiAuth => 'Bangumi ने अनुरोध अस्वीकार कर दिया';
+  String get errBangumiAuth => 'Bangumi access denied';
 
   @override
-  String get errBangumiNotFound => 'Bangumi पर यह आइटम मौजूद नहीं है';
+  String get errBangumiNotFound => 'Bangumi item not found';
 
   @override
   String get errBangumiRateLimited =>
-      'Bangumi के लिए बहुत अधिक अनुरोध हुए। बाद में फिर से कोशिश करें।';
+      'Too many Bangumi requests. Please try again later.';
 
   @override
-  String get errBangumiUnavailable => 'Bangumi अस्थायी रूप से उपलब्ध नहीं है';
+  String get errBangumiUnavailable => 'Bangumi is temporarily unavailable';
 
   @override
-  String get errBangumiRequestFailed => 'Bangumi अनुरोध विफल रहा';
+  String get errBangumiRequestFailed => 'Bangumi request failed';
 
   @override
-  String get errBangumiInvalidResponse =>
-      'Bangumi के जवाब का प्रारूप अमान्य है';
+  String get errBangumiInvalidResponse => 'Invalid Bangumi response format';
 
   @override
   String get errBangumiUnreachable =>
-      'Bangumi से कनेक्ट नहीं हो सका। नेटवर्क जाँचें';
+      'Cannot reach Bangumi. Check your network.';
 
   @override
-  String get errBangumiNoAttachments => 'Bangumi स्रोत के अटैचमेंट नहीं पढ़ता';
+  String get errBangumiNoAttachments =>
+      'Bangumi does not read source attachments';
 
   @override
-  String get errBangumiInvalidIds => 'अमान्य Bangumi ID या सीज़न/एपिसोड नंबर';
+  String get errBangumiInvalidIds =>
+      'Invalid Bangumi ID or season/episode number';
 
   @override
-  String get errBangumiRefRequired => 'विवरण के लिए Bangumi संदर्भ चाहिए';
+  String get errBangumiRefRequired => 'Details require a Bangumi reference';
 
   @override
   String get errBangumiInvalidIdentity =>
-      'Bangumi आइटम की पहचान या शीर्षक अमान्य है';
+      'Invalid Bangumi item identity or title';
 
   @override
   String get errNfoRefRequired => 'NFO विवरण एक संदर्भ संलग्नक की जरूरत है';
@@ -8507,6 +8508,23 @@ class AppLocalizationsHi extends AppLocalizations {
       'विश्लेषण के बाद समर्थित ऑडियो ट्रैक लगभग एक जैसी आवाज़ में सुनाई देते हैं।';
 
   @override
+  String get plVolumeLeveling => 'वॉल्यूम लेवलिंग';
+
+  @override
+  String get plVolumeLevelingStandard => 'मानक';
+
+  @override
+  String get plVolumeLevelingStrong => 'तेज़';
+
+  @override
+  String get plVolumeLevelingHint =>
+      'रात में देखने के लिए धीमे संवादों को स्पष्ट करता है और अचानक तेज़ ध्वनि प्रभावों को कम करता है। संगीत और ऑडियो पासथ्रू के लिए अपने आप रुक जाता है।';
+
+  @override
+  String get plVolumeLevelingBypassed =>
+      'संगीत या ऑडियो पासथ्रू के लिए रुका हुआ है।';
+
+  @override
   String get plPrefSwipeHint =>
       'समय बदलने के लिए दाएँ-बाएँ, चमक और आवाज़ के लिए ऊपर-नीचे। बंद होने पर टाइमलाइन और डिवाइस के अपने नियंत्रण इस्तेमाल करें।';
 
@@ -8858,4 +8876,29 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get sourceVoiceChooseType =>
       'आपकी जानकारी दर्ज कर ली गई है। स्रोत का प्रकार चुनें, यह उसके फ़ॉर्म में भर जाएगी।';
+
+  @override
+  String get pluginMetadataBangumiSummary => 'Anime & shows';
+
+  @override
+  String get plgBangumiInstance => 'Bangumi public API';
+
+  @override
+  String get catBangumiSummary =>
+      'Look up anime and show metadata from Bangumi';
+
+  @override
+  String get catBangumiToggle =>
+      'Built-in public service; no access token required. Automatic lookup has no separate toggle yet.';
+
+  @override
+  String get catBangumiData =>
+      'Lookups send the parsed title and year to Bangumi, never file contents.';
+
+  @override
+  String get catBangumiCap => 'Look up metadata';
+
+  @override
+  String get catBangumiCapDesc =>
+      'Search and match anime and episode metadata; writes stay in the host';
 }

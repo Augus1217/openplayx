@@ -1071,6 +1071,9 @@ extension _TvPlayer on PlayerPageState {
                                 _audioState.current == track.id,
                                 () => unawaited(_selectAudio(track.id)),
                               ),
+                            if (playbackLoudnessSupported ||
+                                _backend.supportsVolumeLeveling)
+                              _volumeLevelingInlineContent(),
                           ] else if (subtitles) ...[
                             if (_subtitleState.options.isEmpty)
                               Text(l.noSubtitleTracks),

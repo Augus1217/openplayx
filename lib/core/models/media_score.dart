@@ -5,7 +5,7 @@ abstract final class MediaScore {
   static double? of(Object? ratings) {
     if (ratings is! Map) return null;
     // Kodi and tinyMediaManager write `themoviedb` in NFO files.
-    for (final key in const ['tmdb', 'themoviedb']) {
+    for (final key in const ['tmdb', 'themoviedb', 'bangumi']) {
       final rating = ratings[key];
       if (rating is! Map) continue;
       final value = rating['value'], max = rating['max'] ?? 10;

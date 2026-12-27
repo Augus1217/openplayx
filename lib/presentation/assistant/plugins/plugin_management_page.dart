@@ -440,6 +440,7 @@ class _PluginGroupPageState extends State<PluginGroupPage> {
     final registry = _setup.registry;
     const scope = ExternalServiceScope.metadata;
     final nfo = manager.snapshot('metadata.nfo');
+    final bangumi = manager.snapshot('metadata.bangumi');
     return [
       SettingsSection(
         title: appStrings.pluginMetadataOnline,
@@ -461,6 +462,18 @@ class _PluginGroupPageState extends State<PluginGroupPage> {
                 await widget.openEditor!(context, 'metadata.tmdb');
                 _changed();
               },
+            ),
+          if (bangumi != null)
+            SettingsRow(
+              key: const ValueKey('plugin-row-metadata.bangumi'),
+              snapshotPage: wide ? null : 'plugin-detail-metadata-bangumi',
+              icon: LucideIcons.tv,
+              title: 'Bangumi',
+              description:
+                  '${appStrings.pluginMetadataBangumiSummary} · ${appStrings.pluginPublicService}',
+              chevron: true,
+              accent: wide && _selected == bangumi.id,
+              onTap: () => _open(context, bangumi, wide),
             ),
           for (final provider in OfficialProvider.values.where(
             scope.includesProvider,
@@ -1222,6 +1235,7 @@ IconData pluginIcon(PluginDefinition d) => switch (d.sourceKind) {
   null => switch (d.id) {
     'metadata.nfo' => AppIcons.info,
     'metadata.tmdb' => AppIcons.movie,
+    'metadata.bangumi' => AppIcons.tv,
     'media.ffmpeg' => AppIcons.openFile,
     'asr.whisper' => AppIcons.captions,
     'model.llm' => AppIcons.assistant,

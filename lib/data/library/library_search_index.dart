@@ -124,7 +124,7 @@ abstract final class LibrarySearchIndex {
         ]);
       }
     } finally {
-      stmt.dispose();
+      stmt.close();
     }
     return missing.length;
   }

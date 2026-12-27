@@ -4119,30 +4119,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errTmdbInvalidIdentity => 'Invalid TMDB item identity or title';
 
   @override
-  String get errBangumiResponseTooLarge => 'The Bangumi response is too large';
+  String get errBangumiResponseTooLarge => 'Bangumi response is too large';
 
   @override
-  String get errBangumiAuth => 'Bangumi refused the request';
+  String get errBangumiAuth => 'Bangumi access denied';
 
   @override
-  String get errBangumiNotFound => 'The Bangumi item does not exist';
+  String get errBangumiNotFound => 'Bangumi item not found';
 
   @override
   String get errBangumiRateLimited =>
-      'Too many Bangumi requests. Try again later.';
+      'Too many Bangumi requests. Please try again later.';
 
   @override
   String get errBangumiUnavailable => 'Bangumi is temporarily unavailable';
 
   @override
-  String get errBangumiRequestFailed => 'The Bangumi request failed';
+  String get errBangumiRequestFailed => 'Bangumi request failed';
 
   @override
   String get errBangumiInvalidResponse => 'Invalid Bangumi response format';
 
   @override
   String get errBangumiUnreachable =>
-      'Cannot connect to Bangumi. Check the network';
+      'Cannot reach Bangumi. Check your network.';
 
   @override
   String get errBangumiNoAttachments =>
@@ -4153,7 +4153,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Invalid Bangumi ID or season/episode number';
 
   @override
-  String get errBangumiRefRequired => 'Details need a Bangumi reference';
+  String get errBangumiRefRequired => 'Details require a Bangumi reference';
 
   @override
   String get errBangumiInvalidIdentity =>
@@ -8506,6 +8506,23 @@ class AppLocalizationsEn extends AppLocalizations {
       'Makes supported tracks sound closer in loudness after analysis.';
 
   @override
+  String get plVolumeLeveling => 'Volume leveling';
+
+  @override
+  String get plVolumeLevelingStandard => 'Standard';
+
+  @override
+  String get plVolumeLevelingStrong => 'Strong';
+
+  @override
+  String get plVolumeLevelingHint =>
+      'Raises quiet dialogue and tames sudden loud effects for night viewing. Pauses automatically for music and audio passthrough.';
+
+  @override
+  String get plVolumeLevelingBypassed =>
+      'Paused for music or audio passthrough.';
+
+  @override
   String get plPrefSwipeHint =>
       'Sideways to seek, up or down for brightness and volume. When off, use the timeline and the device’s own controls.';
 
@@ -8856,4 +8873,29 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get sourceVoiceChooseType =>
       'Your details are noted. Choose a source type and they go into its form.';
+
+  @override
+  String get pluginMetadataBangumiSummary => 'Anime & shows';
+
+  @override
+  String get plgBangumiInstance => 'Bangumi public API';
+
+  @override
+  String get catBangumiSummary =>
+      'Look up anime and show metadata from Bangumi';
+
+  @override
+  String get catBangumiToggle =>
+      'Built-in public service; no access token required. Automatic lookup has no separate toggle yet.';
+
+  @override
+  String get catBangumiData =>
+      'Lookups send the parsed title and year to Bangumi, never file contents.';
+
+  @override
+  String get catBangumiCap => 'Look up metadata';
+
+  @override
+  String get catBangumiCapDesc =>
+      'Search and match anime and episode metadata; writes stay in the host';
 }

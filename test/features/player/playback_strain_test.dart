@@ -16,6 +16,7 @@ int? _play(
   double speed = 1,
   double refreshRate = 0,
   bool exactPosition = true,
+  bool? hardwareDecoding,
 }) {
   for (var i = from; i <= from + seconds; i++) {
     if (detector.add(
@@ -28,6 +29,7 @@ int? _play(
       speed: speed,
       refreshRate: refreshRate,
       exactPosition: exactPosition,
+      hardwareDecoding: hardwareDecoding,
     )) {
       return i - from;
     }
@@ -73,6 +75,18 @@ void main() {
       expect(_play(detector, pace: .8, exactPosition: false), isNull);
       detector.reset();
       expect(_play(detector, fps: 60, lost: 19, exactPosition: false), 14);
+    });
+
+    test('hardware decoding with zero lost pictures ignores slow pace', () {
+      // E.g. 1080p VideoToolbox over slow SMB: 0 dropped frames is I/O jitter,
+      // not a device that cannot decode the video.
+      expect(_play(detector, pace: .8, lost: 0, hardwareDecoding: true), isNull);
+      detector.reset();
+      // Real hardware overload still reports dropped frames.
+      expect(_play(detector, fps: 60, lost: 19, hardwareDecoding: true), 14);
+      detector.reset();
+      // Software decoding falling behind without drops is still caught.
+      expect(_play(detector, pace: .8, lost: 0, hardwareDecoding: false), 14);
     });
 
     test('one bad window alone is not enough', () {

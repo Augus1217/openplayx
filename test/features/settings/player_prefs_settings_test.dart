@@ -192,7 +192,10 @@ void main() {
     );
 
     final shared = {
-      if (playbackLoudnessSupported) 'normalize-loudness',
+      if (playbackLoudnessSupported) ...{
+        'normalize-loudness',
+        'volume-leveling',
+      },
       'back',
       'forward',
       'resume-rewind',

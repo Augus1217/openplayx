@@ -103,15 +103,19 @@ class MetadataRepository {
           appStrings.errSeriesIdentityConflict,
         );
       }
+      final online = const {
+        'tmdb',
+        'bangumi',
+      }.contains(entry.record.ref.provider);
       apply(
         id,
         entry.record,
         sourceKey: entry.scope,
-        authority: entry.record.ref.provider == 'tmdb' ? 100 : 200,
+        authority: online ? 100 : 200,
         expectedRevision: revision(id),
         operationId: '$operationId:ancestor:$index',
         select: true,
-        selectedRef: entry.record.ref.provider == 'tmdb'
+        selectedRef: online
             ? entry.record.ref
             : entry.record.externalIds.firstOrNull ?? entry.record.ref,
         userConfirmed: confirmed(id),

@@ -12,6 +12,7 @@ import '../../core/capabilities/source_capability.dart';
 import '../../data/analytics/analytics_service.dart';
 import '../../data/analytics/failure_reason.dart';
 import '../../capabilities/sources/source_manager.dart';
+import '../../capabilities/metadata/providers/bangumi_metadata_plugin.dart';
 import '../../capabilities/metadata/providers/tmdb_metadata_plugin.dart';
 import '../../capabilities/artwork/artwork_service.dart';
 import '../../capabilities/library/library_service.dart';
@@ -48,7 +49,9 @@ class _MetadataPageState extends State<MetadataPage> {
       _year = TextEditingController(),
       _providerId = TextEditingController();
   MediaKind _kind = MediaKind.movie;
-  bool _busy = false, _configured = false;
+  String _provider = 'tmdb';
+  bool _busy = false, _tmdbConfigured = false;
+  bool get _providerReady => _provider == 'bangumi' || _tmdbConfigured;
   String? _error;
   String? _job;
   int _artworkLimit = 12;
@@ -68,6 +71,9 @@ class _MetadataPageState extends State<MetadataPage> {
     _kind = evidence.kind == MediaKind.movie
         ? MediaKind.movie
         : MediaKind.series;
+    if (_service.repository.association(widget.media)?.provider == 'bangumi') {
+      _provider = 'bangumi';
+    }
     _job = _service.repository.latestJob(widget.media)?['id'] as String?;
     _libraryChanges = widget.library.changes.listen((_) {
       if (mounted) {
@@ -82,12 +88,19 @@ class _MetadataPageState extends State<MetadataPage> {
     if (widget.service == null) {
       unawaited(_initialize());
     } else {
-      _configured = true;
+      _tmdbConfigured = true;
     }
   }
 
   Future<void> _initialize() async {
     try {
+      if (!_service.registry.contains('bangumi')) {
+        final transport = BangumiTransport();
+        _service.registry.register(
+          'bangumi',
+          BangumiMetadataPlugin(transport.request, onDispose: transport.close),
+        );
+      }
       final config = TmdbConfig.fromSettings(widget.library.metadata.setting);
       if (!mounted) return;
       if (config.configured) {
@@ -98,7 +111,7 @@ class _MetadataPageState extends State<MetadataPage> {
           'tmdb',
           TmdbMetadataPlugin(transport.get, onDispose: transport.close),
         );
-        setState(() => _configured = true);
+        setState(() => _tmdbConfigured = true);
       }
     } catch (_) {
       if (mounted) setState(() => _error = 'authRequired');
@@ -409,7 +422,7 @@ class _MetadataPageState extends State<MetadataPage> {
                 ),
                 Text(l.metadataPrivacy),
                 // The token is managed only in Settings → TMDB.
-                if (!_configured)
+                if (_provider == 'tmdb' && !_tmdbConfigured)
                   Padding(
                     padding: const EdgeInsets.only(top: 8),
                     child: AppAlert(
@@ -445,6 +458,20 @@ class _MetadataPageState extends State<MetadataPage> {
                         enabled: !_busy,
                       ),
                     ),
+                    ShadSelect<String>(
+                      key: const ValueKey('metadata-provider-select'),
+                      initialValue: _provider,
+                      enabled: !_busy,
+                      options: const [
+                        ShadOption(value: 'tmdb', child: Text('TMDB')),
+                        ShadOption(value: 'bangumi', child: Text('Bangumi')),
+                      ],
+                      selectedOptionBuilder: (_, v) =>
+                          Text(v == 'bangumi' ? 'Bangumi' : 'TMDB'),
+                      onChanged: (v) {
+                        if (v != null) setState(() => _provider = v);
+                      },
+                    ),
                     ShadSelect<MediaKind>(
                       initialValue: _kind,
                       enabled: !_busy,
@@ -465,7 +492,7 @@ class _MetadataPageState extends State<MetadataPage> {
                       },
                     ),
                     ShadButton(
-                      enabled: !_busy && _configured,
+                      enabled: !_busy && _providerReady,
                       onPressed: () => _run(() async {
                         if (_year.text.isNotEmpty &&
                             int.tryParse(_year.text) == null) {
@@ -480,6 +507,7 @@ class _MetadataPageState extends State<MetadataPage> {
                             query: _query.text,
                             year: int.tryParse(_year.text),
                             kind: _kind,
+                            provider: _provider,
                             providerId: _providerId.text.trim().isEmpty
                                 ? null
                                 : _providerId.text.trim(),
@@ -526,7 +554,9 @@ class _MetadataPageState extends State<MetadataPage> {
                           Wrap(
                             spacing: 8,
                             children: [
-                              if (candidates[i].ref.provider != 'tmdb' ||
+                              if (!MetadataService.onlineProviders.contains(
+                                    candidates[i].ref.provider,
+                                  ) ||
                                   ![
                                     MediaKind.episode,
                                     MediaKind.season,
@@ -537,7 +567,9 @@ class _MetadataPageState extends State<MetadataPage> {
                                   onPressed: () => _confirm(candidates[i], i),
                                   child: Text(l.metadataConfirm),
                                 ),
-                              if (candidates[i].ref.provider == 'tmdb' &&
+                              if (MetadataService.onlineProviders.contains(
+                                    candidates[i].ref.provider,
+                                  ) &&
                                   [
                                     MediaKind.series,
                                     MediaKind.season,

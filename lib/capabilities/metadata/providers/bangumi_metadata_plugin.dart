@@ -545,7 +545,7 @@ class BangumiMetadataPlugin implements Plugin, MetadataCapability {
             cast.add({
               'name': name,
               if (role.isNotEmpty) 'role': role,
-              if (profile != null) 'profile': profile,
+              'profile': ?profile,
             });
           }
         }

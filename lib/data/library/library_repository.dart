@@ -347,7 +347,7 @@ class LibraryRepository {
       if (useEnhancedSearch) ...[search, fuzzySearch ? 1 : 0]
       else if (search.isNotEmpty)
         search.toLowerCase(),
-      if (ftsExpr != null) ftsExpr,
+      ?ftsExpr,
       for (var i = 0; i < 2; i++) ...[
         search,
         contentType,

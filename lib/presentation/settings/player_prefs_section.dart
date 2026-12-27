@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:openplayx_playback/playback.dart' show PlayerVolumeLeveling;
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../capabilities/playback/adapters/player_engines.dart';
@@ -123,7 +124,7 @@ class PlayerPrefsSection extends StatelessWidget {
     Widget section() => SettingsSection(
       title: l.plMenuPlaybackControl,
       children: [
-        if (playbackLoudnessSupported)
+        if (playbackLoudnessSupported) ...[
           toggle(
             'normalize-loudness',
             l.plPrefNormalizeLoudness,
@@ -131,6 +132,20 @@ class PlayerPrefsSection extends StatelessWidget {
             (value) => prefs.copyWith(normalizeLoudness: value),
             description: l.plPrefNormalizeLoudnessHint,
           ),
+          SettingsChoiceRow<PlayerVolumeLeveling>(
+            key: key('volume-leveling'),
+            title: l.plVolumeLeveling,
+            description: l.plVolumeLevelingHint,
+            value: prefs.volumeLeveling,
+            options: {
+              PlayerVolumeLeveling.off: l.plInvertColorsOff,
+              PlayerVolumeLeveling.standard: l.plVolumeLevelingStandard,
+              PlayerVolumeLeveling.strong: l.plVolumeLevelingStrong,
+            },
+            onChanged: (value) =>
+                settings.setPlayerPrefs(prefs.copyWith(volumeLeveling: value)),
+          ),
+        ],
         seconds(
           'back',
           l.plPrefBack,
@@ -216,6 +231,7 @@ class PlayerPrefsSection extends StatelessWidget {
             ),
             SettingsRow(
               key: key('shortcuts'),
+              snapshotPage: 'player-keys',
               title: l.plShortcuts,
               chevron: true,
               onTap: () => Navigator.of(context).push(

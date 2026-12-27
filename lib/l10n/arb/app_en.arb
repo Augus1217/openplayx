@@ -52,7 +52,13 @@
   "pluginVoiceCustomSummary": "Set the address, model and API key",
   "pluginAsrDefaultSection": "Default recognition service",
   "pluginAsrLocalSummary": "Audio is processed on this device without uploading it.",
-  "@pluginMcpServiceCount": {"placeholders": {"count": {"type": "int"}}},
+  "@pluginMcpServiceCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "pluginAdvancedInfo": "Advanced information",
   "pluginAsrLocalTitle": "On-device recognition",
   "pluginAsrModelsTitle": "Whisper models",
@@ -106,7 +112,9 @@
   "aiToolsDraft": "Please use {tool} to help me: ",
   "@aiToolsDraft": {
     "placeholders": {
-      "tool": {"type": "String"}
+      "tool": {
+        "type": "String"
+      }
     }
   },
   "pluginAiMethods": "AI callable methods",
@@ -1992,17 +2000,17 @@
   "errIdentifySeriesFirst": "Identify the series first, then choose the season and episode",
   "errTmdbRefRequired": "Details need a TMDB reference",
   "errTmdbInvalidIdentity": "Invalid TMDB item identity or title",
-  "errBangumiResponseTooLarge": "The Bangumi response is too large",
-  "errBangumiAuth": "Bangumi refused the request",
-  "errBangumiNotFound": "The Bangumi item does not exist",
-  "errBangumiRateLimited": "Too many Bangumi requests. Try again later.",
+  "errBangumiResponseTooLarge": "Bangumi response is too large",
+  "errBangumiAuth": "Bangumi access denied",
+  "errBangumiNotFound": "Bangumi item not found",
+  "errBangumiRateLimited": "Too many Bangumi requests. Please try again later.",
   "errBangumiUnavailable": "Bangumi is temporarily unavailable",
-  "errBangumiRequestFailed": "The Bangumi request failed",
+  "errBangumiRequestFailed": "Bangumi request failed",
   "errBangumiInvalidResponse": "Invalid Bangumi response format",
-  "errBangumiUnreachable": "Cannot connect to Bangumi. Check the network",
+  "errBangumiUnreachable": "Cannot reach Bangumi. Check your network.",
   "errBangumiNoAttachments": "Bangumi does not read source attachments",
   "errBangumiInvalidIds": "Invalid Bangumi ID or season/episode number",
-  "errBangumiRefRequired": "Details need a Bangumi reference",
+  "errBangumiRefRequired": "Details require a Bangumi reference",
   "errBangumiInvalidIdentity": "Invalid Bangumi item identity or title",
   "errNfoRefRequired": "NFO details need an attachment reference",
   "errNfoParse": "Could not parse the NFO",
@@ -3084,7 +3092,13 @@
   },
   "usageTitle": "Usage",
   "usageAmount": "{amount} GB",
-  "@usageAmount": {"placeholders": {"amount": {"type": "String"}}},
+  "@usageAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "usageTotal": "of {amount} GB this cycle",
   "@usageTotal": {
     "placeholders": {
@@ -3874,6 +3888,11 @@
   "plPrefSwipe": "Swipe on the video",
   "plPrefNormalizeLoudness": "Automatic volume leveling",
   "plPrefNormalizeLoudnessHint": "Makes supported tracks sound closer in loudness after analysis.",
+  "plVolumeLeveling": "Volume leveling",
+  "plVolumeLevelingStandard": "Standard",
+  "plVolumeLevelingStrong": "Strong",
+  "plVolumeLevelingHint": "Raises quiet dialogue and tames sudden loud effects for night viewing. Pauses automatically for music and audio passthrough.",
+  "plVolumeLevelingBypassed": "Paused for music or audio passthrough.",
   "plPrefSwipeHint": "Sideways to seek, up or down for brightness and volume. When off, use the timeline and the device’s own controls.",
   "plPrefBoost": "Hold the video to play faster",
   "plPrefBoostTv": "Hold OK to play faster",
@@ -4026,5 +4045,12 @@
   "sourceVoiceUnavailable": "Voice recognition is unavailable right now. Try again later, or fill in the form by hand.",
   "sourceVoiceQuotaExceeded": "Today's voice recognitions are used up. Try again tomorrow, or fill in the form by hand.",
   "sourceVoiceFailed": "Recognition did not succeed. Check your network and try again, or fill in the form by hand.",
-  "sourceVoiceChooseType": "Your details are noted. Choose a source type and they go into its form."
+  "sourceVoiceChooseType": "Your details are noted. Choose a source type and they go into its form.",
+  "pluginMetadataBangumiSummary": "Anime & shows",
+  "plgBangumiInstance": "Bangumi public API",
+  "catBangumiSummary": "Look up anime and show metadata from Bangumi",
+  "catBangumiToggle": "Built-in public service; no access token required. Automatic lookup has no separate toggle yet.",
+  "catBangumiData": "Lookups send the parsed title and year to Bangumi, never file contents.",
+  "catBangumiCap": "Look up metadata",
+  "catBangumiCapDesc": "Search and match anime and episode metadata; writes stay in the host"
 }

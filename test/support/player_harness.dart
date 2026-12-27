@@ -318,6 +318,25 @@ class ControlledBackend extends FakeBackend {
   Future<void> setSmoothMotion(String? model) async =>
       smoothMotionModels.add(model);
 
+  final volumeLevelings = <PlayerVolumeLeveling>[];
+  bool volumeLevelingSupported = true;
+  bool? volumeLevelingActiveOverride;
+
+  @override
+  bool get supportsVolumeLeveling => volumeLevelingSupported;
+
+  @override
+  bool get activeVolumeLeveling =>
+      volumeLevelingActiveOverride ??
+      (volumeLevelings.lastOrNull ?? PlayerVolumeLeveling.off) !=
+          PlayerVolumeLeveling.off;
+
+  @override
+  Future<void> setVolumeLeveling(PlayerVolumeLeveling mode) async {
+    volumeLevelings.add(mode);
+    notifyListeners();
+  }
+
   @override
   bool get supportsDeinterlace => true;
 

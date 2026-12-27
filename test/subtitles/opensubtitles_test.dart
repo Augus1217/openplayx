@@ -241,6 +241,7 @@ void main() {
       TestApp(
         home: PlayerTheme(
           child: Scaffold(
+            backgroundColor: Colors.black,
             body: OnlineSubtitlePanel(
               transport: _FakeOpenSubtitlesTransport(),
               initialQuery: 'Inception',

@@ -97,6 +97,7 @@ class _PluginSettingsOverviewState extends State<_PluginSettingsOverview> {
               if (widget.onOpenOnlineSubtitles case final open?)
                 SettingsRow(
                   key: const ValueKey('plugin-group-opensubtitles'),
+                  snapshotPage: 'settings-opensubtitles',
                   icon: LucideIcons.captions,
                   title: l.onlineSubtitles,
                   description: l.openSubtitlesSummary,
@@ -275,6 +276,7 @@ class _PluginAssistantOverviewState extends State<_PluginAssistantOverview> {
         children: [
           SettingsRow(
             key: ValueKey('plugin-platform-${group.name}'),
+            snapshotPage: 'plugin-platform-${group.name}',
             radioSelected: usePlatform,
             title: l.pluginPlatformService,
             description: [
@@ -415,6 +417,7 @@ class _SubtitleRecognitionSettingsPageState
           children: [
             SettingsRow(
               key: const ValueKey('asr-mode-platform'),
+              snapshotPage: 'asr-platform',
               radioSelected: onPlatform,
               title: l.asrPlatform,
               description: [
@@ -443,6 +446,7 @@ class _SubtitleRecognitionSettingsPageState
             ),
             SettingsRow(
               key: const ValueKey('asr-mode-http'),
+              snapshotPage: 'asr-custom-service',
               radioSelected: onCustom,
               title: l.pluginAsrCustomTitle,
               description: [
@@ -454,6 +458,7 @@ class _SubtitleRecognitionSettingsPageState
             ),
             SettingsRow(
               key: const ValueKey('asr-mode-embedded'),
+              snapshotPage: 'asr-local-models',
               radioSelected: onLocal,
               title: l.pluginAsrLocalTitle,
               description: l.pluginAsrLocalSummary,
@@ -468,6 +473,7 @@ class _SubtitleRecognitionSettingsPageState
           SettingsSection.cards(
             children: [
               SettingsRow(
+                snapshotPage: 'asr-advanced',
                 title: l.pluginAdvancedInfo,
                 description: l.aiTools,
                 icon: Icons.settings_outlined,

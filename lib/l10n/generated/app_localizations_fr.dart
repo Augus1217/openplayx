@@ -4197,48 +4197,45 @@ class AppLocalizationsFr extends AppLocalizations {
       'TMDB Identité ou titre de l\'article invalide';
 
   @override
-  String get errBangumiResponseTooLarge =>
-      'La réponse de Bangumi est trop volumineuse';
+  String get errBangumiResponseTooLarge => 'Bangumi response is too large';
 
   @override
-  String get errBangumiAuth => 'Bangumi a refusé la requête';
+  String get errBangumiAuth => 'Bangumi access denied';
 
   @override
-  String get errBangumiNotFound => 'L\'élément n\'existe pas sur Bangumi';
+  String get errBangumiNotFound => 'Bangumi item not found';
 
   @override
   String get errBangumiRateLimited =>
-      'Trop de requêtes vers Bangumi. Réessayez plus tard.';
+      'Too many Bangumi requests. Please try again later.';
 
   @override
-  String get errBangumiUnavailable => 'Bangumi est temporairement indisponible';
+  String get errBangumiUnavailable => 'Bangumi is temporarily unavailable';
 
   @override
-  String get errBangumiRequestFailed => 'La requête Bangumi a échoué';
+  String get errBangumiRequestFailed => 'Bangumi request failed';
 
   @override
-  String get errBangumiInvalidResponse =>
-      'Format de réponse Bangumi non valide';
+  String get errBangumiInvalidResponse => 'Invalid Bangumi response format';
 
   @override
   String get errBangumiUnreachable =>
-      'Impossible de se connecter à Bangumi. Vérifiez le réseau';
+      'Cannot reach Bangumi. Check your network.';
 
   @override
   String get errBangumiNoAttachments =>
-      'Bangumi ne lit pas les pièces jointes de la source';
+      'Bangumi does not read source attachments';
 
   @override
   String get errBangumiInvalidIds =>
-      'ID Bangumi ou numéro de saison/épisode non valide';
+      'Invalid Bangumi ID or season/episode number';
 
   @override
-  String get errBangumiRefRequired =>
-      'Les détails nécessitent une référence Bangumi';
+  String get errBangumiRefRequired => 'Details require a Bangumi reference';
 
   @override
   String get errBangumiInvalidIdentity =>
-      'Identité ou titre de l\'élément Bangumi non valide';
+      'Invalid Bangumi item identity or title';
 
   @override
   String get errNfoRefRequired =>
@@ -8670,6 +8667,23 @@ class AppLocalizationsFr extends AppLocalizations {
       'Rapproche le niveau sonore des pistes compatibles après leur analyse.';
 
   @override
+  String get plVolumeLeveling => 'Égalisation du volume';
+
+  @override
+  String get plVolumeLevelingStandard => 'Standard';
+
+  @override
+  String get plVolumeLevelingStrong => 'Fort';
+
+  @override
+  String get plVolumeLevelingHint =>
+      'Rehausse les dialogues faibles et atténue les effets sonores soudains pour le visionnage nocturne. Se désactive automatiquement pour la musique et le passthrough audio.';
+
+  @override
+  String get plVolumeLevelingBypassed =>
+      'En pause pour la musique ou le passthrough audio.';
+
+  @override
   String get plPrefSwipeHint =>
       'Horizontalement pour se déplacer, verticalement pour la luminosité et le volume. Si désactivé, utilisez la barre de lecture et les réglages de l’appareil.';
 
@@ -9023,4 +9037,29 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get sourceVoiceChooseType =>
       'Vos informations sont notées. Choisissez un type de source : elles iront dans son formulaire.';
+
+  @override
+  String get pluginMetadataBangumiSummary => 'Anime & shows';
+
+  @override
+  String get plgBangumiInstance => 'Bangumi public API';
+
+  @override
+  String get catBangumiSummary =>
+      'Look up anime and show metadata from Bangumi';
+
+  @override
+  String get catBangumiToggle =>
+      'Built-in public service; no access token required. Automatic lookup has no separate toggle yet.';
+
+  @override
+  String get catBangumiData =>
+      'Lookups send the parsed title and year to Bangumi, never file contents.';
+
+  @override
+  String get catBangumiCap => 'Look up metadata';
+
+  @override
+  String get catBangumiCapDesc =>
+      'Search and match anime and episode metadata; writes stay in the host';
 }

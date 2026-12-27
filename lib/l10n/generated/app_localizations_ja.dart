@@ -3911,37 +3911,38 @@ class AppLocalizationsJa extends AppLocalizations {
   String get errBangumiResponseTooLarge => 'Bangumi の応答が大きすぎます';
 
   @override
-  String get errBangumiAuth => 'Bangumi がリクエストを拒否しました';
+  String get errBangumiAuth => 'Bangumi へのアクセスが拒否されました';
 
   @override
-  String get errBangumiNotFound => 'Bangumi に該当する項目がありません';
+  String get errBangumiNotFound => 'Bangumi の項目が見つかりません';
 
   @override
-  String get errBangumiRateLimited => 'Bangumi へのリクエストが多すぎます。後でもう一度お試しください。';
+  String get errBangumiRateLimited =>
+      'Bangumi へのリクエストが多すぎます。しばらくしてから再試行してください。';
 
   @override
   String get errBangumiUnavailable => 'Bangumi は一時的に利用できません';
 
   @override
-  String get errBangumiRequestFailed => 'Bangumi へのリクエストに失敗しました';
+  String get errBangumiRequestFailed => 'Bangumi リクエストに失敗しました';
 
   @override
   String get errBangumiInvalidResponse => 'Bangumi の応答形式が無効です';
 
   @override
-  String get errBangumiUnreachable => 'Bangumi に接続できません。ネットワークを確認してください';
+  String get errBangumiUnreachable => 'Bangumi に接続できません。ネットワークを確認してください。';
 
   @override
   String get errBangumiNoAttachments => 'Bangumi はソースの添付ファイルを読み取りません';
 
   @override
-  String get errBangumiInvalidIds => 'Bangumi ID またはシーズン/エピソード番号が無効です';
+  String get errBangumiInvalidIds => 'Bangumi ID またはシーズン・エピソード番号が無効です';
 
   @override
-  String get errBangumiRefRequired => '詳細の取得には Bangumi の参照情報が必要です';
+  String get errBangumiRefRequired => '詳細の取得には Bangumi 参照が必要です';
 
   @override
-  String get errBangumiInvalidIdentity => 'Bangumi の項目の ID またはタイトルが無効です';
+  String get errBangumiInvalidIdentity => 'Bangumi の項目 ID またはタイトルが無効です';
 
   @override
   String get errNfoRefRequired => 'NFOの詳細を読み込むには添付ファイルの参照情報が必要です。';
@@ -8108,6 +8109,22 @@ class AppLocalizationsJa extends AppLocalizations {
   String get plPrefNormalizeLoudnessHint => '分析後、対応する音声トラックの聞こえる音量をそろえます。';
 
   @override
+  String get plVolumeLeveling => '音量バランサー';
+
+  @override
+  String get plVolumeLevelingStandard => '標準';
+
+  @override
+  String get plVolumeLevelingStrong => '強';
+
+  @override
+  String get plVolumeLevelingHint =>
+      '小さなセリフを聞き取りやすくし、突然の大きな効果音を抑えます。音楽やパススルー時は自動で停止します。';
+
+  @override
+  String get plVolumeLevelingBypassed => '音楽または音声パススルーのため自動停止中です。';
+
+  @override
   String get plPrefSwipeHint =>
       '左右で再生位置、上下で明るさと音量を調整します。オフのときはシークバーと端末の明るさ・音量調整を使います。';
 
@@ -8442,4 +8459,25 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get sourceVoiceChooseType => '話した内容を控えました。ソースの種類を選ぶとフォームに入力されます。';
+
+  @override
+  String get pluginMetadataBangumiSummary => 'アニメ・ドラマ';
+
+  @override
+  String get plgBangumiInstance => 'Bangumi 公開 API';
+
+  @override
+  String get catBangumiSummary => 'Bangumi からアニメや番組のメタデータを取得します';
+
+  @override
+  String get catBangumiToggle => '組み込みの公開サービスのためトークン不要です。自動検索の個別スイッチはまだありません。';
+
+  @override
+  String get catBangumiData => '解析したタイトルと年のみを Bangumi に送信し、ファイル内容は送信しません。';
+
+  @override
+  String get catBangumiCap => 'メタデータ検索';
+
+  @override
+  String get catBangumiCapDesc => 'アニメやエピソード情報を検索・一致させます（書き込みはホストが行います）';
 }

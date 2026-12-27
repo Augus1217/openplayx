@@ -365,11 +365,18 @@ void main() {
       expect(metadataList, findsOneWidget);
       expect(
         find.descendant(of: metadataList, matching: find.byType(Divider)),
-        findsNWidgets(2),
+        findsNWidgets(3),
       );
       expect(
         tester.widget<SettingsSection>(metadataList).children,
-        hasLength(3),
+        hasLength(4),
+      );
+      expect(
+        find.descendant(
+          of: metadataList,
+          matching: find.byKey(const ValueKey('plugin-row-metadata.bangumi')),
+        ),
+        findsOneWidget,
       );
       for (final provider in [
         OfficialProvider.tvmaze,

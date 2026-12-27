@@ -4095,43 +4095,45 @@ class AppLocalizationsAr extends AppLocalizations {
   String get errTmdbInvalidIdentity => 'TMDB هوية البند أو عنوان غير صحيح';
 
   @override
-  String get errBangumiResponseTooLarge => 'استجابة Bangumi كبيرة جدًا';
+  String get errBangumiResponseTooLarge => 'Bangumi response is too large';
 
   @override
-  String get errBangumiAuth => 'رفض Bangumi الطلب';
+  String get errBangumiAuth => 'Bangumi access denied';
 
   @override
-  String get errBangumiNotFound => 'العنصر غير موجود في Bangumi';
+  String get errBangumiNotFound => 'Bangumi item not found';
 
   @override
   String get errBangumiRateLimited =>
-      'طلبات كثيرة جدًا إلى Bangumi. حاول مرة أخرى لاحقًا.';
+      'Too many Bangumi requests. Please try again later.';
 
   @override
-  String get errBangumiUnavailable => 'Bangumi غير متاح مؤقتًا';
+  String get errBangumiUnavailable => 'Bangumi is temporarily unavailable';
 
   @override
-  String get errBangumiRequestFailed => 'فشل طلب Bangumi';
+  String get errBangumiRequestFailed => 'Bangumi request failed';
 
   @override
-  String get errBangumiInvalidResponse => 'تنسيق استجابة Bangumi غير صالح';
+  String get errBangumiInvalidResponse => 'Invalid Bangumi response format';
 
   @override
-  String get errBangumiUnreachable => 'تعذر الاتصال بـ Bangumi. تحقق من الشبكة';
+  String get errBangumiUnreachable =>
+      'Cannot reach Bangumi. Check your network.';
 
   @override
-  String get errBangumiNoAttachments => 'لا يقرأ Bangumi مرفقات المصدر';
+  String get errBangumiNoAttachments =>
+      'Bangumi does not read source attachments';
 
   @override
   String get errBangumiInvalidIds =>
-      'معرّف Bangumi أو رقم الموسم/الحلقة غير صالح';
+      'Invalid Bangumi ID or season/episode number';
 
   @override
-  String get errBangumiRefRequired => 'تتطلب التفاصيل مرجع Bangumi';
+  String get errBangumiRefRequired => 'Details require a Bangumi reference';
 
   @override
   String get errBangumiInvalidIdentity =>
-      'هوية عنصر Bangumi أو عنوانه غير صالح';
+      'Invalid Bangumi item identity or title';
 
   @override
   String get errNfoRefRequired => 'NFO التفاصيل بحاجة إلى إشارة ملف';
@@ -8457,6 +8459,23 @@ class AppLocalizationsAr extends AppLocalizations {
       'تقرّب جهارة المسارات الصوتية المدعومة من بعضها بعد تحليلها.';
 
   @override
+  String get plVolumeLeveling => 'موازنة مستوى الصوت';
+
+  @override
+  String get plVolumeLevelingStandard => 'قياسي';
+
+  @override
+  String get plVolumeLevelingStrong => 'قوي';
+
+  @override
+  String get plVolumeLevelingHint =>
+      'يرفع الحوارات الهادئة ويخفف المؤثرات الصاخبة المفاجئة للمشاهدة الليلية. يتوقف تلقائيًا للموسيقى وتمرير الصوت المباشر.';
+
+  @override
+  String get plVolumeLevelingBypassed =>
+      'متوقف مؤقتًا للموسيقى أو تمرير الصوت المباشر.';
+
+  @override
   String get plPrefSwipeHint =>
       'اسحب جانبيًا لتغيير موضع التشغيل، ولأعلى أو لأسفل لضبط السطوع والصوت. عند الإيقاف، استخدم شريط الوقت وأزرار الجهاز.';
 
@@ -8808,4 +8827,29 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get sourceVoiceChooseType =>
       'تم حفظ ما قلته مؤقتًا. اختر نوع المصدر ليُعبأ في نموذجه.';
+
+  @override
+  String get pluginMetadataBangumiSummary => 'Anime & shows';
+
+  @override
+  String get plgBangumiInstance => 'Bangumi public API';
+
+  @override
+  String get catBangumiSummary =>
+      'Look up anime and show metadata from Bangumi';
+
+  @override
+  String get catBangumiToggle =>
+      'Built-in public service; no access token required. Automatic lookup has no separate toggle yet.';
+
+  @override
+  String get catBangumiData =>
+      'Lookups send the parsed title and year to Bangumi, never file contents.';
+
+  @override
+  String get catBangumiCap => 'Look up metadata';
+
+  @override
+  String get catBangumiCapDesc =>
+      'Search and match anime and episode metadata; writes stay in the host';
 }

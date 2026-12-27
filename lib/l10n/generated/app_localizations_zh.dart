@@ -3847,10 +3847,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get errBangumiResponseTooLarge => 'Bangumi 响应过大';
 
   @override
-  String get errBangumiAuth => 'Bangumi 拒绝了请求';
+  String get errBangumiAuth => 'Bangumi 访问受限';
 
   @override
-  String get errBangumiNotFound => 'Bangumi 对象不存在';
+  String get errBangumiNotFound => 'Bangumi 条目不存在';
 
   @override
   String get errBangumiRateLimited => 'Bangumi 请求过多，请稍后重试。';
@@ -3877,7 +3877,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get errBangumiRefRequired => '详情需要 Bangumi 引用';
 
   @override
-  String get errBangumiInvalidIdentity => 'Bangumi 对象身份或标题无效';
+  String get errBangumiInvalidIdentity => 'Bangumi 条目身份或标题无效';
 
   @override
   String get errNfoRefRequired => 'NFO 详情需要附件引用';
@@ -7902,6 +7902,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get plPrefNormalizeLoudnessHint => '分析完成后，让支持的音轨听起来更接近。';
 
   @override
+  String get plVolumeLeveling => '音量均衡';
+
+  @override
+  String get plVolumeLevelingStandard => '标准';
+
+  @override
+  String get plVolumeLevelingStrong => '强';
+
+  @override
+  String get plVolumeLevelingHint => '调大轻声对白、压低突发音效，适合夜间看片。音乐和音频直通时自动停用。';
+
+  @override
+  String get plVolumeLevelingBypassed => '当前为音乐或音频直通，已自动停用。';
+
+  @override
   String get plPrefSwipeHint => '左右滑动调整进度，上下滑动调节亮度和音量。关闭后可用进度条和设备自带的亮度、音量控制。';
 
   @override
@@ -8223,6 +8238,27 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get sourceVoiceChooseType => '已记下你说的内容，选择来源类型后会填进表单。';
+
+  @override
+  String get pluginMetadataBangumiSummary => '动漫与剧集';
+
+  @override
+  String get plgBangumiInstance => 'Bangumi 公开接口';
+
+  @override
+  String get catBangumiSummary => '从 Bangumi（番组计划）查询动漫与剧集信息';
+
+  @override
+  String get catBangumiToggle => '内置公开服务，无需配置访问令牌。自动查找暂时没有单独开关。';
+
+  @override
+  String get catBangumiData => '查询时向 Bangumi 发送解析出的片名与年份，不发送文件内容。';
+
+  @override
+  String get catBangumiCap => '查询元数据';
+
+  @override
+  String get catBangumiCapDesc => '搜索、匹配动漫与分集信息；写入由宿主完成';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -12067,10 +12103,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get errBangumiResponseTooLarge => 'Bangumi 响应过大';
 
   @override
-  String get errBangumiAuth => 'Bangumi 拒绝了请求';
+  String get errBangumiAuth => 'Bangumi 访问受限';
 
   @override
-  String get errBangumiNotFound => 'Bangumi 对象不存在';
+  String get errBangumiNotFound => 'Bangumi 条目不存在';
 
   @override
   String get errBangumiRateLimited => 'Bangumi 请求过多，请稍后重试。';
@@ -12097,7 +12133,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get errBangumiRefRequired => '详情需要 Bangumi 引用';
 
   @override
-  String get errBangumiInvalidIdentity => 'Bangumi 对象身份或标题无效';
+  String get errBangumiInvalidIdentity => 'Bangumi 条目身份或标题无效';
 
   @override
   String get errNfoRefRequired => 'NFO 详情需要附件引用';
@@ -16122,6 +16158,21 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get plPrefNormalizeLoudnessHint => '分析完成后，让支持的音轨听起来更接近。';
 
   @override
+  String get plVolumeLeveling => '音量均衡';
+
+  @override
+  String get plVolumeLevelingStandard => '标准';
+
+  @override
+  String get plVolumeLevelingStrong => '强';
+
+  @override
+  String get plVolumeLevelingHint => '调大轻声对白、压低突发音效，适合夜间看片。音乐和音频直通时自动停用。';
+
+  @override
+  String get plVolumeLevelingBypassed => '当前为音乐或音频直通，已自动停用。';
+
+  @override
   String get plPrefSwipeHint => '左右滑动调整进度，上下滑动调节亮度和音量。关闭后可用进度条和设备自带的亮度、音量控制。';
 
   @override
@@ -16443,6 +16494,27 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get sourceVoiceChooseType => '已记下你说的内容，选择来源类型后会填进表单。';
+
+  @override
+  String get pluginMetadataBangumiSummary => '动漫与剧集';
+
+  @override
+  String get plgBangumiInstance => 'Bangumi 公开接口';
+
+  @override
+  String get catBangumiSummary => '从 Bangumi（番组计划）查询动漫与剧集信息';
+
+  @override
+  String get catBangumiToggle => '内置公开服务，无需配置访问令牌。自动查找暂时没有单独开关。';
+
+  @override
+  String get catBangumiData => '查询时向 Bangumi 发送解析出的片名与年份，不发送文件内容。';
+
+  @override
+  String get catBangumiCap => '查询元数据';
+
+  @override
+  String get catBangumiCapDesc => '搜索、匹配动漫与分集信息；写入由宿主完成';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -20288,13 +20360,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get errBangumiResponseTooLarge => 'Bangumi 回應過大';
 
   @override
-  String get errBangumiAuth => 'Bangumi 拒絕了請求';
+  String get errBangumiAuth => 'Bangumi 存取受限';
 
   @override
-  String get errBangumiNotFound => 'Bangumi 物件不存在';
+  String get errBangumiNotFound => 'Bangumi 條目不存在';
 
   @override
-  String get errBangumiRateLimited => 'Bangumi 請求過多，請稍後再試。';
+  String get errBangumiRateLimited => 'Bangumi 請求過多，請稍後重試。';
 
   @override
   String get errBangumiUnavailable => 'Bangumi 暫時無法使用';
@@ -20306,7 +20378,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get errBangumiInvalidResponse => 'Bangumi 回應格式無效';
 
   @override
-  String get errBangumiUnreachable => '無法連線 Bangumi，請檢查網路';
+  String get errBangumiUnreachable => '無法連線至 Bangumi，請檢查網路';
 
   @override
   String get errBangumiNoAttachments => 'Bangumi 不讀取來源附件';
@@ -20315,10 +20387,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get errBangumiInvalidIds => 'Bangumi ID 或季集編號無效';
 
   @override
-  String get errBangumiRefRequired => '詳細資訊需要 Bangumi 參照';
+  String get errBangumiRefRequired => '詳情需要 Bangumi 參照';
 
   @override
-  String get errBangumiInvalidIdentity => 'Bangumi 物件身分或標題無效';
+  String get errBangumiInvalidIdentity => 'Bangumi 條目身分或標題無效';
 
   @override
   String get errNfoRefRequired => 'NFO 詳細資訊需要附件參照';
@@ -24344,6 +24416,21 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get plPrefNormalizeLoudnessHint => '分析完成後，讓支援的音軌聽起來更接近。';
 
   @override
+  String get plVolumeLeveling => '音量均衡';
+
+  @override
+  String get plVolumeLevelingStandard => '標準';
+
+  @override
+  String get plVolumeLevelingStrong => '強';
+
+  @override
+  String get plVolumeLevelingHint => '調大輕聲對白、壓低突發音效，適合夜間看片。音樂和音訊直通時自動停用。';
+
+  @override
+  String get plVolumeLevelingBypassed => '目前為音樂或音訊直通，已自動停用。';
+
+  @override
   String get plPrefSwipeHint => '左右滑動調整進度，上下滑動調整亮度和音量。關閉後可使用進度列和裝置本身的亮度、音量控制。';
 
   @override
@@ -24666,4 +24753,25 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get sourceVoiceChooseType => '已記下你說的內容，選擇來源類型後會填進表單。';
+
+  @override
+  String get pluginMetadataBangumiSummary => '動漫與劇集';
+
+  @override
+  String get plgBangumiInstance => 'Bangumi 公開介面';
+
+  @override
+  String get catBangumiSummary => '從 Bangumi（番組計畫）查詢動漫與劇集資訊';
+
+  @override
+  String get catBangumiToggle => '內建公開服務，無需設定存取權杖。自動尋找暫無單獨開關。';
+
+  @override
+  String get catBangumiData => '查詢時向 Bangumi 傳送解析出的片名與年份，不傳送檔案內容。';
+
+  @override
+  String get catBangumiCap => '查詢中繼資料';
+
+  @override
+  String get catBangumiCapDesc => '搜尋、比對動漫與分集資訊；寫入由主程式完成';
 }

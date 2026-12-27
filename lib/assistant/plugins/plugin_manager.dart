@@ -396,6 +396,10 @@ class PluginManager extends ChangeNotifier implements PluginAccess, ToolPolicy {
         return [
           _builtin(d, appStrings.plgNfoInstance, PluginRuntimeState.ready),
         ];
+      case 'metadata.bangumi':
+        return [
+          _builtin(d, appStrings.plgBangumiInstance, PluginRuntimeState.ready),
+        ];
       case 'metadata.tmdb':
         final configured = await tmdbConfigured?.call();
         if (configured == null) {

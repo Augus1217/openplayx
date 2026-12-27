@@ -4204,48 +4204,45 @@ class AppLocalizationsDe extends AppLocalizations {
   String get errTmdbInvalidIdentity => 'Invalid TMDB Identität oder Titel';
 
   @override
-  String get errBangumiResponseTooLarge =>
-      'Die Antwort von Bangumi ist zu groß';
+  String get errBangumiResponseTooLarge => 'Bangumi response is too large';
 
   @override
-  String get errBangumiAuth => 'Bangumi hat die Anfrage abgelehnt';
+  String get errBangumiAuth => 'Bangumi access denied';
 
   @override
-  String get errBangumiNotFound => 'Der Eintrag existiert auf Bangumi nicht';
+  String get errBangumiNotFound => 'Bangumi item not found';
 
   @override
   String get errBangumiRateLimited =>
-      'Zu viele Bangumi-Anfragen. Versuchen Sie es später noch einmal.';
+      'Too many Bangumi requests. Please try again later.';
 
   @override
-  String get errBangumiUnavailable =>
-      'Bangumi ist vorübergehend nicht verfügbar';
+  String get errBangumiUnavailable => 'Bangumi is temporarily unavailable';
 
   @override
-  String get errBangumiRequestFailed => 'Bangumi-Anfrage fehlgeschlagen';
+  String get errBangumiRequestFailed => 'Bangumi request failed';
 
   @override
-  String get errBangumiInvalidResponse =>
-      'Ungültiges Antwortformat von Bangumi';
+  String get errBangumiInvalidResponse => 'Invalid Bangumi response format';
 
   @override
   String get errBangumiUnreachable =>
-      'Keine Verbindung zu Bangumi. Überprüfen Sie das Netzwerk';
+      'Cannot reach Bangumi. Check your network.';
 
   @override
-  String get errBangumiNoAttachments => 'Bangumi liest keine Quellanhänge';
+  String get errBangumiNoAttachments =>
+      'Bangumi does not read source attachments';
 
   @override
   String get errBangumiInvalidIds =>
-      'Ungültige Bangumi-ID oder Staffel-/Episodennummer';
+      'Invalid Bangumi ID or season/episode number';
 
   @override
-  String get errBangumiRefRequired =>
-      'Zum Abrufen der Angaben ist eine Bangumi-Referenz erforderlich.';
+  String get errBangumiRefRequired => 'Details require a Bangumi reference';
 
   @override
   String get errBangumiInvalidIdentity =>
-      'Ungültige Bangumi-Identität oder ungültiger Titel';
+      'Invalid Bangumi item identity or title';
 
   @override
   String get errNfoRefRequired =>
@@ -8660,6 +8657,23 @@ class AppLocalizationsDe extends AppLocalizations {
       'Gleicht die Lautheit unterstützter Tonspuren nach der Analyse an.';
 
   @override
+  String get plVolumeLeveling => 'Lautstärke-Ausgleich';
+
+  @override
+  String get plVolumeLevelingStandard => 'Standard';
+
+  @override
+  String get plVolumeLevelingStrong => 'Stark';
+
+  @override
+  String get plVolumeLevelingHint =>
+      'Hebt leise Dialoge an und dämpft plötzliche laute Effekte für nächtliches Schauen. Pausiert automatisch bei Musik und Audio-Passthrough.';
+
+  @override
+  String get plVolumeLevelingBypassed =>
+      'Für Musik oder Audio-Passthrough pausiert.';
+
+  @override
   String get plPrefSwipeHint =>
       'Seitlich zum Spulen, nach oben oder unten für Helligkeit und Lautstärke. Wenn aus, nutze die Zeitleiste und die Regler des Geräts.';
 
@@ -9011,4 +9025,29 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get sourceVoiceChooseType =>
       'Ihre Angaben sind notiert. Wählen Sie einen Quellentyp, dann kommen sie in dessen Formular.';
+
+  @override
+  String get pluginMetadataBangumiSummary => 'Anime & shows';
+
+  @override
+  String get plgBangumiInstance => 'Bangumi public API';
+
+  @override
+  String get catBangumiSummary =>
+      'Look up anime and show metadata from Bangumi';
+
+  @override
+  String get catBangumiToggle =>
+      'Built-in public service; no access token required. Automatic lookup has no separate toggle yet.';
+
+  @override
+  String get catBangumiData =>
+      'Lookups send the parsed title and year to Bangumi, never file contents.';
+
+  @override
+  String get catBangumiCap => 'Look up metadata';
+
+  @override
+  String get catBangumiCapDesc =>
+      'Search and match anime and episode metadata; writes stay in the host';
 }

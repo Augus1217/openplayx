@@ -14,6 +14,7 @@ enum PlayerPanel {
   sleep,
   frame,
   enhancement,
+  volumeLeveling,
   sync,
   info,
   help,

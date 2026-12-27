@@ -15,6 +15,7 @@ import '../../data/storage/app_directories.dart';
 
 import '../../core/capabilities/metadata_capability.dart';
 import '../../core/capabilities/source_capability.dart';
+import '../metadata/providers/bangumi_metadata_plugin.dart';
 import '../sources/source_manager.dart';
 import '../media_processing/media_processing_service.dart';
 import '../../l10n/l10n.dart';
@@ -442,7 +443,7 @@ class ArtworkService {
         final uri = artwork.remote;
         if (uri == null ||
             uri.scheme != 'https' ||
-            uri.host != 'image.tmdb.org' ||
+            !const {'image.tmdb.org', 'lain.bgm.tv'}.contains(uri.host) ||
             uri.userInfo.isNotEmpty ||
             uri.hasQuery ||
             uri.hasFragment ||
@@ -457,6 +458,12 @@ class ArtworkService {
           job.request = request;
           _checkJob(job);
           request.followRedirects = false;
+          if (uri.host == 'lain.bgm.tv') {
+            request.headers.set(
+              'User-Agent',
+              BangumiTransport.defaultUserAgent,
+            );
+          }
           final response = await request.close();
           if (response.statusCode != 200 ||
               ![

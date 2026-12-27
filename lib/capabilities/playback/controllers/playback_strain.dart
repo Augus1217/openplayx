@@ -49,12 +49,15 @@ class PlaybackStrainDetector {
   /// Whether the device is too slow, judged with [next]. A display that
   /// shows fewer pictures than the video has is not the device's fault:
   /// [refreshRate] is what can be shown at all, 0 when unknown. Without
-  /// [exactPosition] a position behind the clock proves nothing.
+  /// [exactPosition] a position behind the clock proves nothing. When
+  /// [hardwareDecoding] is true and no pictures were lost, slow progress is
+  /// treated as I/O or timing jitter rather than a slow decoder.
   bool add(
     PlaybackSample next, {
     double speed = 1,
     double refreshRate = 0,
     bool exactPosition = true,
+    bool? hardwareDecoding,
   }) {
     final last = _last;
     _last = next;
@@ -80,7 +83,7 @@ class PlaybackStrainDetector {
     final start = _start ??= next;
     if (next.at - start.at < window) return false;
     _start = next;
-    _bad = _slow(start, next, speed, refreshRate, exactPosition)
+    _bad = _slow(start, next, speed, refreshRate, exactPosition, hardwareDecoding)
         ? _bad + 1
         : 0;
     return _bad >= windows;
@@ -92,11 +95,13 @@ class PlaybackStrainDetector {
     double speed,
     double refreshRate,
     bool exactPosition,
+    bool? hardwareDecoding,
   ) {
     final wall = _seconds(to.at - from.at);
     final media = _seconds(to.position - from.position);
-    if (exactPosition && media / (wall * speed) < _minPace) return true;
     final frames = to.frames - from.frames, lost = to.lost - from.lost;
+    final paceShowsStrain = exactPosition && (hardwareDecoding != true || lost > 0);
+    if (paceShowsStrain && media / (wall * speed) < _minPace) return true;
     if (frames <= 0 || lost <= 0) return false;
     final wanted = frames / media * speed;
     final possible = refreshRate > 0 ? math.min(wanted, refreshRate) : wanted;

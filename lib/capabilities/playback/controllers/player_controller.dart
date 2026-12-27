@@ -337,19 +337,30 @@ class PlayerController extends ChangeNotifier {
       final stats = await backend.getStats();
       if (_disposed || epoch != _mediaEpoch || _strainTimer == null) return;
       if (stats == null) return;
+      final current = backend.value;
+      if (current.status != PlaybackStatus.playing ||
+          current.isBuffering ||
+          current.speed > 1 ||
+          !pictureVisible ||
+          _state.background ||
+          _state.busy) {
+        _strain.reset();
+        return;
+      }
       // mpv numbers every picture up to the position; others count the shown.
       final mpv = playbackEngineName(backend) == 'mpv';
       final lost = stats.lostPictures;
       if (!_strain.add(
         PlaybackSample(
           at: strainClock(),
-          position: backend.value.position,
+          position: current.position,
           frames: stats.displayedPictures + (mpv ? 0 : lost),
           lost: lost,
         ),
-        speed: value.speed,
+        speed: current.speed,
         refreshRate: refreshRate(),
         exactPosition: mpv,
+        hardwareDecoding: stats.hardwareDecoding,
       )) {
         return;
       }

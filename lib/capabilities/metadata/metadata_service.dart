@@ -177,7 +177,9 @@ class MetadataService {
         [host, media],
       ));
 
-  /// Files a bonus clip under a TMDB series found by search job [id]; the
+  static const onlineProviders = {'tmdb', 'bangumi'};
+
+  /// Files a bonus clip under a series found by search job [id]; the
   /// series row is the same one its episodes are grouped under.
   Future<void> attachExtraToSeries(String id, MetadataRef series) async {
     final job = repository.job(id);
@@ -185,7 +187,7 @@ class MetadataService {
     await _run(id, () async {
       await _stage(id, 'fetching');
       final show = (await registry.lookup(
-        'tmdb',
+        series.provider,
         MetadataRequest(
           action: MetadataAction.details,
           kind: MediaKind.series,
@@ -200,7 +202,7 @@ class MetadataService {
       await library.write(_attachSeries, (
         id,
         media,
-        'tmdb:$source:${show.ref.key}',
+        '${series.provider}:$source:${show.ref.key}',
         show,
       ));
     });
@@ -304,13 +306,16 @@ class MetadataService {
     MediaKind kind = MediaKind.movie,
     int? year,
     String? providerId,
+    String provider = 'tmdb',
     int page = 1,
   }) async {
-    if (_providerRevision != repository.setting('tmdbRevision')) {
+    if (provider == 'tmdb' &&
+        _providerRevision != repository.setting('tmdbRevision')) {
       throw PluginException('cancelled', appStrings.errTmdbConfigChanged);
     }
     final id = await _createJob(media, {
       ..._snapshot(media),
+      'provider': provider,
       'query': query,
       'kind': kind.name,
       'year': year,
@@ -321,7 +326,7 @@ class MetadataService {
     await _run(id, () async {
       await _stage(id, 'searching');
       final result = await registry.lookup(
-        'tmdb',
+        provider,
         providerId == null
             ? MetadataRequest(
                 action: MetadataAction.search,
@@ -334,7 +339,7 @@ class MetadataService {
             : MetadataRequest(
                 action: MetadataAction.details,
                 kind: kind,
-                ref: MetadataRef('tmdb', kind, providerId),
+                ref: MetadataRef(provider, kind, providerId),
                 language: language,
               ),
       );
@@ -367,8 +372,9 @@ class MetadataService {
     required MediaKind kind,
     int? year,
     String language = 'en-US',
+    String provider = 'tmdb',
   }) => registry.lookup(
-    'tmdb',
+    provider,
     MetadataRequest(
       action: MetadataAction.search,
       kind: kind,
@@ -392,7 +398,7 @@ class MetadataService {
     if (cached != null) return cached;
     try {
       final result = await registry.lookup(
-        'tmdb',
+        season.provider,
         MetadataRequest(
           action: MetadataAction.children,
           kind: season.kind,
@@ -414,7 +420,7 @@ class MetadataService {
   Future<List<String>> alternativeTitles(MetadataRef ref) async {
     try {
       final result = await registry.lookup(
-        'tmdb',
+        ref.provider,
         MetadataRequest(
           action: MetadataAction.alternativeTitles,
           kind: ref.kind,
@@ -456,7 +462,7 @@ class MetadataService {
     await _run(id, () async {
       await _stage(id, 'fetching');
       final result = await registry.lookup(
-        'tmdb',
+        selected.provider,
         MetadataRequest(
           action: MetadataAction.details,
           kind: selected.kind,
@@ -506,7 +512,7 @@ class MetadataService {
     repository.apply(
       media,
       record,
-      sourceKey: 'tmdb',
+      sourceKey: record.ref.provider,
       authority: 100,
       expectedRevision: revision,
       operationId: id,
@@ -656,7 +662,7 @@ class MetadataService {
     await _run(id, () async {
       await _stage(id, 'fetching');
       final result = await registry.lookup(
-        'tmdb',
+        selected.provider,
         MetadataRequest(
           action: MetadataAction.children,
           kind: selected.kind,
@@ -680,7 +686,7 @@ class MetadataService {
     }
     final server = ref.provider.startsWith('server:');
     if (!server &&
-        (ref.provider != 'tmdb' ||
+        (!onlineProviders.contains(ref.provider) ||
             ([MediaKind.season, MediaKind.episode].contains(ref.kind) &&
                 ref.seriesId == null))) {
       await importSidecars(media);
@@ -705,7 +711,7 @@ class MetadataService {
       );
       final result = server
           ? await sources.lookupMetadata(source!, request)
-          : await registry.lookup('tmdb', request);
+          : await registry.lookup(ref.provider, request);
       await _validate(id);
       if (result.records.length != 1 ||
           result.records.single.ref.key != ref.key) {
@@ -719,7 +725,7 @@ class MetadataService {
         id,
         media,
         result.records.single,
-        server ? 'server:$source' : 'tmdb',
+        server ? 'server:$source' : ref.provider,
         server ? 300 : 100,
       ));
     });
@@ -935,19 +941,20 @@ class MetadataService {
         ![MediaKind.episode, MediaKind.season].contains(ref.kind)) {
       return [];
     }
+    final provider = ref.provider;
     final source =
         library.resources(media).firstOrNull?['source'] as String? ?? 'local';
     final show = (await registry.lookup(
-      'tmdb',
+      provider,
       MetadataRequest(
         action: MetadataAction.details,
         kind: MediaKind.series,
-        ref: MetadataRef('tmdb', MediaKind.series, ref.seriesId!),
+        ref: MetadataRef(provider, MediaKind.series, ref.seriesId!),
         language: language,
       ),
     )).records.single;
     final ancestors = <({String scope, MetadataRecord record})>[
-      (scope: 'tmdb:$source:${show.ref.key}', record: show),
+      (scope: '$provider:$source:${show.ref.key}', record: show),
     ];
     if (ref.kind == MediaKind.episode) {
       final seasonRef = show.children
@@ -961,7 +968,7 @@ class MetadataService {
         );
       }
       final season = (await registry.lookup(
-        'tmdb',
+        provider,
         MetadataRequest(
           action: MetadataAction.details,
           kind: MediaKind.season,
@@ -969,7 +976,10 @@ class MetadataService {
           language: language,
         ),
       )).records.single;
-      ancestors.add((scope: 'tmdb:$source:${season.ref.key}', record: season));
+      ancestors.add((
+        scope: '$provider:$source:${season.ref.key}',
+        record: season,
+      ));
     }
     return ancestors;
   }
@@ -1093,7 +1103,9 @@ class MetadataService {
         var record = records.first;
         final selected = repository.association(media);
         final identity =
-            record.externalIds.where((r) => r.provider == 'tmdb').firstOrNull ??
+            record.externalIds
+                .where((r) => onlineProviders.contains(r.provider))
+                .firstOrNull ??
             record.externalIds.firstOrNull ??
             record.ref;
         bool conflicts(MetadataRecord a, MetadataRecord b) => a.externalIds.any(

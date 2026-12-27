@@ -16,6 +16,7 @@ import '../../data/metadata/metadata_queue.dart';
 import '../../data/metadata/metadata_retry_policy.dart';
 import '../../data/metadata/metadata_reconciler.dart';
 import '../sources/source_manager.dart';
+import 'providers/bangumi_metadata_plugin.dart';
 import 'providers/tmdb_metadata_plugin.dart';
 import '../artwork/artwork_service.dart';
 import '../library/library_service.dart';
@@ -53,6 +54,7 @@ class MetadataQueueRunner {
        _usePlatform =
            credentials == null &&
            TmdbConfig.fromSettings(library.metadata.setting).usePlatform,
+       _autoBangumi = credentials == null && registry == null,
        _credentials =
            credentials ?? (() async => library.metadata.setting(tmdbTokenKey)),
        artwork =
@@ -73,6 +75,7 @@ class MetadataQueueRunner {
   final DateTime Function()? _clock;
   final MetadataCredentialReader _credentials;
   final bool _usePlatform;
+  final bool _autoBangumi;
   MetadataService? _service;
   bool _configured = false;
   bool _stopped = false;
@@ -125,6 +128,15 @@ class MetadataQueueRunner {
           _configured = true;
         }
       }
+      if (allowOnline &&
+          _autoBangumi &&
+          !_service!.registry.contains('bangumi')) {
+        final transport = BangumiTransport();
+        _service!.registry.register(
+          'bangumi',
+          BangumiMetadataPlugin(transport.request, onDispose: transport.close),
+        );
+      }
       return _service!;
     }
     final registry = _registry ?? MetadataRegistry();
@@ -147,6 +159,13 @@ class MetadataQueueRunner {
         );
         _configured = true;
       }
+    }
+    if (allowOnline && _autoBangumi && !registry.contains('bangumi')) {
+      final transport = BangumiTransport();
+      registry.register(
+        'bangumi',
+        BangumiMetadataPlugin(transport.request, onDispose: transport.close),
+      );
     }
     _service = MetadataService(
       library,
@@ -507,12 +526,40 @@ class MetadataQueueRunner {
         episodeTitle: e.episodeTitle,
       );
 
+  static String _normTitle(String title) => title.toLowerCase().replaceAll(
+    RegExp(r"[\s._\-\[\](){}:：·,!！?？、，。'’‘]"),
+    '',
+  );
+
+  /// Matches Bangumi candidates by Chinese name, native name, and infobox
+  /// aliases (romaji / English) even when the file name omits a release year.
+  Future<MetadataRecord?> _bangumiAliasMatch(
+    MediaNameEvidence evidence,
+    List<MetadataRecord> candidates,
+    MetadataService service,
+  ) async {
+    final wanted = _normTitle(evidence.title);
+    if (wanted.isEmpty) return null;
+    final eligible = [
+      for (final c in candidates)
+        if (evidence.year == null || c.fields['year'] == evidence.year) c,
+    ];
+    if (eligible.isEmpty || eligible.length > aliasCandidates) return null;
+    final matches = <MetadataRecord>[];
+    for (final c in eligible) {
+      final aliases = await service.alternativeTitles(c.ref);
+      if (aliases.map(_normTitle).contains(wanted)) matches.add(c);
+    }
+    return matches.length == 1 ? matches.single : null;
+  }
+
   /// The exact-title match, else the alternative-title one, for a search job.
   Future<MetadataRecord?> _match(
     String job,
     MediaNameEvidence evidence,
     MetadataService service, {
     int? nearYear,
+    String provider = 'tmdb',
   }) async {
     final input = jsonDecode(library.metadata.job(job)['input'] as String);
     final complete = input['nextPage'] == null;
@@ -536,6 +583,10 @@ class MetadataQueueRunner {
           completePage: complete,
         );
     if (match != null || !complete || candidates.isEmpty) return match;
+    if (provider == 'bangumi') {
+      return _bangumiAliasMatch(evidence, candidates, service);
+    }
+    if (provider != 'tmdb') return null;
     // Release names carry English titles; in another UI language the
     // candidates show translated titles and an original in the source
     // language ("Castle in the Sky" vs 天空之城 / 天空の城ラピュタ). Compare
@@ -548,6 +599,7 @@ class MetadataQueueRunner {
       input['query'] as String,
       kind: MediaKind.values.byName(input['kind'] as String),
       year: input['year'] as int?,
+      provider: provider,
     );
     final byKey = {for (final c in candidates) c.ref.key: c};
     final translated = [
@@ -652,14 +704,14 @@ class MetadataQueueRunner {
         await _finish(media, owner, 'queued', phase: 1);
         return;
       }
-      if (selected.provider == 'tmdb' &&
+      if (MetadataService.onlineProviders.contains(selected.provider) &&
           (fields['overview'] == null ||
               library.metadata.selectedArtwork(media) == null)) {
         if (!allowOnline) {
           await _finish(media, owner, 'queued', phase: 1);
           return;
         }
-        if (!_configured) {
+        if (!service.registry.contains(selected.provider)) {
           await _finish(
             media,
             owner,
@@ -684,7 +736,9 @@ class MetadataQueueRunner {
       await _finish(media, owner, 'queued', phase: 1);
       return;
     }
-    if (!_configured) {
+    final hasTmdb = _configured && service.registry.contains('tmdb');
+    final hasBangumi = service.registry.contains('bangumi');
+    if (!hasTmdb && !hasBangumi) {
       await _finish(
         media,
         owner,
@@ -694,7 +748,18 @@ class MetadataQueueRunner {
       );
       return;
     }
-    if (selected?.provider == 'tmdb') {
+    if (selected != null &&
+        MetadataService.onlineProviders.contains(selected.provider)) {
+      if (!service.registry.contains(selected.provider)) {
+        await _finish(
+          media,
+          owner,
+          'waitingConfiguration',
+          phase: 1,
+          error: 'authRequired',
+        );
+        return;
+      }
       await service.refresh(media);
       await _images(media, owner);
       if (_valid(media, owner)) {
@@ -706,13 +771,69 @@ class MetadataQueueRunner {
         [MediaKind.episode, MediaKind.season].contains(evidence.kind)
         ? MediaKind.series
         : evidence.kind;
+    final providers = [
+      if (hasTmdb) 'tmdb',
+      if (hasBangumi) 'bangumi',
+    ];
+    ({String state, String job, String error})? fallbackOutcome;
+    for (final provider in providers) {
+      final outcome = await _matchWithProvider(
+        provider: provider,
+        media: media,
+        owner: owner,
+        service: service,
+        evidence: evidence,
+        queryKind: queryKind,
+      );
+      if (!_valid(media, owner)) return;
+      if (outcome == null) return; // Completed.
+      // Keep the first outcome that produced candidates (awaitingSelection),
+      // else keep the most informative outcome.
+      if (fallbackOutcome == null ||
+          (fallbackOutcome.state == 'unmatched' &&
+              outcome.state == 'awaitingSelection')) {
+        fallbackOutcome = outcome;
+      }
+    }
+    if (fallbackOutcome != null) {
+      if (fallbackOutcome.state == 'awaitingSelection' &&
+          fallbackOutcome.error == 'ambiguousMatch') {
+        await _fallbackCover(media, owner, pendingJob: fallbackOutcome.job);
+      } else if (fallbackOutcome.state == 'unmatched') {
+        await _fallbackCover(media, owner);
+      }
+      if (!_valid(media, owner)) return;
+      await _finish(
+        media,
+        owner,
+        fallbackOutcome.state,
+        phase: 1,
+        job: fallbackOutcome.job,
+        error: fallbackOutcome.error,
+      );
+    }
+  }
+
+  /// Attempts automatic matching with a single online [provider].
+  /// Returns `null` when the item was matched and completed (or invalidated);
+  /// otherwise returns the unresolved outcome so the caller can try a fallback
+  /// provider or finish the queue item.
+  Future<({String state, String job, String error})?> _matchWithProvider({
+    required String provider,
+    required String media,
+    required String owner,
+    required MetadataService service,
+    required MediaNameEvidence evidence,
+    required MediaKind queryKind,
+  }) async {
     var job = await service.search(
       media,
       query: evidence.title,
       year: evidence.year,
       kind: queryKind,
+      provider: provider,
     );
-    if (!_valid(media, owner)) return;
+    if (!_valid(media, owner)) return null;
     final jobInput = jsonDecode(
       library.metadata.job(job)['input'] as String,
     ) as Map<String, dynamic>;
@@ -723,8 +844,8 @@ class MetadataQueueRunner {
         job,
       ],
     ));
-    var match = await _match(job, evidence, service);
-    if (!_valid(media, owner)) return;
+    var match = await _match(job, evidence, service, provider: provider);
+    if (!_valid(media, owner)) return null;
     // Release names can carry a year the catalog does not (festival vs.
     // release year, "God of Gamblers II 1991" for TMDB's 1990). When no
     // candidate of that year even has the title, search again without the
@@ -736,8 +857,9 @@ class MetadataQueueRunner {
         media,
         query: evidence.title,
         kind: queryKind,
+        provider: provider,
       );
-      if (!_valid(media, owner)) return;
+      if (!_valid(media, owner)) return null;
       final retryInput = jsonDecode(
         library.metadata.job(retry)['input'] as String,
       ) as Map<String, dynamic>;
@@ -752,8 +874,14 @@ class MetadataQueueRunner {
           retry,
         ],
       ));
-      match = await _match(retry, evidence, service, nearYear: evidence.year);
-      if (!_valid(media, owner)) return;
+      match = await _match(
+        retry,
+        evidence,
+        service,
+        nearYear: evidence.year,
+        provider: provider,
+      );
+      if (!_valid(media, owner)) return null;
       if (match != null || _candidates(retry).isNotEmpty) {
         job = retry;
         jobInput
@@ -764,51 +892,35 @@ class MetadataQueueRunner {
     if (match == null) {
       final noResults =
           _candidates(job).isEmpty && jobInput['nextPage'] == null;
-      // An ambiguous catalog title still needs a local video cover. Keep
-      // candidates and awaitingSelection while supplying the artwork.
-      await _fallbackCover(media, owner, pendingJob: job);
-      if (!_valid(media, owner)) return;
-      await _finish(
-        media,
-        owner,
-        noResults ? 'unmatched' : 'awaitingSelection',
-        phase: 1,
+      return (
+        state: noResults ? 'unmatched' : 'awaitingSelection',
         job: job,
         error: noResults ? 'noResults' : 'ambiguousMatch',
       );
-      return;
     }
     if ([MediaKind.episode, MediaKind.season].contains(evidence.kind)) {
       await service.children(job, match.ref);
-      if (!_valid(media, owner)) return;
+      if (!_valid(media, owner)) return null;
       final season = _candidates(job)
           .where((c) => c.ref.season == evidence.season)
           .firstOrNull;
       if (season == null) {
-        await _finish(
-          media,
-          owner,
-          'awaitingSelection',
-          phase: 1,
+        return (
+          state: 'awaitingSelection',
           job: job,
           error: 'seasonUnclear',
         );
-        return;
       }
       match = season;
       if (evidence.kind == MediaKind.episode) {
         await service.children(job, season.ref);
-        if (!_valid(media, owner)) return;
+        if (!_valid(media, owner)) return null;
         if (evidence.episodes.length != 1) {
-          await _finish(
-            media,
-            owner,
-            'awaitingSelection',
-            phase: 1,
+          return (
+            state: 'awaitingSelection',
             job: job,
             error: 'multipleEpisodes',
           );
-          return;
         }
         final episodes = _candidates(job);
         var number = evidence.episodes.single;
@@ -818,26 +930,20 @@ class MetadataQueueRunner {
             for (final c in episodes)
               if (c.ref.episode != null) c.ref.episode!: [c.title],
           };
-          if (!service.language.startsWith('en')) {
+          if (provider == 'tmdb' && !service.language.startsWith('en')) {
             final english = await service.episodeTitles(season.ref);
-            if (!_valid(media, owner)) return;
+            if (!_valid(media, owner)) return null;
             english.forEach((e, t) => (names[e] ??= []).add(t));
           }
           number = episodeByTitle(title, number, names) ?? number;
         }
-        match = episodes.where((c) => c.ref.episode == number).firstOrNull;
+        match =
+            episodes.where((c) => c.ref.episode == number).firstOrNull ??
+            episodes
+                .where((c) => c.fields['absoluteEpisode'] == number)
+                .firstOrNull;
         if (match == null) {
-          await _fallbackCover(media, owner);
-          if (!_valid(media, owner)) return;
-          await _finish(
-            media,
-            owner,
-            'unmatched',
-            phase: 1,
-            job: job,
-            error: 'episodeMissing',
-          );
-          return;
+          return (state: 'unmatched', job: job, error: 'episodeMissing');
         }
       }
     }
@@ -846,6 +952,7 @@ class MetadataQueueRunner {
     if (_valid(media, owner)) {
       await _finish(media, owner, 'completed', phase: 1, job: job);
     }
+    return null;
   }
 
   /// Bonus clips are never matched as titles of their own: they are filed
@@ -864,22 +971,28 @@ class MetadataQueueRunner {
       await _finish(media, owner, 'skipped', phase: 1, error: 'extra');
       return;
     }
-    if (allowOnline && _configured) {
-      final job = await service.search(
-        media,
-        query: evidence.title,
-        year: evidence.year,
-        kind: MediaKind.series,
-      );
-      if (!_valid(media, owner)) return;
-      final match = await _match(job, evidence, service);
-      if (!_valid(media, owner)) return;
-      if (match != null) {
-        await service.attachExtraToSeries(job, match.ref);
-        if (_valid(media, owner)) {
-          await _finish(media, owner, 'skipped', phase: 1, error: 'extra');
+    if (allowOnline) {
+      for (final provider in [
+        if (_configured && service.registry.contains('tmdb')) 'tmdb',
+        if (service.registry.contains('bangumi')) 'bangumi',
+      ]) {
+        final job = await service.search(
+          media,
+          query: evidence.title,
+          year: evidence.year,
+          kind: MediaKind.series,
+          provider: provider,
+        );
+        if (!_valid(media, owner)) return;
+        final match = await _match(job, evidence, service, provider: provider);
+        if (!_valid(media, owner)) return;
+        if (match != null) {
+          await service.attachExtraToSeries(job, match.ref);
+          if (_valid(media, owner)) {
+            await _finish(media, owner, 'skipped', phase: 1, error: 'extra');
+          }
+          return;
         }
-        return;
       }
     }
     if (!allowOnline) {

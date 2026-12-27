@@ -190,7 +190,7 @@ class NfoMetadataPlugin implements Plugin, MetadataCapability {
     for (final id in root.findElements('uniqueid')) {
       final provider = id.getAttribute('type')?.toLowerCase();
       final v = id.innerText.trim();
-      if (['tmdb', 'imdb', 'tvdb'].contains(provider) &&
+      if (['tmdb', 'imdb', 'tvdb', 'bangumi'].contains(provider) &&
           RegExp(r'^[a-zA-Z0-9_-]{1,128}$').hasMatch(v)) {
         // Episode/season NFO IDs refer to those objects, never blindly to a show.
         ids.add(

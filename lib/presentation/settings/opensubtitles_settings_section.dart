@@ -104,6 +104,7 @@ class _OpenSubtitlesSettingsSectionState
           children: [
             SettingsRow(
               key: const ValueKey('opensubtitles-platform'),
+              snapshotPage: 'opensubtitles-platform',
               radioSelected: config.usePlatform,
               title: l.pluginPlatformService,
               description: [
@@ -115,6 +116,7 @@ class _OpenSubtitlesSettingsSectionState
             ),
             SettingsRow(
               key: const ValueKey('opensubtitles-configure'),
+              snapshotPage: 'opensubtitles-custom-settings',
               radioSelected: !config.usePlatform,
               title: l.pluginTmdbCustomKey,
               description: [

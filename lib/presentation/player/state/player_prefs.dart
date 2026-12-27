@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:openplayx_playback/playback.dart' show PlayerVolumeLeveling;
 
 import 'desktop_chrome.dart';
 
@@ -32,6 +33,7 @@ class PlayerPrefs {
     this.swipeGestures = true,
     this.volumeStep = 5,
     this.normalizeLoudness = true,
+    this.volumeLeveling = PlayerVolumeLeveling.off,
     this.delayStep = const Duration(milliseconds: 50),
     this.tvDirectControl = true,
     this.tvFastJump = const Duration(seconds: 30),
@@ -78,6 +80,8 @@ class PlayerPrefs {
       holdToBoost: flag('holdToBoost'),
       swipeGestures: flag('swipeGestures'),
       normalizeLoudness: flag('normalizeLoudness'),
+      volumeLeveling:
+          PlayerVolumeLeveling.values.asNameMap()[values['volumeLeveling']],
       tvDirectControl: flag('tvDirectControl'),
       tvFastJump: seconds('tvFastJump', tvFastJumps),
       tvNavigationHideDelay: seconds('tvNavigationHideDelay', tvHideDelays),
@@ -140,6 +144,7 @@ class PlayerPrefs {
   final bool swipeGestures;
   final int volumeStep;
   final bool normalizeLoudness;
+  final PlayerVolumeLeveling volumeLeveling;
   final Duration delayStep;
 
   /// TV with hidden controls: left and right jump and OK toggles playback at
@@ -186,6 +191,7 @@ class PlayerPrefs {
     'holdToBoost': holdToBoost,
     'swipeGestures': swipeGestures,
     'normalizeLoudness': normalizeLoudness,
+    'volumeLeveling': volumeLeveling.name,
     'tvDirectControl': tvDirectControl,
     'tvFastJump': tvFastJump.inSeconds,
     'tvNavigationHideDelay': tvNavigationHideDelay.inSeconds,
@@ -207,6 +213,7 @@ class PlayerPrefs {
     bool? holdToBoost,
     bool? swipeGestures,
     bool? normalizeLoudness,
+    PlayerVolumeLeveling? volumeLeveling,
     bool? tvDirectControl,
     Duration? tvFastJump,
     Duration? tvNavigationHideDelay,
@@ -231,6 +238,7 @@ class PlayerPrefs {
     swipeGestures: swipeGestures ?? this.swipeGestures,
     volumeStep: volumeStep,
     normalizeLoudness: normalizeLoudness ?? this.normalizeLoudness,
+    volumeLeveling: volumeLeveling ?? this.volumeLeveling,
     delayStep: delayStep,
     tvDirectControl: tvDirectControl ?? this.tvDirectControl,
     tvFastJump: tvFastJump ?? this.tvFastJump,

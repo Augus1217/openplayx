@@ -1642,7 +1642,7 @@ class AccountSyncService extends ChangeNotifier {
     if (row?['association'] is! String) return null;
     final a = jsonDecode(row!['association'] as String);
     if (a is! Map ||
-        !['tmdb', 'imdb', 'tvdb'].contains(a['provider']) ||
+        !['tmdb', 'imdb', 'tvdb', 'bangumi'].contains(a['provider']) ||
         !['movie', 'episode', 'series'].contains(a['kind'])) {
       return null;
     }
@@ -1760,7 +1760,7 @@ class AccountSyncService extends ChangeNotifier {
             if (raw is! String) return null;
             final a = jsonDecode(raw);
             if (a is! Map ||
-                !['tmdb', 'imdb', 'tvdb'].contains(a['provider']) ||
+                !['tmdb', 'imdb', 'tvdb', 'bangumi'].contains(a['provider']) ||
                 !['movie', 'episode', 'series'].contains(a['kind']))
               return null;
             return '${a['provider']}:${a['kind']}:${a['id']}';
@@ -2032,7 +2032,7 @@ class AccountSyncService extends ChangeNotifier {
         if (raw is! String) return null;
         final a = jsonDecode(raw);
         if (a is! Map ||
-            !['tmdb', 'imdb', 'tvdb'].contains(a['provider']) ||
+            !['tmdb', 'imdb', 'tvdb', 'bangumi'].contains(a['provider']) ||
             !['movie', 'episode', 'series'].contains(a['kind'])) {
           return null;
         }
@@ -2620,7 +2620,7 @@ class AccountSyncService extends ChangeNotifier {
     if (metadata?['association'] case final String raw) {
       final association = jsonDecode(raw);
       if (association is Map &&
-          ['tmdb', 'imdb', 'tvdb'].contains(association['provider']) &&
+          ['tmdb', 'imdb', 'tvdb', 'bangumi'].contains(association['provider']) &&
           ['movie', 'episode', 'series'].contains(association['kind'])) {
         metadataKey =
             '${association['provider']}:${association['kind']}:${association['id']}';
@@ -3180,7 +3180,7 @@ class AccountSyncService extends ChangeNotifier {
       final a = jsonDecode(row['association'] as String);
       if (a is! Map ||
           a['kind'] != 'series' ||
-          !['tmdb', 'imdb', 'tvdb'].contains(a['provider'])) {
+          !['tmdb', 'imdb', 'tvdb', 'bangumi'].contains(a['provider'])) {
         continue;
       }
       final result = await request(

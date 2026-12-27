@@ -96,6 +96,7 @@ class _TmdbSettingsSectionState extends State<TmdbSettingsSection> {
           children: [
             SettingsRow(
               key: const ValueKey('tmdb-platform'),
+              snapshotPage: 'tmdb-platform',
               radioSelected: config.usePlatform,
               title: l.pluginPlatformService,
               description: [

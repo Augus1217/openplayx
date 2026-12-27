@@ -221,6 +221,9 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
           ),
         );
       }
+      if (old.volumeLeveling != _prefs.volumeLeveling) {
+        _applyVolumeLeveling(_prefs.volumeLeveling);
+      }
       _syncChromeMode();
       _scheduleHide();
     });
@@ -731,6 +734,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   double _subtitleScale = 1;
   PlayerEnhancement _enhancement = PlayerEnhancement.off;
   bool _highlights = false;
+  late PlayerVolumeLeveling _volumeLeveling = _prefs.volumeLeveling;
 
   /// Without [AppAppearance], which otherwise keeps the choice.
   bool _smoothMotionChosen = false;
@@ -991,6 +995,34 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     if (enabled == _highlights) return;
     _highlights = enabled;
     unawaited(_adjust(() => _backend.setHighlights(enabled)));
+  }
+
+  void _setVolumeLeveling(PlayerVolumeLeveling mode) {
+    if (!_backend.supportsVolumeLeveling) return;
+    final preferences = AppAppearance.maybeOf(context);
+    if (preferences != null) {
+      unawaited(
+        preferences.setPlayerPrefs(
+          preferences.playerPrefs.copyWith(volumeLeveling: mode),
+        ),
+      );
+    }
+    _applyVolumeLeveling(mode);
+    setState(() {});
+    _flash(
+      AppIcons.audio,
+      '${l.plVolumeLeveling} · ${_volumeLevelingLabel(mode)}',
+    );
+  }
+
+  void _applyVolumeLeveling(PlayerVolumeLeveling mode) {
+    if (mode == _volumeLeveling) return;
+    _volumeLeveling = mode;
+    unawaited(
+      _adjust(() => _backend.setVolumeLeveling(mode)).then((_) {
+        if (mounted) setState(() {});
+      }),
+    );
   }
 
   bool get _supportsSmoothMotion {
@@ -1572,6 +1604,9 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       unawaited(
         _adjust(() => setPlaybackLoudnessNormalization(_backend, true)),
       );
+    }
+    if (_volumeLeveling != PlayerVolumeLeveling.off) {
+      unawaited(_adjust(() => _backend.setVolumeLeveling(_volumeLeveling)));
     }
     _videoSize.value = _backend.value.videoSize;
     _backend.addListener(_syncVideoSize);
@@ -3542,7 +3577,43 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
                           id: 'player-hints',
                           active: _snapshotHints,
                           close: () => _showSnapshotHints(false),
-                          child: _buildPlayer(),
+                          child: SnapshotPageLink(
+                            id: 'player-online-subtitles',
+                            state: SnapshotState.menu,
+                            open:
+                                SnapshotTour.requested &&
+                                    widget.active &&
+                                    !_snapshotRetry &&
+                                    _panel == PlayerPanel.none &&
+                                    _enabled &&
+                                    _backend.supportsExternalSubtitles
+                                ? () => _openPanel(PlayerPanel.onlineSubtitles)
+                                : null,
+                            child: SnapshotPageContent(
+                              id: 'player-online-subtitles',
+                              active: _panel == PlayerPanel.onlineSubtitles,
+                              close: _closePanel,
+                              child: SnapshotPageLink(
+                                id: 'player-alignment',
+                                state: SnapshotState.menu,
+                                open:
+                                    SnapshotTour.requested &&
+                                        widget.active &&
+                                        !_snapshotRetry &&
+                                        _panel == PlayerPanel.none &&
+                                        _enabled &&
+                                        _backend.supportsExternalSubtitles
+                                    ? () => _openPanel(PlayerPanel.alignment)
+                                    : null,
+                                child: SnapshotPageContent(
+                                  id: 'player-alignment',
+                                  active: _panel == PlayerPanel.alignment,
+                                  close: _closePanel,
+                                  child: _buildPlayer(),
+                                ),
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     ),

@@ -157,6 +157,8 @@ extension _PlayerPanels on PlayerPageState {
         enabled: _enabled,
         onTap: () => _openPanel(PlayerPanel.audio),
       ),
+      if (playbackLoudnessSupported || _backend.supportsVolumeLeveling)
+        _volumeLevelingRow(),
       PlayerMenuRow(
         icon: AppIcons.aspect,
         key: const Key('playback-menu-frame'),
@@ -208,6 +210,91 @@ extension _PlayerPanels on PlayerPageState {
     height: 44,
     enabled: _enabled && _supportsColorInversion && !_changingColorInversion,
     onTap: _toggleColorInversion,
+  );
+
+  String _volumeLevelingLabel(PlayerVolumeLeveling mode) => switch (mode) {
+    PlayerVolumeLeveling.off => l.plInvertColorsOff,
+    PlayerVolumeLeveling.standard => l.plVolumeLevelingStandard,
+    PlayerVolumeLeveling.strong => l.plVolumeLevelingStrong,
+  };
+
+  Widget _volumeLevelingRow() {
+    final supported = _backend.supportsVolumeLeveling;
+    return PlayerMenuRow(
+      key: const Key('playback-menu-volume-leveling'),
+      icon: AppIcons.audio,
+      label: l.plVolumeLeveling,
+      value: !supported
+          ? l.plUnsupported
+          : _volumeLevelingLabel(_volumeLeveling),
+      selected: supported && _volumeLeveling != PlayerVolumeLeveling.off,
+      chevron: supported,
+      height: 44,
+      enabled: _enabled && supported,
+      onTap: () => _openPanel(PlayerPanel.volumeLeveling),
+    );
+  }
+
+  Widget _volumeLevelingContent() {
+    final bypassed =
+        _volumeLeveling != PlayerVolumeLeveling.off &&
+        !_backend.activeVolumeLeveling;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final mode in PlayerVolumeLeveling.values)
+          PlayerMenuRow(
+            key: Key('volume-leveling-${mode.name}'),
+            label: _volumeLevelingLabel(mode),
+            selected: _volumeLeveling == mode,
+            height: 44,
+            enabled: _enabled && _backend.supportsVolumeLeveling,
+            onTap: () => _setVolumeLeveling(mode),
+          ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
+          child: Text(
+            bypassed
+                ? '${l.plVolumeLevelingBypassed}\n${l.plVolumeLevelingHint}'
+                : l.plVolumeLevelingHint,
+            style: const TextStyle(color: PlayerStyle.muted, fontSize: 12),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _volumeLevelingInlineContent() => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      PlayerSectionLabel(l.plVolumeLeveling),
+      if (_backend.supportsVolumeLeveling) ...[
+        PlayerChoiceWrap<PlayerVolumeLeveling>(
+          key: const Key('volume-leveling-choices'),
+          options: PlayerVolumeLeveling.values,
+          selected: _volumeLeveling,
+          label: _volumeLevelingLabel,
+          onSelected: _setVolumeLeveling,
+        ),
+        if (_volumeLeveling != PlayerVolumeLeveling.off &&
+            !_backend.activeVolumeLeveling)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(10, 6, 10, 2),
+            child: Text(
+              l.plVolumeLevelingBypassed,
+              style: const TextStyle(color: PlayerStyle.muted, fontSize: 11.5),
+            ),
+          ),
+      ] else
+        PlayerMenuRow(
+          key: const Key('audio-volume-leveling-unavailable'),
+          label: l.plVolumeLeveling,
+          value: l.plUnsupported,
+          enabled: false,
+        ),
+    ],
   );
 
   String _enhancementLabel(PlayerEnhancement mode) => switch (mode) {
@@ -327,6 +414,7 @@ extension _PlayerPanels on PlayerPageState {
     PlayerPanel.sleep => l.plSleepTimer,
     PlayerPanel.frame => l.plPicture,
     PlayerPanel.enhancement => l.plEnhancement,
+    PlayerPanel.volumeLeveling => l.plVolumeLeveling,
     PlayerPanel.sync => l.plSync,
     PlayerPanel.info => l.plMediaInfo,
     PlayerPanel.chapters => l.plChapters,
@@ -342,6 +430,7 @@ extension _PlayerPanels on PlayerPageState {
     PlayerPanel.sleep => _sleepContent(),
     PlayerPanel.frame => _frameContent(),
     PlayerPanel.enhancement => _enhancementContent(),
+    PlayerPanel.volumeLeveling => _volumeLevelingContent(),
     PlayerPanel.sync => _syncContent(),
     PlayerPanel.info => _infoContent(),
     PlayerPanel.speed => _speedContent(),
@@ -565,7 +654,12 @@ extension _PlayerPanels on PlayerPageState {
   Widget _audioColumn() => Column(
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [PlayerSectionLabel(l.audioTrack), _trackList(audio: true)],
+    children: [
+      PlayerSectionLabel(l.audioTrack),
+      _trackList(audio: true),
+      if (playbackLoudnessSupported || _backend.supportsVolumeLeveling)
+        _volumeLevelingInlineContent(),
+    ],
   );
 
   Widget _subtitleColumn() => Column(

@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_ar.dart';
@@ -86,7 +86,8 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegates.
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -94,7 +95,9 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        ...GlobalMaterialLocalizations.delegates,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -7369,25 +7372,25 @@ abstract class AppLocalizations {
   /// No description provided for @errBangumiResponseTooLarge.
   ///
   /// In en, this message translates to:
-  /// **'The Bangumi response is too large'**
+  /// **'Bangumi response is too large'**
   String get errBangumiResponseTooLarge;
 
   /// No description provided for @errBangumiAuth.
   ///
   /// In en, this message translates to:
-  /// **'Bangumi refused the request'**
+  /// **'Bangumi access denied'**
   String get errBangumiAuth;
 
   /// No description provided for @errBangumiNotFound.
   ///
   /// In en, this message translates to:
-  /// **'The Bangumi item does not exist'**
+  /// **'Bangumi item not found'**
   String get errBangumiNotFound;
 
   /// No description provided for @errBangumiRateLimited.
   ///
   /// In en, this message translates to:
-  /// **'Too many Bangumi requests. Try again later.'**
+  /// **'Too many Bangumi requests. Please try again later.'**
   String get errBangumiRateLimited;
 
   /// No description provided for @errBangumiUnavailable.
@@ -7399,7 +7402,7 @@ abstract class AppLocalizations {
   /// No description provided for @errBangumiRequestFailed.
   ///
   /// In en, this message translates to:
-  /// **'The Bangumi request failed'**
+  /// **'Bangumi request failed'**
   String get errBangumiRequestFailed;
 
   /// No description provided for @errBangumiInvalidResponse.
@@ -7411,7 +7414,7 @@ abstract class AppLocalizations {
   /// No description provided for @errBangumiUnreachable.
   ///
   /// In en, this message translates to:
-  /// **'Cannot connect to Bangumi. Check the network'**
+  /// **'Cannot reach Bangumi. Check your network.'**
   String get errBangumiUnreachable;
 
   /// No description provided for @errBangumiNoAttachments.
@@ -7429,7 +7432,7 @@ abstract class AppLocalizations {
   /// No description provided for @errBangumiRefRequired.
   ///
   /// In en, this message translates to:
-  /// **'Details need a Bangumi reference'**
+  /// **'Details require a Bangumi reference'**
   String get errBangumiRefRequired;
 
   /// No description provided for @errBangumiInvalidIdentity.
@@ -15034,6 +15037,36 @@ abstract class AppLocalizations {
   /// **'Makes supported tracks sound closer in loudness after analysis.'**
   String get plPrefNormalizeLoudnessHint;
 
+  /// No description provided for @plVolumeLeveling.
+  ///
+  /// In en, this message translates to:
+  /// **'Volume leveling'**
+  String get plVolumeLeveling;
+
+  /// No description provided for @plVolumeLevelingStandard.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard'**
+  String get plVolumeLevelingStandard;
+
+  /// No description provided for @plVolumeLevelingStrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Strong'**
+  String get plVolumeLevelingStrong;
+
+  /// No description provided for @plVolumeLevelingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Raises quiet dialogue and tames sudden loud effects for night viewing. Pauses automatically for music and audio passthrough.'**
+  String get plVolumeLevelingHint;
+
+  /// No description provided for @plVolumeLevelingBypassed.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused for music or audio passthrough.'**
+  String get plVolumeLevelingBypassed;
+
   /// No description provided for @plPrefSwipeHint.
   ///
   /// In en, this message translates to:
@@ -15639,6 +15672,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your details are noted. Choose a source type and they go into its form.'**
   String get sourceVoiceChooseType;
+
+  /// No description provided for @pluginMetadataBangumiSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Anime & shows'**
+  String get pluginMetadataBangumiSummary;
+
+  /// No description provided for @plgBangumiInstance.
+  ///
+  /// In en, this message translates to:
+  /// **'Bangumi public API'**
+  String get plgBangumiInstance;
+
+  /// No description provided for @catBangumiSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Look up anime and show metadata from Bangumi'**
+  String get catBangumiSummary;
+
+  /// No description provided for @catBangumiToggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Built-in public service; no access token required. Automatic lookup has no separate toggle yet.'**
+  String get catBangumiToggle;
+
+  /// No description provided for @catBangumiData.
+  ///
+  /// In en, this message translates to:
+  /// **'Lookups send the parsed title and year to Bangumi, never file contents.'**
+  String get catBangumiData;
+
+  /// No description provided for @catBangumiCap.
+  ///
+  /// In en, this message translates to:
+  /// **'Look up metadata'**
+  String get catBangumiCap;
+
+  /// No description provided for @catBangumiCapDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Search and match anime and episode metadata; writes stay in the host'**
+  String get catBangumiCapDesc;
 }
 
 class _AppLocalizationsDelegate

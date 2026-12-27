@@ -811,6 +811,7 @@ extension _MobilePlayer on PlayerPageState {
       PlayerPanel.sleep => _sleepContent(),
       PlayerPanel.frame => _frameContent(),
       PlayerPanel.enhancement => _enhancementContent(),
+      PlayerPanel.volumeLeveling => _volumeLevelingContent(),
       PlayerPanel.sync => _syncContent(),
       PlayerPanel.info => _infoContent(),
       PlayerPanel.help => _helpContent(),

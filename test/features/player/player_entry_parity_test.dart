@@ -110,6 +110,7 @@ void main() {
         'playback-menu-ab-loop',
         'playback-menu-repeat',
         'playback-menu-audio',
+        'playback-menu-volume-leveling',
         'playback-menu-frame',
         'playback-menu-enhancement',
         'playback-menu-invert-colors',
@@ -232,6 +233,7 @@ final Map<PlayerPanel, Map<AppInteraction, _Entry>> _panels = {
   },
   PlayerPanel.frame: _menu([_key('playback-menu-frame')]),
   PlayerPanel.enhancement: _menu([_key('playback-menu-enhancement')]),
+  PlayerPanel.volumeLeveling: _menu([_key('playback-menu-volume-leveling')]),
   PlayerPanel.sync: _menu([_key('playback-menu-sync')]),
   PlayerPanel.info: _menu([_key('playback-menu-info')]),
   PlayerPanel.help: {
@@ -254,6 +256,10 @@ final Map<String, Map<AppInteraction, _Entry>> _features = {
   'picture enhancement': _menu([
     _key('playback-menu-enhancement'),
     _key('enhancement-movie'),
+  ]),
+  'volume leveling': _menu([
+    _key('playback-menu-volume-leveling'),
+    _key('volume-leveling-standard'),
   ]),
   'HDR highlights': _menu([
     _key('playback-menu-enhancement'),

@@ -8,7 +8,7 @@ import 'package:flutter/widgets.dart';
 
 /// Whether this Apple system has its own Liquid Glass views (iOS 26 / macOS 26).
 bool get systemHasNativeGlass {
-  if (!Platform.isIOS && !Platform.isMacOS) return false;
+  if (kIsWeb || (!Platform.isIOS && !Platform.isMacOS)) return false;
   final major = parseMajorOsVersion(Platform.operatingSystemVersion);
   return major != null && major >= 26;
 }

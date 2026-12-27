@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/presentation/player/state/desktop_chrome.dart';
 import 'package:openplayx/presentation/player/state/player_prefs.dart';
+import 'package:openplayx_playback/playback.dart' show PlayerVolumeLeveling;
 
 Duration _s(int seconds) => Duration(seconds: seconds);
 
@@ -28,6 +29,7 @@ List<Object?> _all(PlayerPrefs p) => [
   p.swipeGestures,
   p.volumeStep,
   p.normalizeLoudness,
+  p.volumeLeveling,
   p.delayStep,
   p.tvDirectControl,
   p.tvFastJump,
@@ -50,6 +52,7 @@ void main() {
     holdToBoost: false,
     swipeGestures: false,
     normalizeLoudness: false,
+    volumeLeveling: PlayerVolumeLeveling.strong,
     desktopHideDelay: _s(5),
     mobileHideDelay: _s(10),
     tvDirectControl: false,
@@ -79,6 +82,7 @@ void main() {
       true,
       5,
       true,
+      PlayerVolumeLeveling.off,
       const Duration(milliseconds: 50),
       true,
       _s(30),
@@ -113,7 +117,7 @@ void main() {
   test('every setting survives saving; only changes are saved', () {
     expect(jsonDecode(initial.encode()), {'version': 1});
     expect(_all(PlayerPrefs.decode(changed.encode())), _all(changed));
-    expect((jsonDecode(changed.encode()) as Map), hasLength(19));
+    expect((jsonDecode(changed.encode()) as Map), hasLength(20));
     final tapsOff = initial.copyWith(doubleTapJump: () => Duration.zero);
     expect(PlayerPrefs.decode(tapsOff.encode()).doubleTapJump, Duration.zero);
   });
@@ -145,6 +149,23 @@ void main() {
       'normalizeLoudness': false,
     });
     expect(PlayerPrefs.decode(disabled.encode()).normalizeLoudness, isFalse);
+  });
+
+  test('volume leveling defaults off and survives saving', () {
+    expect(PlayerPrefs.decode('{"version":1}').volumeLeveling, PlayerVolumeLeveling.off);
+    final standard = initial.copyWith(volumeLeveling: PlayerVolumeLeveling.standard);
+    expect(jsonDecode(standard.encode()), {
+      'version': 1,
+      'volumeLeveling': 'standard',
+    });
+    expect(
+      PlayerPrefs.decode(standard.encode()).volumeLeveling,
+      PlayerVolumeLeveling.standard,
+    );
+    expect(
+      PlayerPrefs.decode('{"version":1,"volumeLeveling":"unknown"}').volumeLeveling,
+      PlayerVolumeLeveling.off,
+    );
   });
 
   test('a field with a wrong value falls back alone', () {
