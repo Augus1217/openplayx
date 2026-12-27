@@ -133,12 +133,10 @@ void main() {
 
   testWidgets('next is asked for once and plays once', (tester) async {
     final s = await _Series.open(tester, AppInteraction.desktop);
+    expect(_next, findsNothing);
+    expect(_previous, findsNothing);
     s.h.backend.report(position: const Duration(minutes: 1));
     await tester.pump();
-    for (var i = 0; i < 3; i++) {
-      await s.h.tap(_next);
-      await tester.pump(const Duration(milliseconds: 60));
-    }
     await s.h.keyDown(_n);
     await s.h.keyRepeat(_n);
     await s.h.keyUp(_n);
@@ -159,8 +157,6 @@ void main() {
     final old = s.library.service.resourceFor(SeriesLibrary.ref(2))!['id'];
     expect(s.library.service.checkpoint(old as String)!['position'], 60000);
     // The last one has no next.
-    expect(tester.widget<PlayerIconButton>(_next).onPressed, isNull);
-    expect(tester.widget<PlayerIconButton>(_previous).onPressed, isNotNull);
     await s.h.press(_n);
     await tester.pump();
     expect(s.requests, hasLength(1));
@@ -170,7 +166,7 @@ void main() {
 
   testWidgets('the first one has no previous', (tester) async {
     final s = await _Series.open(tester, AppInteraction.desktop, episode: 1);
-    expect(tester.widget<PlayerIconButton>(_previous).onPressed, isNull);
+    expect(_previous, findsNothing);
     await s.h.press(_p);
     await tester.pump();
     expect(s.requests, isEmpty);
@@ -195,7 +191,7 @@ void main() {
     expect(s.requests, isEmpty);
     expect(s.opened, '/e2');
     // Ended media still has a next one, for whoever asks.
-    await s.h.tap(_next);
+    await s.h.press(_n);
     await tester.pump();
     expect(s.requests, hasLength(1));
     await s.reply(3);
@@ -348,29 +344,32 @@ void main() {
     await s.end();
   });
 
-  testWidgets('phone: beside the jumps, and in the menu', (tester) async {
+  testWidgets('phone: no transport episode buttons, switches from the menu', (
+    tester,
+  ) async {
     final s = await _Series.open(
       tester,
       AppInteraction.mobile,
       size: const Size(320, 640),
     );
     expect(tester.takeException(), isNull);
-    expect(_next.hitTestable(), findsOneWidget);
+    expect(_next, findsNothing);
+    expect(_previous, findsNothing);
     await s.h.tap(find.byTooltip(s.h.page.l.forward(10)));
     await tester.pump(const Duration(milliseconds: 500));
     expect(s.requests, isEmpty);
-    await s.h.tap(_next);
-    await tester.pump();
-    expect(s.requests, hasLength(1));
-    await s.reply(3);
-    expect(s.opened, '/e3');
     await s.h.tap(find.byTooltip(s.h.page.l.morePlaybackSettings));
     await tester.pumpAndSettle();
     final row = find.byKey(const Key('playback-menu-episodes'));
     await tester.ensureVisible(row);
     await s.h.tap(row);
     await tester.pumpAndSettle();
-    expect(tester.widget<PlayerMenuRow>(find.byKey(s.row(2))).selected, isTrue);
+    expect(tester.widget<PlayerMenuRow>(find.byKey(s.row(1))).selected, isTrue);
+    await s.h.tap(find.byKey(s.row(2)));
+    await tester.pump();
+    expect(s.requests, hasLength(1));
+    await s.reply(3);
+    expect(s.opened, '/e3');
     await s.end();
   });
 
@@ -401,11 +400,13 @@ void main() {
       return key is ValueKey<String> ? key.value : null;
     }
 
-    testWidgets('the control and the media keys ask once', (tester) async {
+    testWidgets('the media keys ask once and no bar buttons are shown', (
+      tester,
+    ) async {
       final s = await _Series.open(tester, AppInteraction.tv, episode: 1);
-      await s.h.focusTv('next');
-      await press(s.h, LogicalKeyboardKey.select);
-      await press(s.h, LogicalKeyboardKey.select);
+      expect(find.byKey(const ValueKey('tv-player-previous')), findsNothing);
+      expect(find.byKey(const ValueKey('tv-player-next')), findsNothing);
+      await press(s.h, LogicalKeyboardKey.mediaTrackNext);
       await press(s.h, LogicalKeyboardKey.mediaTrackNext);
       expect(s.requests, hasLength(1));
       await s.reply(2);
@@ -415,11 +416,10 @@ void main() {
       expect(s.requests, hasLength(2));
       await s.reply(3);
       expect(s.opened, '/e3');
-      // Nothing after the last one; the focus is on something that works.
+      // Nothing after the last one; the focus stays on a working control.
       await press(s.h, LogicalKeyboardKey.mediaTrackNext);
       expect(s.requests, hasLength(2));
       expect(focused(), startsWith('tv-player-'));
-      expect(focused(), isNot('tv-player-next'));
       await press(s.h, LogicalKeyboardKey.mediaTrackPrevious);
       expect(s.requests.last.$1.id, '/show/s1e2.mkv');
       await s.end();
@@ -484,13 +484,8 @@ void main() {
         ),
       );
       expect(tester.takeException(), isNull, reason: interaction.name);
-      if (interaction != AppInteraction.tv) {
-        // The next one is to the right, as its icon points.
-        expect(
-          tester.getCenter(_next).dx,
-          greaterThan(tester.getCenter(_previous).dx),
-        );
-      }
+      expect(_next, findsNothing);
+      expect(_previous, findsNothing);
       await s.end();
     }
   });

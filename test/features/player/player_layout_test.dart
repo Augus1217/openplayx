@@ -91,11 +91,9 @@ Map<String, Finder> _main(PlayerHarness h, AppInteraction interaction) {
     return {
       for (final id in const [
         'back',
-        'previous',
         'rewind',
         'play',
         'forward',
-        'next',
         'audio',
         'subtitles',
         'speed',
@@ -108,11 +106,9 @@ Map<String, Finder> _main(PlayerHarness h, AppInteraction interaction) {
   final desktop = interaction == AppInteraction.desktop;
   return {
     'back': find.byTooltip(l.back),
-    'previous': find.byKey(const ValueKey('episode-previous')),
     'rewind': find.byTooltip(l.rewind(10)),
     'play': find.byKey(const ValueKey('player-play-pause')),
     'forward': find.byTooltip(l.forward(10)),
-    'next': find.byKey(const ValueKey('episode-next')),
     'volume': desktop
         ? find.byTooltip(l.playerVolume)
         : find.byKey(const ValueKey('player-mute')),

@@ -562,6 +562,15 @@ extension _TvPlayer on PlayerPageState {
         close = node;
         continue;
       }
+      // Volume leveling below the audio tracks is no track to start on.
+      if (_panel == PlayerPanel.audio &&
+          node.context
+                  ?.findAncestorWidgetOfExactType<
+                    PlayerChoiceWrap<PlayerVolumeLeveling>
+                  >() !=
+              null) {
+        continue;
+      }
       first ??= node;
       if (search) {
         // Its rows are the matches; the languages are no choice to start on.
@@ -591,25 +600,6 @@ extension _TvPlayer on PlayerPageState {
     shape: const CircleBorder(),
     padding: const EdgeInsets.all(14),
     child: Tooltip(message: label, child: Icon(icon, size: 26)),
-  );
-
-  /// Stays focusable while its request is under way, which takes no other.
-  Widget _tvEpisode(
-    String id,
-    String label,
-    IconData icon,
-    QueueEpisode? target,
-    PlayerAction action,
-  ) => _tvControl(
-    id,
-    label,
-    icon,
-    _enabled && target != null
-        ? () {
-            unawaited(_perform(action));
-            _scheduleHide();
-          }
-        : null,
   );
 
   /// What televisions may cut off: what the system reports, at least a
@@ -716,14 +706,6 @@ extension _TvPlayer on PlayerPageState {
                             runSpacing: 12,
                             crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
-                              if (!_episodes.isEmpty)
-                                _tvEpisode(
-                                  'previous',
-                                  l.plPreviousEpisode,
-                                  AppIcons.previousEpisode,
-                                  _episodes.previous,
-                                  PlayerAction.previousEpisode,
-                                ),
                               _tvControl(
                                 'rewind',
                                 l.rewind(_prefs.jumpBack.inSeconds),
@@ -766,14 +748,6 @@ extension _TvPlayer on PlayerPageState {
                                       }
                                     : null,
                               ),
-                              if (!_episodes.isEmpty)
-                                _tvEpisode(
-                                  'next',
-                                  l.plNextEpisode,
-                                  AppIcons.nextEpisode,
-                                  _episodes.next,
-                                  PlayerAction.nextEpisode,
-                                ),
                               _tvControl(
                                 'audio',
                                 l.audioTrack,

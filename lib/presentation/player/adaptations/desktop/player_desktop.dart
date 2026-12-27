@@ -814,35 +814,10 @@ extension _DesktopPlayer on PlayerPageState {
   Widget _barTransport(PlayerSnapshot value) {
     final playing = value.status == PlaybackStatus.playing;
     final back = _prefs.jumpBack, forward = _prefs.jumpForward;
-    final queue = !_episodes.isEmpty;
-    Widget episode(
-      Key key,
-      String label,
-      IconData icon,
-      QueueEpisode? target,
-      PlayerAction action,
-    ) => PlayerIconButton(
-      key: key,
-      tooltip: label,
-      icon: icon,
-      onPressed: target != null && _canSwitch
-          ? () => unawaited(_perform(action))
-          : null,
-    );
     return Row(
       key: const Key('player-bar-transport'),
       mainAxisSize: MainAxisSize.min,
-      // As in the middle of the picture.
-      textDirection: queue ? TextDirection.ltr : null,
       children: [
-        if (queue)
-          episode(
-            const ValueKey('episode-previous'),
-            l.plPreviousEpisode,
-            AppIcons.previousEpisode,
-            _episodes.previous,
-            PlayerAction.previousEpisode,
-          ),
         PlayerIconButton(
           tooltip: l.rewind(back.inSeconds),
           icon: AppIcons.rewind,
@@ -862,14 +837,6 @@ extension _DesktopPlayer on PlayerPageState {
           badge: '${forward.inSeconds}',
           onPressed: _seekable ? () => _jump(forward) : null,
         ),
-        if (queue)
-          episode(
-            const ValueKey('episode-next'),
-            l.plNextEpisode,
-            AppIcons.nextEpisode,
-            _episodes.next,
-            PlayerAction.nextEpisode,
-          ),
       ],
     );
   }

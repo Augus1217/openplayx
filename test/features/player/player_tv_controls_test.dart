@@ -215,11 +215,9 @@ void main() {
       }
       final rects = [
         for (final id in [
-          'previous',
           'rewind',
           'play',
           'forward',
-          'next',
           'audio',
           'subtitles',
           'speed',

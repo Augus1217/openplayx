@@ -600,11 +600,9 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     for (final key in [
       'back',
       'seek',
-      'previous',
       'play',
       'rewind',
       'forward',
-      'next',
       'audio',
       'subtitles',
       'speed',
