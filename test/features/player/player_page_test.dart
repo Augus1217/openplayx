@@ -665,6 +665,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('更多播放设置'));
     await tester.pumpAndSettle();
+    // The menu is laid out once more right after it opens.
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.ensureVisible(find.text('媒体信息'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('媒体信息'));
     await tester.pumpAndSettle();
     expect(find.text('h264'), findsOneWidget);
@@ -818,6 +822,8 @@ void main() {
     final backend = FakeBackend();
     await openPlayer(tester, backend);
     await tester.tap(find.byTooltip('更多播放设置'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('媒体信息'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('媒体信息'));
     await tester.pumpAndSettle();

@@ -196,9 +196,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('source-delete-nas')));
       await tester.pumpAndSettle();
-      expect(find.text('将清除的本地数据'), findsOneWidget);
-      expect(find.text('保留且不会删除'), findsOneWidget);
-      expect(find.textContaining('及其 1 个文件源的媒体库索引'), findsOneWidget);
+      expect(find.text('从应用中移除'), findsOneWidget);
+      expect(find.text('原文件不受影响'), findsOneWidget);
+      expect(find.textContaining('以及 1 个文件夹的库记录'), findsOneWidget);
       await tester.tap(find.text('取消'));
       await tester.pumpAndSettle();
       expect(sources.saved, hasLength(1));
