@@ -139,9 +139,36 @@ the next one is used when a port is taken.
 | OneDrive | A **Mobile and desktop applications** redirect in the existing app. The port is ignored for `localhost` only; `http://127.0.0.1` can only be added in the app manifest | `ONEDRIVE_DESKTOP_REDIRECT_URI`, e.g. `http://localhost/oauth/onedrive` |
 | Dropbox | The exact redirect including its port, in the existing app | `DROPBOX_DESKTOP_REDIRECT_URI`, e.g. `http://localhost:47823/oauth/dropbox` |
 
+For OpenPlayX's registered Dropbox app, set `DROPBOX_DESKTOP_REDIRECT_URI` to
+`http://localhost:47823/oauth/dropbox,http://localhost:47824/oauth/dropbox,http://localhost:47825/oauth/dropbox`.
+The app tries these ports in order. Set `ONEDRIVE_DESKTOP_REDIRECT_URI` to
+`http://localhost/oauth/onedrive` for the registered OneDrive app.
+
 Google issues a secret even for desktop clients, which cannot keep it
 confidential. It is the only one the app takes, and only from the build.
-None of the three has been tried with a real account yet.
+
+For the Jenkins Windows x64 and Linux amd64/arm64 builds, use the managed
+**Secret file** credential `desktop-cloud-oauth`. On the controller, put the JSON
+in `build/deploy/secrets/desktop-cloud-oauth` and apply the build deployment.
+Its JSON object uses the build setting
+names in the table as keys and their configured values as strings. For a local
+build, pass the same file to `flutter build windows` or `flutter build linux`
+with `--dart-define-from-file=/path/to/desktop-cloud-oauth.json`. Keep the file
+outside version control. If a provider's settings are omitted, that provider stays
+unavailable in the build.
+
+The same Jenkins credential file can also enable Google sign-in for the
+OpenPlayX account (OPENP-289). Add `GOOGLE_DESKTOP_CLIENT_ID` and
+`GOOGLE_DESKTOP_CLIENT_SECRET`. These can use the same desktop client as Google
+Drive. Append the account sign-in client ID to the API's comma-separated
+`GOOGLE_OAUTH_CLIENT_IDS`, keeping the existing client IDs. Account sign-in
+requests `openid email profile`. Verify on Windows that the welcome page shows
+the Google button, sign-in returns to the app, and cancelling returns without
+an error.
+
+On Windows and Linux, sign in with a real account for each provider, browse and
+select a folder, play a file, then verify playback or browsing again after the
+access token expires to check that the session refreshes.
 
 ## Storage, transport and limits
 
