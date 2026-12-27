@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,6 +9,7 @@ import 'package:openplayx/data/files/local_media_picker.dart';
 import 'package:openplayx/data/remote_access/social_sign_in.dart';
 import 'package:openplayx/presentation/library/home_page.dart';
 import 'package:openplayx/presentation/shared/adaptive/app_experience.dart';
+import 'package:openplayx/presentation/shared/adaptive/app_page.dart';
 import 'package:openplayx/presentation/shell/app_shell.dart';
 import 'package:openplayx/presentation/sources/add_video_page.dart';
 import 'package:sqlite3/sqlite3.dart';
@@ -151,6 +154,36 @@ void main() {
         lessThan(tester.getTopLeft(key('welcome-email')).dy),
       );
       expect(key('welcome-skip'), findsOneWidget);
+    });
+
+    testWidgets('$name: the keyboard shrinks a page once, not twice', (
+      tester,
+    ) async {
+      await launch(
+        tester,
+        platform: platform,
+        size: const Size(1280, 720),
+        television: true,
+      );
+      final navigator = Navigator.of(
+        tester.element(find.text('添加媒体源，视频会陆续出现在这里。')),
+      );
+      unawaited(
+        navigator.push(
+          MaterialPageRoute<void>(
+            builder: (_) => const AppPage(
+              title: Text('Form'),
+              pageContext: PageContextData(pageType: 'test'),
+              body: SizedBox.expand(key: ValueKey('page-body')),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.getRect(key('page-body')).bottom, 720);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      await tester.pumpAndSettle();
+      expect(tester.getRect(key('page-body')).bottom, 420);
     });
 
     testWidgets('$name: empty home adds a source but cannot open a file', (

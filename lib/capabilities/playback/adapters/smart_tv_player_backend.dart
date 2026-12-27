@@ -41,6 +41,10 @@ class SmartTvPlayerBackend extends PlayerBackend {
     controller.addListener(_update);
     try {
       await controller.initialize();
+      if (generation != _generation) return;
+      // Like the other engines, opening a video starts it: the player page
+      // never asks for that separately.
+      await controller.play();
     } catch (_) {
       if (generation != _generation) return;
       await _releaseController();

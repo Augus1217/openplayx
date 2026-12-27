@@ -24,8 +24,14 @@ Future<Directory> appSupportDirectory() async {
 
 /// Keep generated artwork caches separate without moving production files.
 Future<Directory> appCacheDirectory() async {
-  await ServerEnvironment.initialize(await appRootSupportDirectory());
-  return ServerEnvironment.directoryFor(
-    SnapshotProfile.within(await getApplicationCacheDirectory()),
-  );
+  final support = await appRootSupportDirectory();
+  await ServerEnvironment.initialize(support);
+  Directory root;
+  try {
+    root = SnapshotProfile.within(await getApplicationCacheDirectory());
+  } on UnimplementedError {
+    // LG's path plugin has no cache directory.
+    root = Directory('${support.path}/cache');
+  }
+  return ServerEnvironment.directoryFor(root);
 }

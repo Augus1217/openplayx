@@ -21,6 +21,7 @@ class _VideoPlatform extends VideoPlayerPlatform {
   double volume = 1;
   String? audioTrack;
   bool fail = false;
+  final played = <int>[];
 
   @override
   Future<void> init() async {}
@@ -57,7 +58,7 @@ class _VideoPlatform extends VideoPlayerPlatform {
   }
 
   @override
-  Future<void> play(int playerId) async {}
+  Future<void> play(int playerId) async => played.add(playerId);
 
   @override
   Future<void> pause(int playerId) async {}
@@ -111,10 +112,14 @@ void main() {
     final remote = Uri.parse('https://example.test/movie.mp4');
     await backend.open(remote);
     expect(platform.inputs.single.uri, remote.toString());
-    expect(backend.value.status, PlaybackStatus.paused);
+    // Nothing else starts a video that was just opened.
+    expect(platform.played, [1]);
+    expect(backend.value.status, PlaybackStatus.playing);
     expect(backend.value.duration, const Duration(minutes: 1));
     expect(backend.value.videoSize, const Size(1280, 720));
 
+    await backend.pause();
+    expect(backend.value.status, PlaybackStatus.paused);
     await backend.play();
     expect(backend.value.status, PlaybackStatus.playing);
     await backend.setSpeed(1.5);

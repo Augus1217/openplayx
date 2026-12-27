@@ -1231,7 +1231,13 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   bool _tvNavigationOpen = false;
   final _tvNavigation = GlobalKey<TvNavigationState>();
 
-  Widget _televisionLayout(ShellLayout layout, Widget content) {
+  /// [context] must come from inside the shell's Scaffold, which has already
+  /// made room for the on-screen keyboard; the pages would do so again.
+  Widget _televisionLayout(
+    BuildContext context,
+    ShellLayout layout,
+    Widget content,
+  ) {
     final rail = _depths[_destination].depth <= 1;
     final media = MediaQuery.of(context);
     return Stack(
@@ -1395,7 +1401,13 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                     child: TickerMode(
                       enabled: !_showPlayer,
                       child: television
-                          ? _televisionLayout(layout, _shellPages())
+                          ? Builder(
+                              builder: (context) => _televisionLayout(
+                                context,
+                                layout,
+                                _shellPages(),
+                              ),
+                            )
                           // Tab in the player stays there.
                           : ExcludeFocus(
                               excluding: _showPlayer,
