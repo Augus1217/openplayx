@@ -8404,6 +8404,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get plPrefSwipe => 'السحب على الفيديو';
 
   @override
+  String get plPrefNormalizeLoudness => 'موازنة مستوى الصوت تلقائيًا';
+
+  @override
+  String get plPrefNormalizeLoudnessHint =>
+      'تقرّب جهارة المسارات الصوتية المدعومة من بعضها بعد تحليلها.';
+
+  @override
   String get plPrefSwipeHint =>
       'اسحب جانبيًا لتغيير موضع التشغيل، ولأعلى أو لأسفل لضبط السطوع والصوت. عند الإيقاف، استخدم شريط الوقت وأزرار الجهاز.';
 

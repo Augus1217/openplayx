@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../../capabilities/playback/adapters/player_engines.dart';
 import '../../capabilities/playback/smooth_motion_model.dart';
 import '../../core/format/byte_size.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -112,6 +113,14 @@ class PlayerPrefsSection extends StatelessWidget {
     Widget section() => SettingsSection(
       title: l.plMenuPlaybackControl,
       children: [
+        if (playbackLoudnessSupported)
+          toggle(
+            'normalize-loudness',
+            l.plPrefNormalizeLoudness,
+            prefs.normalizeLoudness,
+            (value) => prefs.copyWith(normalizeLoudness: value),
+            description: l.plPrefNormalizeLoudnessHint,
+          ),
         seconds(
           'back',
           l.plPrefBack,

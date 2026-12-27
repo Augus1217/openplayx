@@ -2470,6 +2470,8 @@
   "plPrefDoubleTap": "画面の左右をダブルタップ",
   "plPrefSameAsButtons": "ボタンと同じ",
   "plPrefSwipe": "画面のスワイプ操作",
+  "plPrefNormalizeLoudness": "音量の自動調整",
+  "plPrefNormalizeLoudnessHint": "分析後、対応する音声トラックの聞こえる音量をそろえます。",
   "plPrefSwipeHint": "左右で再生位置、上下で明るさと音量を調整します。オフのときはシークバーと端末の明るさ・音量調整を使います。",
   "plPrefBoost": "画面の長押しで高速再生",
   "plPrefBoostTv": "決定ボタンの長押しで高速再生",

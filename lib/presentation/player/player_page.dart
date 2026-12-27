@@ -209,6 +209,16 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
         final volume = _tools.volume;
         if (volume > 0 && volume < 100) unawaited(_tools.setVolume(100));
       }
+      if (old.normalizeLoudness != _prefs.normalizeLoudness) {
+        unawaited(
+          _adjust(
+            () => setPlaybackLoudnessNormalization(
+              _backend,
+              _prefs.normalizeLoudness,
+            ),
+          ),
+        );
+      }
       _syncChromeMode();
       _scheduleHide();
     });
@@ -1530,6 +1540,11 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     _backend = widget.backend ?? createPlayerBackend();
+    if (_prefs.normalizeLoudness) {
+      unawaited(
+        _adjust(() => setPlaybackLoudnessNormalization(_backend, true)),
+      );
+    }
     _videoSize.value = _backend.value.videoSize;
     _backend.addListener(_syncVideoSize);
     _backend.addListener(_seek.sync);

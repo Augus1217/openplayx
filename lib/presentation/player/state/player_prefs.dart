@@ -31,6 +31,7 @@ class PlayerPrefs {
     this.holdToBoost = true,
     this.swipeGestures = true,
     this.volumeStep = 5,
+    this.normalizeLoudness = true,
     this.delayStep = const Duration(milliseconds: 50),
     this.tvDirectControl = true,
     this.tvFastJump = const Duration(seconds: 30),
@@ -76,6 +77,7 @@ class PlayerPrefs {
       digitSeek: flag('digitSeek'),
       holdToBoost: flag('holdToBoost'),
       swipeGestures: flag('swipeGestures'),
+      normalizeLoudness: flag('normalizeLoudness'),
       tvDirectControl: flag('tvDirectControl'),
       tvFastJump: seconds('tvFastJump', tvFastJumps),
       tvNavigationHideDelay: seconds('tvNavigationHideDelay', tvHideDelays),
@@ -137,6 +139,7 @@ class PlayerPrefs {
   /// the volume.
   final bool swipeGestures;
   final int volumeStep;
+  final bool normalizeLoudness;
   final Duration delayStep;
 
   /// TV with hidden controls: left and right jump and OK toggles playback at
@@ -182,6 +185,7 @@ class PlayerPrefs {
     'digitSeek': digitSeek,
     'holdToBoost': holdToBoost,
     'swipeGestures': swipeGestures,
+    'normalizeLoudness': normalizeLoudness,
     'tvDirectControl': tvDirectControl,
     'tvFastJump': tvFastJump.inSeconds,
     'tvNavigationHideDelay': tvNavigationHideDelay.inSeconds,
@@ -202,6 +206,7 @@ class PlayerPrefs {
     bool? digitSeek,
     bool? holdToBoost,
     bool? swipeGestures,
+    bool? normalizeLoudness,
     bool? tvDirectControl,
     Duration? tvFastJump,
     Duration? tvNavigationHideDelay,
@@ -225,6 +230,7 @@ class PlayerPrefs {
     holdToBoost: holdToBoost ?? this.holdToBoost,
     swipeGestures: swipeGestures ?? this.swipeGestures,
     volumeStep: volumeStep,
+    normalizeLoudness: normalizeLoudness ?? this.normalizeLoudness,
     delayStep: delayStep,
     tvDirectControl: tvDirectControl ?? this.tvDirectControl,
     tvFastJump: tvFastJump ?? this.tvFastJump,

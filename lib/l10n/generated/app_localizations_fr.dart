@@ -8612,6 +8612,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get plPrefSwipe => 'Balayer la vidéo';
 
   @override
+  String get plPrefNormalizeLoudness => 'Égalisation automatique du volume';
+
+  @override
+  String get plPrefNormalizeLoudnessHint =>
+      'Rapproche le niveau sonore des pistes compatibles après leur analyse.';
+
+  @override
   String get plPrefSwipeHint =>
       'Horizontalement pour se déplacer, verticalement pour la luminosité et le volume. Si désactivé, utilisez la barre de lecture et les réglages de l’appareil.';
 

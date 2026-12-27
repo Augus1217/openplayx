@@ -7854,6 +7854,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get plPrefSwipe => '画面滑动手势';
 
   @override
+  String get plPrefNormalizeLoudness => '自动均衡音量';
+
+  @override
+  String get plPrefNormalizeLoudnessHint => '分析完成后，让支持的音轨听起来更接近。';
+
+  @override
   String get plPrefSwipeHint => '左右滑动调整进度，上下滑动调节亮度和音量。关闭后可用进度条和设备自带的亮度、音量控制。';
 
   @override
@@ -15980,6 +15986,12 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get plPrefSwipe => '画面滑动手势';
+
+  @override
+  String get plPrefNormalizeLoudness => '自动均衡音量';
+
+  @override
+  String get plPrefNormalizeLoudnessHint => '分析完成后，让支持的音轨听起来更接近。';
 
   @override
   String get plPrefSwipeHint => '左右滑动调整进度，上下滑动调节亮度和音量。关闭后可用进度条和设备自带的亮度、音量控制。';
@@ -24110,6 +24122,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get plPrefSwipe => '畫面滑動手勢';
+
+  @override
+  String get plPrefNormalizeLoudness => '自動均衡音量';
+
+  @override
+  String get plPrefNormalizeLoudnessHint => '分析完成後，讓支援的音軌聽起來更接近。';
 
   @override
   String get plPrefSwipeHint => '左右滑動調整進度，上下滑動調整亮度和音量。關閉後可使用進度列和裝置本身的亮度、音量控制。';

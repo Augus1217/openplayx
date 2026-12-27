@@ -2470,6 +2470,8 @@
   "plPrefDoubleTap": "Doppeltippen links oder rechts",
   "plPrefSameAsButtons": "Wie die Tasten im Player",
   "plPrefSwipe": "Wischen auf dem Video",
+  "plPrefNormalizeLoudness": "Automatischer Lautstärkeausgleich",
+  "plPrefNormalizeLoudnessHint": "Gleicht die Lautheit unterstützter Tonspuren nach der Analyse an.",
   "plPrefSwipeHint": "Seitlich zum Spulen, nach oben oder unten für Helligkeit und Lautstärke. Wenn aus, nutze die Zeitleiste und die Regler des Geräts.",
   "plPrefBoost": "Video gedrückt halten: schneller abspielen",
   "plPrefBoostTv": "OK gedrückt halten: schneller abspielen",

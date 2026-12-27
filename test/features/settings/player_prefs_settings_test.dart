@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:openplayx/app/app.dart';
+import 'package:openplayx/capabilities/playback/adapters/player_engines.dart';
 import 'package:openplayx/data/configuration/source_configuration_service.dart';
 import 'package:openplayx/l10n/generated/app_localizations.dart';
 import 'package:openplayx/presentation/player/state/desktop_chrome.dart';
@@ -190,7 +191,8 @@ void main() {
       find.descendant(of: _row(id), matching: find.byType(ShadSwitch)),
     );
 
-    const shared = {
+    final shared = {
+      if (playbackLoudnessSupported) 'normalize-loudness',
       'back',
       'forward',
       'resume-rewind',

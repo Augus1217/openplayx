@@ -38,3 +38,17 @@ String playbackEngineName(PlayerBackend backend) => switch (backend) {
 /// Whether the router already opened this media with a second engine.
 bool playbackCompatibilityTried(PlayerBackend backend) =>
     backend is RoutedPlayerBackend && backend.fellBack;
+
+bool get playbackLoudnessSupported =>
+    (!AppPlatform.isSmartTv || AppPlatform.operatingSystem == 'vega') &&
+    MpvBackend.isSupported;
+
+Future<void> setPlaybackLoudnessNormalization(
+  PlayerBackend backend,
+  bool enabled,
+) => switch (backend) {
+  RoutedPlayerBackend routed => routed.setLoudnessNormalization(enabled),
+  MacOSMpvBackend mac => mac.setLoudnessNormalization(enabled),
+  MpvBackend mpv => mpv.setLoudnessNormalization(enabled),
+  _ => Future.value(),
+};

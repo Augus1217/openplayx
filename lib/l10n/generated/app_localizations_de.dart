@@ -8601,6 +8601,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get plPrefSwipe => 'Wischen auf dem Video';
 
   @override
+  String get plPrefNormalizeLoudness => 'Automatischer Lautstärkeausgleich';
+
+  @override
+  String get plPrefNormalizeLoudnessHint =>
+      'Gleicht die Lautheit unterstützter Tonspuren nach der Analyse an.';
+
+  @override
   String get plPrefSwipeHint =>
       'Seitlich zum Spulen, nach oben oder unten für Helligkeit und Lautstärke. Wenn aus, nutze die Zeitleiste und die Regler des Geräts.';
 

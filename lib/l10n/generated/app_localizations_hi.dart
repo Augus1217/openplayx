@@ -8452,6 +8452,13 @@ class AppLocalizationsHi extends AppLocalizations {
   String get plPrefSwipe => 'वीडियो पर स्वाइप';
 
   @override
+  String get plPrefNormalizeLoudness => 'अपने आप आवाज़ बराबर करें';
+
+  @override
+  String get plPrefNormalizeLoudnessHint =>
+      'विश्लेषण के बाद समर्थित ऑडियो ट्रैक लगभग एक जैसी आवाज़ में सुनाई देते हैं।';
+
+  @override
   String get plPrefSwipeHint =>
       'समय बदलने के लिए दाएँ-बाएँ, चमक और आवाज़ के लिए ऊपर-नीचे। बंद होने पर टाइमलाइन और डिवाइस के अपने नियंत्रण इस्तेमाल करें।';
 

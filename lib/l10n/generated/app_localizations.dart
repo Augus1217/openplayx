@@ -14938,6 +14938,18 @@ abstract class AppLocalizations {
   /// **'Swipe on the video'**
   String get plPrefSwipe;
 
+  /// No description provided for @plPrefNormalizeLoudness.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic volume leveling'**
+  String get plPrefNormalizeLoudness;
+
+  /// No description provided for @plPrefNormalizeLoudnessHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Makes supported tracks sound closer in loudness after analysis.'**
+  String get plPrefNormalizeLoudnessHint;
+
   /// No description provided for @plPrefSwipeHint.
   ///
   /// In en, this message translates to:

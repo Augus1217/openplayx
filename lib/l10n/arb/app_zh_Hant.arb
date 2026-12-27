@@ -2795,6 +2795,8 @@
   "plPrefDoubleTap": "點兩下畫面左右兩側",
   "plPrefSameAsButtons": "與按鈕相同",
   "plPrefSwipe": "畫面滑動手勢",
+  "plPrefNormalizeLoudness": "自動均衡音量",
+  "plPrefNormalizeLoudnessHint": "分析完成後，讓支援的音軌聽起來更接近。",
   "plPrefSwipeHint": "左右滑動調整進度，上下滑動調整亮度和音量。關閉後可使用進度列和裝置本身的亮度、音量控制。",
   "plPrefBoost": "長按畫面加速播放",
   "plPrefBoostTv": "長按確認鍵加速播放",

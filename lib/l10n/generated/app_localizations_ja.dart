@@ -8059,6 +8059,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get plPrefSwipe => '画面のスワイプ操作';
 
   @override
+  String get plPrefNormalizeLoudness => '音量の自動調整';
+
+  @override
+  String get plPrefNormalizeLoudnessHint => '分析後、対応する音声トラックの聞こえる音量をそろえます。';
+
+  @override
   String get plPrefSwipeHint =>
       '左右で再生位置、上下で明るさと音量を調整します。オフのときはシークバーと端末の明るさ・音量調整を使います。';
 

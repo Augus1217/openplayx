@@ -8596,6 +8596,13 @@ class AppLocalizationsRu extends AppLocalizations {
   String get plPrefSwipe => 'Жесты смахивания на видео';
 
   @override
+  String get plPrefNormalizeLoudness => 'Автовыравнивание громкости';
+
+  @override
+  String get plPrefNormalizeLoudnessHint =>
+      'После анализа выравнивает громкость поддерживаемых звуковых дорожек.';
+
+  @override
   String get plPrefSwipeHint =>
       'В стороны — перемотка, вверх и вниз — яркость и громкость. Если выключено, используйте шкалу времени и регуляторы устройства.';
 

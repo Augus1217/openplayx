@@ -3858,6 +3858,8 @@
   "plPrefDoubleTap": "Double-tap the left or right side",
   "plPrefSameAsButtons": "Same as the buttons",
   "plPrefSwipe": "Swipe on the video",
+  "plPrefNormalizeLoudness": "Automatic volume leveling",
+  "plPrefNormalizeLoudnessHint": "Makes supported tracks sound closer in loudness after analysis.",
   "plPrefSwipeHint": "Sideways to seek, up or down for brightness and volume. When off, use the timeline and the device’s own controls.",
   "plPrefBoost": "Hold the video to play faster",
   "plPrefBoostTv": "Hold OK to play faster",

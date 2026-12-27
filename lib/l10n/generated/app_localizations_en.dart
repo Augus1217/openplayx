@@ -8450,6 +8450,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get plPrefSwipe => 'Swipe on the video';
 
   @override
+  String get plPrefNormalizeLoudness => 'Automatic volume leveling';
+
+  @override
+  String get plPrefNormalizeLoudnessHint =>
+      'Makes supported tracks sound closer in loudness after analysis.';
+
+  @override
   String get plPrefSwipeHint =>
       'Sideways to seek, up or down for brightness and volume. When off, use the timeline and the device’s own controls.';
 

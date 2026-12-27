@@ -2470,6 +2470,8 @@
   "plPrefDoubleTap": "Double appui à gauche ou à droite",
   "plPrefSameAsButtons": "Comme les boutons",
   "plPrefSwipe": "Balayer la vidéo",
+  "plPrefNormalizeLoudness": "Égalisation automatique du volume",
+  "plPrefNormalizeLoudnessHint": "Rapproche le niveau sonore des pistes compatibles après leur analyse.",
   "plPrefSwipeHint": "Horizontalement pour se déplacer, verticalement pour la luminosité et le volume. Si désactivé, utilisez la barre de lecture et les réglages de l’appareil.",
   "plPrefBoost": "Appui long sur la vidéo pour accélérer",
   "plPrefBoostTv": "Appui long sur OK pour accélérer",

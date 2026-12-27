@@ -27,6 +27,7 @@ List<Object?> _all(PlayerPrefs p) => [
   p.holdToBoost,
   p.swipeGestures,
   p.volumeStep,
+  p.normalizeLoudness,
   p.delayStep,
   p.tvDirectControl,
   p.tvFastJump,
@@ -48,6 +49,7 @@ void main() {
     digitSeek: true,
     holdToBoost: false,
     swipeGestures: false,
+    normalizeLoudness: false,
     desktopHideDelay: _s(5),
     mobileHideDelay: _s(10),
     tvDirectControl: false,
@@ -76,6 +78,7 @@ void main() {
       true,
       true,
       5,
+      true,
       const Duration(milliseconds: 50),
       true,
       _s(30),
@@ -110,7 +113,7 @@ void main() {
   test('every setting survives saving; only changes are saved', () {
     expect(jsonDecode(initial.encode()), {'version': 1});
     expect(_all(PlayerPrefs.decode(changed.encode())), _all(changed));
-    expect((jsonDecode(changed.encode()) as Map), hasLength(18));
+    expect((jsonDecode(changed.encode()) as Map), hasLength(19));
     final tapsOff = initial.copyWith(doubleTapJump: () => Duration.zero);
     expect(PlayerPrefs.decode(tapsOff.encode()).doubleTapJump, Duration.zero);
   });
@@ -129,6 +132,19 @@ void main() {
     ]) {
       expect(_all(PlayerPrefs.decode(source)), _all(initial), reason: source);
     }
+  });
+
+  test('loudness normalization defaults on and remembers an explicit off', () {
+    expect(
+      PlayerPrefs.decode('{"version":1,"jumpBack":5}').normalizeLoudness,
+      isTrue,
+    );
+    final disabled = initial.copyWith(normalizeLoudness: false);
+    expect(jsonDecode(disabled.encode()), {
+      'version': 1,
+      'normalizeLoudness': false,
+    });
+    expect(PlayerPrefs.decode(disabled.encode()).normalizeLoudness, isFalse);
   });
 
   test('a field with a wrong value falls back alone', () {
