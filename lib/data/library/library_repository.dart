@@ -9,6 +9,8 @@ import '../metadata/metadata_repository.dart';
 import '../metadata/metadata_queue.dart';
 import 'library_database.dart';
 import 'library_query_worker.dart';
+import 'library_search_index.dart';
+import 'library_search_text.dart';
 import 'library_work_executor.dart';
 import 'scan_status.dart';
 import 'source_visibility.dart';
@@ -288,6 +290,7 @@ class LibraryRepository {
 
   final _queryTotals = <String, int>{};
   final _queryCursors = <String, List<Object?>>{};
+  final _queryFuzzy = <String, bool>{};
 
   /// [MediaAgeRating] group of the projected metadata [fields].
   static String _ageGroup(String fields) =>
@@ -301,6 +304,9 @@ class LibraryRepository {
   /// parameters: every visible media matching the filters, versions included.
   (String, List<Object?>) _visibleTitles({
     String search = '',
+    ParsedSearchQuery? parsedSearch,
+    bool fuzzySearch = false,
+    bool searchIndexComplete = true,
     String? source,
     String? contentType,
     String? genre,
@@ -310,12 +316,21 @@ class LibraryRepository {
     bool? watched,
     bool topLevel = false,
   }) {
+    final parsed = search.isEmpty
+        ? null
+        : (parsedSearch ?? ParsedSearchQuery.parse(search));
+    final useEnhancedSearch = parsed != null && !parsed.isEmpty;
+    final ftsExpr =
+        useEnhancedSearch && !fuzzySearch && searchIndexComplete
+        ? parsed.ftsMatchExpression
+        : null;
     final cte =
         '''WITH RECURSIVE $_enabledSourcesCte${watched == null ? '' : ', $_watchedCte'}, visible AS NOT MATERIALIZED (
       SELECT m.media_id AS id,m.title,m.added_at,m.version_group,m.fields AS metadata_fields
       FROM library_display m
-      WHERE ${search.isEmpty ? '1' : 'instr(unicode_lower(m.title),?)>0'}
-      ${search.runes.length < 3 ? '' : 'AND m.media_id IN (SELECT base.id FROM library_search JOIN media base ON base.rowid=library_search.rowid WHERE library_search MATCH ?)'}
+      ${useEnhancedSearch ? 'LEFT JOIN library_search_terms st ON st.media_id=m.media_id' : ''}
+      WHERE ${search.isEmpty ? '1' : useEnhancedSearch ? 'search_match(m.title,st.norm_title,st.pinyin_full,st.pinyin_initials,m.year,?,?)=1' : 'instr(unicode_lower(m.title),?)>0'}
+      ${ftsExpr == null ? '' : 'AND m.media_id IN (SELECT t.media_id FROM library_search_v2 JOIN library_search_terms t ON t.rowid=library_search_v2.rowid WHERE library_search_v2 MATCH ?)'}
       AND ${_visibleMedia('m.media_id')}
       AND ${_visibleContainer.replaceAll('m.id', 'm.media_id')}
       AND (?<>'' OR ? IS NOT NULL OR ? IS NOT NULL OR NOT EXISTS (SELECT 1 FROM source_media child JOIN source_media parent ON child.source=parent.source AND child.parent_key=parent.source_key JOIN memberships pm ON pm.media_id=parent.media_id WHERE child.media_id=m.media_id))
@@ -329,8 +344,10 @@ class LibraryRepository {
       ${watched == null ? '' : 'AND ${watched ? '' : 'NOT '}(m.media_id IN (SELECT id FROM played) AND m.media_id NOT IN (SELECT id FROM pending))'})''';
     final parameters = <Object?>[
       jsonEncode(enabledFileSourceIds()),
-      if (search.isNotEmpty) search.toLowerCase(),
-      if (search.runes.length >= 3) '"${search.replaceAll('"', '""')}"',
+      if (useEnhancedSearch) ...[search, fuzzySearch ? 1 : 0]
+      else if (search.isNotEmpty)
+        search.toLowerCase(),
+      if (ftsExpr != null) ftsExpr,
       for (var i = 0; i < 2; i++) ...[
         search,
         contentType,
@@ -484,8 +501,26 @@ class LibraryRepository {
       topLevel,
       onlyGroups?.toList(),
     ]);
-    final (cte, parameters) = _visibleTitles(
+    final parsedSearch = search.isEmpty
+        ? null
+        : ParsedSearchQuery.parse(search);
+    final searchIndexComplete =
+        parsedSearch != null &&
+        !parsedSearch.isEmpty &&
+        parsedSearch.ftsMatchExpression != null &&
+        LibrarySearchIndex.isComplete(db);
+
+    // The representative is the earliest visible matching member of its group.
+    // NOT MATERIALIZED lets SQLite use group and sort indexes before LIMIT.
+    const representatives =
+        "SELECT v.*,1 AS version_rank FROM visible v WHERE NOT EXISTS (SELECT 1 FROM visible earlier WHERE earlier.version_group=v.version_group AND (earlier.added_at<v.added_at OR (earlier.added_at=v.added_at AND earlier.id<v.id)))";
+
+    var useFuzzy = _queryFuzzy[key] ?? false;
+    var (cte, parameters) = _visibleTitles(
       search: search,
+      parsedSearch: parsedSearch,
+      fuzzySearch: useFuzzy,
+      searchIndexComplete: searchIndexComplete,
       source: source,
       contentType: contentType,
       genre: genre,
@@ -495,10 +530,6 @@ class LibraryRepository {
       watched: watched,
       topLevel: topLevel,
     );
-    // The representative is the earliest visible matching member of its group.
-    // NOT MATERIALIZED lets SQLite use group and sort indexes before LIMIT.
-    const representatives =
-        "SELECT v.*,1 AS version_rank FROM visible v WHERE NOT EXISTS (SELECT 1 FROM visible earlier WHERE earlier.version_group=v.version_group AND (earlier.added_at<v.added_at OR (earlier.added_at=v.added_at AND earlier.id<v.id)))";
 
     var total = includeTotal ? _queryTotals[key] : 0;
     if (total == null) {
@@ -510,11 +541,45 @@ class LibraryRepository {
                   )
                   .single['n']
               as int;
-      if (_queryTotals.length >= 32) _queryTotals.clear();
+      if (total == 0 &&
+          !useFuzzy &&
+          parsedSearch != null &&
+          parsedSearch.supportsFuzzyFallback) {
+        useFuzzy = true;
+        final fallback = _visibleTitles(
+          search: search,
+          parsedSearch: parsedSearch,
+          fuzzySearch: true,
+          searchIndexComplete: searchIndexComplete,
+          source: source,
+          contentType: contentType,
+          genre: genre,
+          year: year,
+          age: age,
+          score: score,
+          watched: watched,
+          topLevel: topLevel,
+        );
+        cte = fallback.$1;
+        parameters = fallback.$2;
+        total =
+            db
+                    .select(
+                      '$cte SELECT COUNT(*) AS n FROM ($representatives)',
+                      parameters,
+                    )
+                    .single['n']
+                as int;
+      }
+      if (_queryTotals.length >= 32) {
+        _queryTotals.clear();
+        _queryFuzzy.clear();
+      }
       _queryTotals[key] = total;
+      if (useFuzzy) _queryFuzzy[key] = true;
     }
     final cursor = offset == 0 ? null : _queryCursors['$key:$offset'];
-    final rows = db.select(
+    var rows = db.select(
       '''$cte SELECT page.*,? AS total,
       (SELECT descriptor FROM artwork_selections WHERE media_id=page.id AND type='poster') AS poster_artwork,
       (SELECT descriptor FROM artwork_selections WHERE media_id=page.id AND type='thumbnail') AS thumbnail_artwork,
@@ -532,6 +597,44 @@ class LibraryRepository {
         cursor == null ? offset : 0,
       ],
     );
+    if (!includeTotal &&
+        rows.isEmpty &&
+        offset == 0 &&
+        !useFuzzy &&
+        parsedSearch != null &&
+        parsedSearch.supportsFuzzyFallback) {
+      useFuzzy = true;
+      if (_queryFuzzy.length >= 32) _queryFuzzy.clear();
+      _queryFuzzy[key] = true;
+      final fallback = _visibleTitles(
+        search: search,
+        parsedSearch: parsedSearch,
+        fuzzySearch: true,
+        searchIndexComplete: searchIndexComplete,
+        source: source,
+        contentType: contentType,
+        genre: genre,
+        year: year,
+        age: age,
+        score: score,
+        watched: watched,
+        topLevel: topLevel,
+      );
+      rows = db.select(
+        '''${fallback.$1} SELECT page.*,0 AS total,
+        (SELECT descriptor FROM artwork_selections WHERE media_id=page.id AND type='poster') AS poster_artwork,
+        (SELECT descriptor FROM artwork_selections WHERE media_id=page.id AND type='thumbnail') AS thumbnail_artwork,
+        (SELECT descriptor FROM artwork_selections WHERE media_id=page.id AND type='backdrop') AS backdrop_artwork
+        FROM ($representatives) page
+        WHERE 1 ${onlyGroups == null ? '' : 'AND version_group IN (SELECT value FROM json_each(?))'}
+        ORDER BY added_at DESC,id LIMIT ? OFFSET 0''',
+        [
+          ...fallback.$2,
+          if (onlyGroups != null) jsonEncode(onlyGroups.toList()),
+          limit,
+        ],
+      );
+    }
     if (rows.isNotEmpty) {
       if (_queryCursors.length >= 512)
         _queryCursors.remove(_queryCursors.keys.first);
@@ -981,8 +1084,10 @@ class LibraryRepository {
     [source, key],
   );
 
-  void insertMedia(String id, String title) =>
-      db.execute('INSERT INTO media(id,title) VALUES (?,?)', [id, title]);
+  void insertMedia(String id, String title) {
+    db.execute('INSERT INTO media(id,title) VALUES (?,?)', [id, title]);
+    LibrarySearchIndex.upsert(db, id, title);
+  }
 
   void insertSourceMedia(
     String source,
@@ -1086,6 +1191,9 @@ class LibraryRepository {
       media,
       old,
     ]);
+    if (db.updatedRows > 0) {
+      LibrarySearchIndex.upsert(db, media, name);
+    }
     db.execute('UPDATE resources SET name=? WHERE id=? AND name=?', [
       name,
       resource,

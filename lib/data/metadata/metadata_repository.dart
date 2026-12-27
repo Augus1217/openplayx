@@ -8,6 +8,7 @@ import 'package:sqlite3/sqlite3.dart';
 import '../../core/capabilities/metadata_capability.dart';
 import '../../core/capabilities/source_capability.dart';
 import '../configuration/configuration_database.dart';
+import '../library/library_search_index.dart';
 import 'metadata_queue.dart';
 import '../../l10n/l10n.dart';
 
@@ -85,6 +86,9 @@ class MetadataRepository {
         id,
         entry.record.title,
       ]);
+      if (db.updatedRows > 0) {
+        LibrarySearchIndex.upsert(db, id, entry.record.title);
+      }
       db.execute('INSERT OR IGNORE INTO metadata_containers VALUES (?,?)', [
         entry.scope,
         id,
@@ -399,6 +403,9 @@ class MetadataRepository {
       [media, jsonEncode(fields), jsonEncode(provenance)],
     );
     db.execute('UPDATE media SET title=? WHERE id=?', [fields['title'], media]);
+    if (fields['title'] case final String updatedTitle) {
+      LibrarySearchIndex.upsert(db, media, updatedTitle);
+    }
     // Auto selection follows the current work; explicit poster locks survive.
     final artwork = artworkCandidates(media);
     for (final type in ['poster', 'backdrop', 'thumbnail']) {

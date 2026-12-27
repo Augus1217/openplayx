@@ -1,5 +1,7 @@
 import 'package:sqlite3/sqlite3.dart';
 
+import 'library_search_index.dart';
+
 /// Rebuildable, additive indexes and change tracking. All updates share the
 /// writer's transaction, including writes from the background engine.
 abstract final class LibraryPerformanceSchema {
@@ -29,6 +31,7 @@ abstract final class LibraryPerformanceSchema {
       db.execute(
         "INSERT INTO library_search(library_search) VALUES ('rebuild')",
       );
+    LibrarySearchIndex.initialize(db);
     db.execute(
       'CREATE TABLE IF NOT EXISTS library_instance (id INTEGER PRIMARY KEY CHECK(id=1),value TEXT NOT NULL)',
     );

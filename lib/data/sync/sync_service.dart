@@ -11,6 +11,7 @@ import '../remote_access/relay_subscription.dart';
 import '../metadata/metadata_queue.dart';
 import '../library/library_database.dart';
 import '../library/library_repository.dart';
+import '../library/library_search_index.dart';
 import '../library/scan_status.dart';
 import '../library/library_work_executor.dart';
 import 'sync_store.dart';
@@ -2413,6 +2414,13 @@ class AccountSyncService extends ChangeNotifier {
                   'INSERT OR IGNORE INTO media(id,title) VALUES (?,?)',
                   [media, remote['name']],
                 );
+                if (library.updatedRows > 0 && remote['name'] is String) {
+                  LibrarySearchIndex.upsert(
+                    library,
+                    media,
+                    remote['name'] as String,
+                  );
+                }
                 if (existing != null) {
                   library.execute(
                     'UPDATE resources SET source=? WHERE id=? AND source=? AND item=?',

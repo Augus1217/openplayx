@@ -1,4 +1,5 @@
 import 'library_performance_schema.dart';
+import 'library_search_text.dart';
 import '../../core/models/media_age_rating.dart';
 import '../../core/models/media_score.dart';
 import '../storage/app_directories.dart';
@@ -91,6 +92,55 @@ abstract final class LibraryDatabase {
         if (ratings is! String || !ratings.startsWith('{')) return null;
         final score = MediaScore.of(jsonDecode(ratings));
         return score == null ? null : MediaScore.groupOf(score);
+      },
+    );
+    String? cachedRawQuery;
+    ParsedSearchQuery? cachedParsedQuery;
+    db.createFunction(
+      functionName: 'search_match',
+      argumentCount: const AllowedArgumentCount(7),
+      deterministic: true,
+      directOnly: true,
+      function: (arguments) {
+        final rawTitle = arguments[0];
+        final rawQuery = arguments[5];
+        if (rawTitle is! String || rawQuery is! String) return 0;
+        final ParsedSearchQuery query;
+        if (cachedRawQuery == rawQuery && cachedParsedQuery != null) {
+          query = cachedParsedQuery!;
+        } else {
+          query = ParsedSearchQuery.parse(rawQuery);
+          cachedRawQuery = rawQuery;
+          cachedParsedQuery = query;
+        }
+        String normTitle;
+        String pinyinFull;
+        String pinyinInitials;
+        if (arguments[1] is String &&
+            arguments[2] is String &&
+            arguments[3] is String) {
+          normTitle = arguments[1] as String;
+          pinyinFull = arguments[2] as String;
+          pinyinInitials = arguments[3] as String;
+        } else {
+          final entry = LibrarySearchText.buildIndex(rawTitle);
+          normTitle = entry.normTitle;
+          pinyinFull = entry.pinyinFull;
+          pinyinInitials = entry.pinyinInitials;
+        }
+        final year = arguments[4] is int ? arguments[4] as int : null;
+        final allowFuzzy = arguments[6] == 1;
+        return LibrarySearchText.matches(
+              rawTitle: rawTitle,
+              normTitle: normTitle,
+              pinyinFull: pinyinFull,
+              pinyinInitials: pinyinInitials,
+              mediaYear: year,
+              query: query,
+              allowFuzzy: allowFuzzy,
+            )
+            ? 1
+            : 0;
       },
     );
   }
