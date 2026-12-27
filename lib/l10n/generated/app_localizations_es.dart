@@ -4178,45 +4178,49 @@ class AppLocalizationsEs extends AppLocalizations {
       'TMDB Identidad o título de artículo inválido';
 
   @override
-  String get errBangumiResponseTooLarge => 'Bangumi response is too large';
+  String get errBangumiResponseTooLarge =>
+      'La respuesta de Bangumi es demasiado grande';
 
   @override
-  String get errBangumiAuth => 'Bangumi access denied';
+  String get errBangumiAuth => 'Bangumi rechazó la solicitud';
 
   @override
-  String get errBangumiNotFound => 'Bangumi item not found';
+  String get errBangumiNotFound => 'El elemento no existe en Bangumi';
 
   @override
   String get errBangumiRateLimited =>
-      'Too many Bangumi requests. Please try again later.';
+      'Demasiadas solicitudes a Bangumi. Inténtalo de nuevo más tarde.';
 
   @override
-  String get errBangumiUnavailable => 'Bangumi is temporarily unavailable';
+  String get errBangumiUnavailable =>
+      'Bangumi no está disponible temporalmente';
 
   @override
-  String get errBangumiRequestFailed => 'Bangumi request failed';
+  String get errBangumiRequestFailed => 'La solicitud a Bangumi falló';
 
   @override
-  String get errBangumiInvalidResponse => 'Invalid Bangumi response format';
+  String get errBangumiInvalidResponse =>
+      'Formato de respuesta de Bangumi no válido';
 
   @override
   String get errBangumiUnreachable =>
-      'Cannot reach Bangumi. Check your network.';
+      'No se puede conectar a Bangumi. Comprueba la red';
 
   @override
   String get errBangumiNoAttachments =>
-      'Bangumi does not read source attachments';
+      'Bangumi no lee los archivos adjuntos de la fuente';
 
   @override
   String get errBangumiInvalidIds =>
-      'Invalid Bangumi ID or season/episode number';
+      'ID de Bangumi o número de temporada/episodio no válido';
 
   @override
-  String get errBangumiRefRequired => 'Details require a Bangumi reference';
+  String get errBangumiRefRequired =>
+      'Los detalles necesitan una referencia de Bangumi';
 
   @override
   String get errBangumiInvalidIdentity =>
-      'Invalid Bangumi item identity or title';
+      'Identidad o título del elemento de Bangumi no válido';
 
   @override
   String get errNfoRefRequired =>
@@ -9010,27 +9014,27 @@ class AppLocalizationsEs extends AppLocalizations {
       'Tus datos están anotados. Elige un tipo de fuente y se pondrán en su formulario.';
 
   @override
-  String get pluginMetadataBangumiSummary => 'Anime & shows';
+  String get pluginMetadataBangumiSummary => 'Anime y series';
 
   @override
-  String get plgBangumiInstance => 'Bangumi public API';
+  String get plgBangumiInstance => 'API pública de Bangumi';
 
   @override
   String get catBangumiSummary =>
-      'Look up anime and show metadata from Bangumi';
+      'Consultar metadatos de anime y series desde Bangumi';
 
   @override
   String get catBangumiToggle =>
-      'Built-in public service; no access token required. Automatic lookup has no separate toggle yet.';
+      'Servicio público integrado; no requiere token de acceso. La búsqueda automática aún no tiene un interruptor independiente.';
 
   @override
   String get catBangumiData =>
-      'Lookups send the parsed title and year to Bangumi, never file contents.';
+      'Las consultas envían a Bangumi solo el título y el año analizados, nunca el contenido del archivo.';
 
   @override
-  String get catBangumiCap => 'Look up metadata';
+  String get catBangumiCap => 'Consultar metadatos';
 
   @override
   String get catBangumiCapDesc =>
-      'Search and match anime and episode metadata; writes stay in the host';
+      'Buscar y emparejar metadatos de anime y episodios; las escrituras permanecen en el host';
 }
