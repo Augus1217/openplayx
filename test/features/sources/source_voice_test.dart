@@ -132,7 +132,7 @@ void main() {
 
     test('maps failures', () async {
       await expectLater(ask(200, {'intent': 'other'}), fails('nothingHeard'));
-      await expectLater(ask(422, {'error': {}}), fails('empty'));
+      await expectLater(ask(422, {'error': <String, Object?>{}}), fails('empty'));
       await expectLater(ask(413, ''), fails('tooLarge'));
       await expectLater(ask(429, ''), fails('unavailable'));
       await expectLater(ask(503, ''), fails('unavailable'));
