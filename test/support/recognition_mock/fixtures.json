@@ -1,4 +1,28 @@
 {
+  "[\"aliasMatch\",[{\"episodeTitle\":null,\"episodes\":[1],\"extra\":false,\"kind\":\"episode\",\"original\":\"Shingeki.no.Kyojin.S02E01.mkv\",\"season\":2,\"tags\":[],\"title\":\"Shingeki no Kyojin\",\"year\":null},[{\"fields\":{\"originalTitle\":\"進撃の巨人\",\"popularity\":20000.0,\"ratings\":{\"bangumi\":{\"max\":10,\"value\":8.2,\"votes\":20000}},\"year\":2013},\"title\":\"進撃の巨人\"}],true,10.0]]": [
+    {
+      "calls": [],
+      "result": null
+    }
+  ],
+  "[\"aliasMatch\",[{\"episodeTitle\":null,\"episodes\":[1],\"extra\":false,\"kind\":\"episode\",\"original\":\"Shingeki.no.Kyojin.S02E01.mkv\",\"season\":2,\"tags\":[],\"title\":\"Shingeki no Kyojin\",\"year\":null},[{\"fields\":{\"originalTitle\":\"進撃の巨人\",\"popularity\":45.8835,\"ratings\":{\"tmdb\":{\"max\":10,\"value\":8.691,\"votes\":7919}},\"year\":2013},\"title\":\"Attack on Titan\"}],true,10.0]]": [
+    {
+      "calls": [],
+      "result": null
+    }
+  ],
+  "[\"aliasMatch\",[{\"episodeTitle\":null,\"episodes\":[26],\"extra\":false,\"kind\":\"episode\",\"original\":\"进击的巨人.S02E26.mkv\",\"season\":2,\"tags\":[],\"title\":\"进击的巨人\",\"year\":null},[],true,10.0]]": [
+    {
+      "calls": [],
+      "result": null
+    }
+  ],
+  "[\"aliasMatch\",[{\"episodeTitle\":null,\"episodes\":[26],\"extra\":false,\"kind\":\"episode\",\"original\":\"进击的巨人.S02E26.mkv\",\"season\":2,\"tags\":[],\"title\":\"进击的巨人\",\"year\":null},[{\"fields\":{\"originalTitle\":\"進撃の巨人\",\"popularity\":20000.0,\"ratings\":{\"bangumi\":{\"max\":10,\"value\":8.2,\"votes\":20000}},\"year\":2013},\"title\":\"進撃の巨人\"}],true,10.0]]": [
+    {
+      "calls": [],
+      "result": null
+    }
+  ],
   "[\"aliasMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"Castle.in.the.Sky.1986.mkv\",\"season\":null,\"tags\":[],\"title\":\"Castle in the Sky\",\"year\":1986},[{\"fields\":{\"originalTitle\":\"天空の城ラピュタ\",\"year\":1986},\"title\":\"天空之城\"},{\"fields\":{\"originalTitle\":\"Castle Keep\",\"year\":1986},\"title\":\"城堡\"}],true,10.0]]": [
     {
       "calls": [
@@ -157,6 +181,33 @@
       "result": null
     }
   ],
+  "[\"aliasMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"重名番.2024.mkv\",\"season\":null,\"tags\":[],\"title\":\"重名番\",\"year\":2024},[],true,10.0]]": [
+    {
+      "calls": [],
+      "result": null
+    }
+  ],
+  "[\"aliasMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"重名番.2024.mkv\",\"season\":null,\"tags\":[],\"title\":\"重名番\",\"year\":2024},[{\"fields\":{\"originalTitle\":\"重名番\",\"popularity\":100.0,\"ratings\":{\"bangumi\":{\"max\":10,\"value\":7.5,\"votes\":100}},\"year\":2024},\"title\":\"重名番\"},{\"fields\":{\"originalTitle\":\"重名番\",\"popularity\":95.0,\"ratings\":{\"bangumi\":{\"max\":10,\"value\":7.4,\"votes\":95}},\"year\":2024},\"title\":\"重名番\"}],true,10.0]]": [
+    {
+      "calls": [
+        [
+          0,
+          []
+        ],
+        [
+          1,
+          []
+        ]
+      ],
+      "result": null
+    }
+  ],
+  "[\"aliasMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"重名番.2024.mkv\",\"season\":null,\"tags\":[],\"title\":\"重名番\",\"year\":null},[],true,10.0]]": [
+    {
+      "calls": [],
+      "result": null
+    }
+  ],
   "[\"episodeByTitle\",[\"Come on Over for Dinner\",23,{\"21\":[\"Then I Really Got Scared\"],\"22\":[\"And Lots of Security...; Come on Over for Dinner\"]}]]": 22,
   "[\"episodeByTitle\",[\"Pilot\",16,{\"15\":[\"The One That Could Have Been\"],\"16\":[\"The One with Unagi\"],\"17\":[\"The One Where Ross Dates a Student\"]}]]": null,
   "[\"episodeByTitle\",[\"Reunion\",3,{\"1\":[\"Reunion\"],\"2\":[\"Reunion\"],\"3\":[\"Something Else\"]}]]": null,
@@ -170,6 +221,8 @@
   "[\"hasTitleMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"Film.2014.mkv\",\"season\":null,\"tags\":[],\"title\":\"Film\",\"year\":2014},[{\"fields\":{\"year\":2014},\"title\":\"Film\"}]]]": true,
   "[\"hasTitleMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"God.of.Gamblers.II.1991.720p.mkv\",\"season\":null,\"tags\":[\"720p\"],\"title\":\"God of Gamblers II\",\"year\":1991},[]]]": false,
   "[\"hasTitleMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"God.of.Gamblers.II.1992.720p.mkv\",\"season\":null,\"tags\":[\"720p\"],\"title\":\"God of Gamblers II\",\"year\":1992},[]]]": false,
+  "[\"hasTitleMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"重名番.2024.mkv\",\"season\":null,\"tags\":[],\"title\":\"重名番\",\"year\":2024},[]]]": false,
+  "[\"hasTitleMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"重名番.2024.mkv\",\"season\":null,\"tags\":[],\"title\":\"重名番\",\"year\":2024},[{\"fields\":{\"originalTitle\":\"重名番\",\"popularity\":100.0,\"ratings\":{\"bangumi\":{\"max\":10,\"value\":7.5,\"votes\":100}},\"year\":2024},\"title\":\"重名番\"},{\"fields\":{\"originalTitle\":\"重名番\",\"popularity\":95.0,\"ratings\":{\"bangumi\":{\"max\":10,\"value\":7.4,\"votes\":95}},\"year\":2024},\"title\":\"重名番\"}]]]": true,
   "[\"hostFolder\",\"/fixture/Show (2020)/Extras/Making Of.mkv\"]": "/fixture/Show (2020)",
   "[\"parse\",[\"Breaking Bad\",null,\"series\",null]]": {
     "original": "Breaking Bad",
@@ -615,6 +668,22 @@
     "extra": false,
     "episodeTitle": null
   },
+  "[\"parse\",[\"Shingeki.no.Kyojin.S02E01.mkv\",null,null,\"/anime/Shingeki.no.Kyojin.S02E01.mkv\"]]": {
+    "original": "Shingeki.no.Kyojin.S02E01.mkv",
+    "title": "Shingeki no Kyojin",
+    "kind": "episode",
+    "year": null,
+    "season": 2,
+    "episodes": [
+      1
+    ],
+    "tags": [],
+    "evidence": [
+      "S02E01"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
   "[\"parse\",[\"Show\",null,\"series\",null]]": {
     "original": "Show",
     "title": "Show",
@@ -735,6 +804,90 @@
     "extra": false,
     "episodeTitle": null
   },
+  "[\"parse\",[\"进击的巨人.2013.mkv\",null,null,\"/anime/进击的巨人.2013.mkv\"]]": {
+    "original": "进击的巨人.2013.mkv",
+    "title": "进击的巨人",
+    "kind": "movie",
+    "year": 2013,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "year:2013"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"进击的巨人.S02E26.mkv\",null,\"episode\",\"/anime/进击的巨人.S02E26.mkv\"]]": {
+    "original": "进击的巨人.S02E26.mkv",
+    "title": "进击的巨人",
+    "kind": "episode",
+    "year": null,
+    "season": 2,
+    "episodes": [
+      26
+    ],
+    "tags": [],
+    "evidence": [
+      "S02E26"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"进击的巨人.S02E26.mkv\",null,null,\"/anime/进击的巨人.S02E26.mkv\"]]": {
+    "original": "进击的巨人.S02E26.mkv",
+    "title": "进击的巨人",
+    "kind": "episode",
+    "year": null,
+    "season": 2,
+    "episodes": [
+      26
+    ],
+    "tags": [],
+    "evidence": [
+      "S02E26"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"進撃の巨人 Season 2\",null,\"season\",null]]": {
+    "original": "進撃の巨人 Season 2",
+    "title": "進撃の巨人 Season 2",
+    "kind": "season",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"進撃の巨人\",null,\"series\",null]]": {
+    "original": "進撃の巨人",
+    "title": "進撃の巨人",
+    "kind": "series",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"重名番.2024.mkv\",null,null,\"/anime/重名番.2024.mkv\"]]": {
+    "original": "重名番.2024.mkv",
+    "title": "重名番",
+    "kind": "movie",
+    "year": 2024,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "year:2024"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
   "[\"uniqueMatch\",[{\"episodeTitle\":\"Pilot\",\"episodes\":[1],\"extra\":false,\"kind\":\"episode\",\"original\":\"Modern Family S01E01 Pilot.mkv\",\"season\":1,\"tags\":[],\"title\":\"Modern Family\",\"year\":null},[{\"fields\":{\"originalTitle\":\"Modern Family\",\"year\":2009},\"title\":\"Modern Family\"},{\"fields\":{\"originalTitle\":\"Modern Family\",\"year\":2020},\"title\":\"Modern Family\"}],true,10.0]]": null,
   "[\"uniqueMatch\",[{\"episodeTitle\":\"Pilot\",\"episodes\":[1],\"extra\":false,\"kind\":\"episode\",\"original\":\"Modern Family S01E01 Pilot.mkv\",\"season\":1,\"tags\":[],\"title\":\"Modern Family\",\"year\":null},[{\"fields\":{\"originalTitle\":\"Modern Family\",\"year\":2009},\"title\":\"Modern Family\"},{\"fields\":{\"originalTitle\":\"Μοντέρνα Οικογένεια\",\"year\":2014},\"title\":\"Modern Family\"}],false,10.0]]": null,
   "[\"uniqueMatch\",[{\"episodeTitle\":\"Pilot\",\"episodes\":[1],\"extra\":false,\"kind\":\"episode\",\"original\":\"Modern Family S01E01 Pilot.mkv\",\"season\":1,\"tags\":[],\"title\":\"Modern Family\",\"year\":null},[{\"fields\":{\"originalTitle\":\"Modern Family\",\"year\":2009},\"title\":\"摩登家庭\"},{\"fields\":{\"originalTitle\":\"Modern Family\",\"year\":2020},\"title\":\"摩登家庭\"}],true,10.0]]": null,
@@ -743,7 +896,11 @@
   "[\"uniqueMatch\",[{\"episodeTitle\":\"Pilot\",\"episodes\":[1],\"extra\":false,\"kind\":\"episode\",\"original\":\"Modern Family S01E01 Pilot.mkv\",\"season\":1,\"tags\":[],\"title\":\"Modern Family\",\"year\":null},[{\"fields\":{\"originalTitle\":\"Μοντέρνα Οικογένεια\",\"year\":2014},\"title\":\"Modern Family\"},{\"fields\":{\"originalTitle\":\"모던 패밀리\",\"year\":2019},\"title\":\"Modern Family\"},{\"fields\":{\"originalTitle\":\"Modern Family\",\"year\":2009},\"title\":\"摩登家庭\"}],true,10.0]]": 2,
   "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[1],\"extra\":false,\"kind\":\"episode\",\"original\":\"Modern Family 2014 S01E01.mkv\",\"season\":1,\"tags\":[],\"title\":\"Modern Family\",\"year\":2014},[{\"fields\":{\"originalTitle\":\"Modern Family\",\"year\":2009},\"title\":\"Modern Family\"},{\"fields\":{\"originalTitle\":\"Μοντέρνα Οικογένεια\",\"year\":2014},\"title\":\"Modern Family\"}],true,10.0]]": 1,
   "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[1],\"extra\":false,\"kind\":\"episode\",\"original\":\"Modern Family 2014 S01E01.mkv\",\"season\":1,\"tags\":[],\"title\":\"Modern Family\",\"year\":2014},[{\"fields\":{\"originalTitle\":\"Modern Family\",\"year\":2009},\"title\":\"摩登家庭\"},{\"fields\":{\"originalTitle\":\"Μοντέρνα Οικογένεια\",\"year\":2014},\"title\":\"Modern Family\"}],true,10.0]]": 1,
+  "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[1],\"extra\":false,\"kind\":\"episode\",\"original\":\"Shingeki.no.Kyojin.S02E01.mkv\",\"season\":2,\"tags\":[],\"title\":\"Shingeki no Kyojin\",\"year\":null},[{\"fields\":{\"originalTitle\":\"進撃の巨人\",\"popularity\":20000.0,\"ratings\":{\"bangumi\":{\"max\":10,\"value\":8.2,\"votes\":20000}},\"year\":2013},\"title\":\"進撃の巨人\"}],true,10.0]]": null,
+  "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[1],\"extra\":false,\"kind\":\"episode\",\"original\":\"Shingeki.no.Kyojin.S02E01.mkv\",\"season\":2,\"tags\":[],\"title\":\"Shingeki no Kyojin\",\"year\":null},[{\"fields\":{\"originalTitle\":\"進撃の巨人\",\"popularity\":45.8835,\"ratings\":{\"tmdb\":{\"max\":10,\"value\":8.691,\"votes\":7919}},\"year\":2013},\"title\":\"Attack on Titan\"}],true,10.0]]": null,
   "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[1],\"extra\":false,\"kind\":\"episode\",\"original\":\"摩登家庭 S01E01.mkv\",\"season\":1,\"tags\":[],\"title\":\"摩登家庭\",\"year\":null},[{\"fields\":{\"originalTitle\":\"Modern Family\",\"year\":2009},\"title\":\"摩登家庭\"}],true,10.0]]": 0,
+  "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[26],\"extra\":false,\"kind\":\"episode\",\"original\":\"进击的巨人.S02E26.mkv\",\"season\":2,\"tags\":[],\"title\":\"进击的巨人\",\"year\":null},[],true,10.0]]": null,
+  "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[26],\"extra\":false,\"kind\":\"episode\",\"original\":\"进击的巨人.S02E26.mkv\",\"season\":2,\"tags\":[],\"title\":\"进击的巨人\",\"year\":null},[{\"fields\":{\"originalTitle\":\"進撃の巨人\",\"popularity\":20000.0,\"ratings\":{\"bangumi\":{\"max\":10,\"value\":8.2,\"votes\":20000}},\"year\":2013},\"title\":\"進撃の巨人\"}],true,10.0]]": null,
   "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"Castle.in.the.Sky.1986.mkv\",\"season\":null,\"tags\":[],\"title\":\"Castle in the Sky\",\"year\":1986},[{\"fields\":{\"originalTitle\":\"天空の城ラピュタ\",\"year\":1986},\"title\":\"Castle in the Sky\"},{\"fields\":{\"originalTitle\":\"Castle Keep\",\"year\":1986},\"title\":\"Castle Keep\"}],true,10.0]]": 0,
   "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"Castle.in.the.Sky.1986.mkv\",\"season\":null,\"tags\":[],\"title\":\"Castle in the Sky\",\"year\":1986},[{\"fields\":{\"originalTitle\":\"天空の城ラピュタ\",\"year\":1986},\"title\":\"天空之城\"},{\"fields\":{\"originalTitle\":\"Castle Keep\",\"year\":1986},\"title\":\"城堡\"}],true,10.0]]": null,
   "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"F1 Sequel 2025.mkv\",\"season\":null,\"tags\":[],\"title\":\"F1 Sequel\",\"year\":2025},[{\"fields\":{\"originalTitle\":\"F1\",\"year\":2025},\"title\":\"F1：狂飙飞车\"}],true,10.0]]": null,
@@ -766,5 +923,9 @@
   "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"Other.2014.mkv\",\"season\":null,\"tags\":[],\"title\":\"Other\",\"year\":2014},[{\"fields\":{\"originalTitle\":\"Other\",\"year\":2014},\"title\":\"Other\"}],true,10.0]]": 0,
   "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"The.Odyssey.2026.mkv\",\"season\":null,\"tags\":[],\"title\":\"The Odyssey\",\"year\":2026},[{\"fields\":{\"popularity\":300.0,\"ratings\":{\"tmdb\":{\"max\":10,\"value\":7.0,\"votes\":5}},\"year\":2026},\"title\":\"The Odyssey\"},{\"fields\":{\"popularity\":3.0,\"ratings\":{\"tmdb\":{\"max\":10,\"value\":7.0,\"votes\":800}},\"year\":2026},\"title\":\"The Odyssey\"}],true,10.0]]": null,
   "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"The.Odyssey.2026.mkv\",\"season\":null,\"tags\":[],\"title\":\"The Odyssey\",\"year\":2026},[{\"fields\":{\"popularity\":316.0,\"ratings\":{\"tmdb\":{\"max\":10,\"value\":7.0,\"votes\":900}},\"year\":2026},\"title\":\"The Odyssey\"},{\"fields\":{\"popularity\":12.0,\"ratings\":{\"tmdb\":{\"max\":10,\"value\":7.0,\"votes\":3}},\"year\":2026},\"title\":\"The Odyssey\"},{\"fields\":{\"popularity\":7.0,\"ratings\":{\"tmdb\":{\"max\":10,\"value\":7.0,\"votes\":0}},\"year\":2026},\"title\":\"The Odyssey\"}],true,10.0]]": 0,
-  "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"The.Odyssey.2026.mkv\",\"season\":null,\"tags\":[],\"title\":\"The Odyssey\",\"year\":2026},[{\"fields\":{\"popularity\":50.0,\"ratings\":{\"tmdb\":{\"max\":10,\"value\":7.0,\"votes\":9}},\"year\":2026},\"title\":\"The Odyssey\"},{\"fields\":{\"popularity\":12.0,\"ratings\":{\"tmdb\":{\"max\":10,\"value\":7.0,\"votes\":3}},\"year\":2026},\"title\":\"The Odyssey\"}],true,10.0]]": null
+  "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"The.Odyssey.2026.mkv\",\"season\":null,\"tags\":[],\"title\":\"The Odyssey\",\"year\":2026},[{\"fields\":{\"popularity\":50.0,\"ratings\":{\"tmdb\":{\"max\":10,\"value\":7.0,\"votes\":9}},\"year\":2026},\"title\":\"The Odyssey\"},{\"fields\":{\"popularity\":12.0,\"ratings\":{\"tmdb\":{\"max\":10,\"value\":7.0,\"votes\":3}},\"year\":2026},\"title\":\"The Odyssey\"}],true,10.0]]": null,
+  "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"进击的巨人.2013.mkv\",\"season\":null,\"tags\":[],\"title\":\"进击的巨人\",\"year\":2013},[{\"fields\":{\"originalTitle\":\"進撃の巨人\",\"year\":2013},\"title\":\"进击的巨人\"}],true,10.0]]": 0,
+  "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"重名番.2024.mkv\",\"season\":null,\"tags\":[],\"title\":\"重名番\",\"year\":2024},[],true,10.0]]": null,
+  "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"重名番.2024.mkv\",\"season\":null,\"tags\":[],\"title\":\"重名番\",\"year\":2024},[{\"fields\":{\"originalTitle\":\"重名番\",\"popularity\":100.0,\"ratings\":{\"bangumi\":{\"max\":10,\"value\":7.5,\"votes\":100}},\"year\":2024},\"title\":\"重名番\"},{\"fields\":{\"originalTitle\":\"重名番\",\"popularity\":95.0,\"ratings\":{\"bangumi\":{\"max\":10,\"value\":7.4,\"votes\":95}},\"year\":2024},\"title\":\"重名番\"}],true,10.0]]": null,
+  "[\"uniqueMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"重名番.2024.mkv\",\"season\":null,\"tags\":[],\"title\":\"重名番\",\"year\":null},[],true,10.0]]": null
 }
