@@ -205,6 +205,102 @@ void main() {
       expect(service.db.select('SELECT * FROM memberships'), isEmpty);
     },
   );
+  group('media server series', () {
+    SourceEntry container(String id, String kind, {String? parent}) =>
+        SourceEntry(
+          ResourceRef('s', id),
+          id,
+          isFolder: true,
+          media: SourceMediaInfo(
+            id: id,
+            title: id,
+            kind: kind,
+            parentId: parent,
+          ),
+        );
+    const episode = SourceEntry(
+      ResourceRef('s', 'episode'),
+      'episode.mkv',
+      isFolder: false,
+      media: SourceMediaInfo(
+        id: 'episode',
+        title: 'episode',
+        kind: 'episode',
+        parentId: 'season',
+        season: 1,
+        episode: 1,
+      ),
+    );
+
+    /// Scans a series laid out as Jellyfin, Emby and Plex list it: the
+    /// hierarchy is the server's own, not metadata relations.
+    Future<String> scanSeries({bool episodes = true}) async {
+      sources.handler = (request) async =>
+          BrowseResult(switch (request.node?.id) {
+            'series' => [container('season', 'season', parent: 'series')],
+            'season' => [if (episodes) episode],
+            _ => [container('series', 'series')],
+          });
+      final scope = service.addFileSource('s');
+      await service.scan(scope, sources);
+      return scope;
+    }
+
+    String mediaOf(String key) =>
+        service.repository.sourceMedia('s', key).single['media_id'] as String;
+
+    for (final episodes in [true, false]) {
+      test('follow their file source '
+          '(${episodes ? 'with' : 'without'} episodes)', () async {
+        final scope = await scanSeries(episodes: episodes);
+        final series = mediaOf('series');
+        expect(service.query().map((r) => r['id']), [series]);
+        expect(service.children(series), hasLength(1));
+
+        service.setFileSourceEnabled(scope, false);
+        expect(service.query(), isEmpty);
+        expect(service.query(contentType: 'series'), isEmpty);
+        expect(service.query(search: 'series'), isEmpty);
+        expect(service.children(series), isEmpty);
+
+        service.setFileSourceEnabled(scope, true);
+        expect(service.query().map((r) => r['id']), [series]);
+      });
+    }
+
+    test('follow their connection', () async {
+      await scanSeries();
+      service.repository.configuration.execute(
+        'INSERT INTO plugin_instance_configs(instance_id,plugin_id,config_json,config_version,revision,enabled_desired,secret) VALUES (?,?,?,?,?,?,?)',
+        ['s', 'source.jellyfin', '{}', 1, 1, 0, null],
+      );
+      expect(service.query(), isEmpty);
+    });
+
+    test('stay while another enabled source has an episode', () async {
+      final scope = await scanSeries();
+      sources.handler = null;
+      final other = service.addFileSource('s', root: '/b');
+      await service.scan(other, sources);
+      final film =
+          service.db
+                  .select(
+                    "SELECT media_id FROM resources WHERE item='/film.mp4'",
+                  )
+                  .single['media_id']
+              as String;
+      // Identification put the other source's file under the same season.
+      service.db.execute('INSERT INTO metadata_relations VALUES (?,?)', [
+        mediaOf('season'),
+        film,
+      ]);
+      service.setFileSourceEnabled(scope, false);
+      expect(service.query().map((r) => r['id']), [mediaOf('series')]);
+      expect(service.children(mediaOf('season')).map((r) => r['id']), [film]);
+      service.setFileSourceEnabled(other, false);
+      expect(service.query(), isEmpty);
+    });
+  });
   test('continue watching follows file sources like the poster wall', () async {
     final a = service.addFileSource('s', root: '/a');
     sources.entries = [

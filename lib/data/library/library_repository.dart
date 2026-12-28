@@ -48,19 +48,29 @@ String _versionGroup(String x) =>
     """COALESCE((SELECT json_extract(ms.association,'\$.provider')||':'||json_extract(ms.association,'\$.kind')||':'||json_extract(ms.association,'\$.id')
       FROM metadata_state ms WHERE ms.media_id=$x AND json_extract(ms.association,'\$.kind') IN ('movie','episode')),$x)""";
 
-/// SQL condition for media `m`: false for metadata containers (series,
-/// seasons) whose descendants have files but none of them passes
-/// [_visibleMedia]. Containers have no files or evidence of their own, so
-/// disabled or deleted file sources hide their series this way, and a series
-/// that metadata grouping built only from hidden sidecars does not show up
-/// as a duplicate of the real one.
-final _visibleContainer =
-    """NOT (EXISTS (SELECT 1 FROM metadata_relations c1 WHERE c1.parent_id=m.id)
-        AND NOT EXISTS (SELECT 1 FROM resources r WHERE r.media_id=m.id AND substr(r.name,1,1)<>'.')
-        AND NOT EXISTS (SELECT 1 FROM metadata_relations c1 JOIN resources r ON r.media_id=c1.child_id WHERE c1.parent_id=m.id AND ${_visibleMedia('c1.child_id')})
-        AND NOT EXISTS (SELECT 1 FROM metadata_relations c1 JOIN metadata_relations c2 ON c2.parent_id=c1.child_id JOIN resources r ON r.media_id=c2.child_id WHERE c1.parent_id=m.id AND ${_visibleMedia('c2.child_id')})
-        AND (EXISTS (SELECT 1 FROM metadata_relations c1 JOIN resources r ON r.media_id=c1.child_id WHERE c1.parent_id=m.id)
-          OR EXISTS (SELECT 1 FROM metadata_relations c1 JOIN metadata_relations c2 ON c2.parent_id=c1.child_id JOIN resources r ON r.media_id=c2.child_id WHERE c1.parent_id=m.id)))""";
+/// The media directly under the media IDs selected by [parents]: grouped by
+/// metadata, or by a media server's own hierarchy (Jellyfin, Emby, Plex).
+String _childrenOf(String parents) =>
+    '''SELECT child_id FROM metadata_relations WHERE parent_id IN ($parents)
+      UNION ALL SELECT sc.media_id FROM source_media sp JOIN source_media sc
+        ON sc.source=sp.source AND sc.parent_key=sp.source_key WHERE sp.media_id IN ($parents)''';
+
+/// SQL condition for media `m`: false for containers (series, seasons) none
+/// of whose descendants passes [_visibleMedia], when
+/// - some descendants have files. Disabled or deleted file sources hide
+///   their series this way, and a series that metadata grouping built only
+///   from hidden sidecars does not show up as a duplicate of the real one; or
+/// - the container itself was found by scans (media servers list series and
+///   seasons as items), but by no enabled file source.
+final _visibleContainer = () {
+  final children = _childrenOf('SELECT m.id');
+  final descendants = '$children UNION ALL ${_childrenOf(children)}';
+  return """(EXISTS (SELECT 1 FROM resources r WHERE r.media_id=m.id AND substr(r.name,1,1)<>'.')
+        OR EXISTS (SELECT 1 FROM resources d WHERE d.media_id IN ($descendants) AND ${_visibleMedia('d.media_id')})
+        OR (NOT EXISTS (SELECT 1 FROM resources d WHERE d.media_id IN ($descendants))
+          AND (NOT EXISTS (SELECT 1 FROM media_evidence me WHERE me.media_id=m.id)
+            OR EXISTS (SELECT 1 FROM media_evidence me WHERE me.media_id=m.id AND me.file_source_id IN (SELECT id FROM enabled_sources)))))""";
+}();
 
 /// SQL condition for the media bound five times as `?`: a series or season
 /// left with no children, files, evidence or server items.
@@ -320,8 +330,7 @@ class LibraryRepository {
         ? null
         : (parsedSearch ?? ParsedSearchQuery.parse(search));
     final useEnhancedSearch = parsed != null && !parsed.isEmpty;
-    final ftsExpr =
-        useEnhancedSearch && !fuzzySearch && searchIndexComplete
+    final ftsExpr = useEnhancedSearch && !fuzzySearch && searchIndexComplete
         ? parsed.ftsMatchExpression
         : null;
     final cte =
@@ -329,7 +338,11 @@ class LibraryRepository {
       SELECT m.media_id AS id,m.title,m.added_at,m.version_group,m.fields AS metadata_fields
       FROM library_display m
       ${useEnhancedSearch ? 'LEFT JOIN library_search_terms st ON st.media_id=m.media_id' : ''}
-      WHERE ${search.isEmpty ? '1' : useEnhancedSearch ? 'search_match(m.title,st.norm_title,st.pinyin_full,st.pinyin_initials,m.year,?,?)=1' : 'instr(unicode_lower(m.title),?)>0'}
+      WHERE ${search.isEmpty
+            ? '1'
+            : useEnhancedSearch
+            ? 'search_match(m.title,st.norm_title,st.pinyin_full,st.pinyin_initials,m.year,?,?)=1'
+            : 'instr(unicode_lower(m.title),?)>0'}
       ${ftsExpr == null ? '' : 'AND m.media_id IN (SELECT t.media_id FROM library_search_v2 JOIN library_search_terms t ON t.rowid=library_search_v2.rowid WHERE library_search_v2 MATCH ?)'}
       AND ${_visibleMedia('m.media_id')}
       AND ${_visibleContainer.replaceAll('m.id', 'm.media_id')}
@@ -344,8 +357,10 @@ class LibraryRepository {
       ${watched == null ? '' : 'AND ${watched ? '' : 'NOT '}(m.media_id IN (SELECT id FROM played) AND m.media_id NOT IN (SELECT id FROM pending))'})''';
     final parameters = <Object?>[
       jsonEncode(enabledFileSourceIds()),
-      if (useEnhancedSearch) ...[search, fuzzySearch ? 1 : 0]
-      else if (search.isNotEmpty)
+      if (useEnhancedSearch) ...[
+        search,
+        fuzzySearch ? 1 : 0,
+      ] else if (search.isNotEmpty)
         search.toLowerCase(),
       ?ftsExpr,
       for (var i = 0; i < 2; i++) ...[
@@ -416,7 +431,8 @@ class LibraryRepository {
       }
       final raw = row['genres'];
       if (raw is! String || raw.isEmpty) continue;
-      for (final name in raw.startsWith('[') ? jsonDecode(raw) as List : [raw]) {
+      for (final name
+          in raw.startsWith('[') ? jsonDecode(raw) as List : [raw]) {
         if (name is! String || name.trim().isEmpty) continue;
         final key = MediaGenres.keyOf(name);
         labels[key] ??= name.trim();
@@ -474,7 +490,11 @@ class LibraryRepository {
     final hidden = sharedHidden?.call() ?? <String>{};
     final revision = db.select(
       'SELECT revision FROM library_revision WHERE domain=?',
-      [search.isEmpty && genre == null && age == null && score == null ? 'listing_structure' : 'listing'],
+      [
+        search.isEmpty && genre == null && age == null && score == null
+            ? 'listing_structure'
+            : 'listing',
+      ],
     ).single['revision'];
     final progressRevision = watched == null
         ? null
