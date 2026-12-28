@@ -742,8 +742,8 @@ class JellyfinPlugin
     );
   }
 
-  // Native engines decode these directly; the fallback has a bounded,
-  // progressive HTTP profile so a playlist cannot escape the credential proxy.
+  // Native engines decode these directly; the fallback asks for progressive
+  // HTTP first and also accepts HLS through the credential-stripping proxy.
   static Map<String, dynamic> _profile(bool fallback) => {
     'Name': 'OpenPlayX native',
     'MaxStreamingBitrate': 200000000,
@@ -768,6 +768,14 @@ class JellyfinPlugin
         'VideoCodec': 'h264',
         'AudioCodec': 'aac',
         'Protocol': 'http',
+        'Context': 'Streaming',
+      },
+      {
+        'Type': 'Video',
+        'Container': 'ts',
+        'VideoCodec': 'h264',
+        'AudioCodec': 'aac',
+        'Protocol': 'hls',
         'Context': 'Streaming',
       },
     ],
@@ -989,11 +997,12 @@ class JellyfinPlugin
         );
       } else {
         final raw = source['TranscodingUrl'] as String?;
+        final protocol = source['TranscodingSubProtocol'] as String?;
         if (source['SupportsTranscoding'] != true ||
             raw == null ||
-            source['TranscodingSubProtocol'] != 'http') {
+            (protocol != 'http' && protocol != 'hls')) {
           throw PluginException(
-            'invalidInput',
+            'unsupported',
             appStrings.errNoPlayableVersion,
           );
         }
@@ -1015,7 +1024,8 @@ class JellyfinPlugin
             .split(',')
             .where((r) => r.isNotEmpty);
         method =
-            copies('Video') &&
+            protocol == 'http' &&
+                copies('Video') &&
                 copies('Audio') &&
                 reasons.every(
                   {
@@ -1026,7 +1036,9 @@ class JellyfinPlugin
                 )
             ? 'Remux'
             : 'Transcode';
-        stream = await http.stream(path, query: query, filename: 'media.ts');
+        stream = protocol == 'hls'
+            ? await http.hls(path, query)
+            : await http.stream(path, query: query, filename: 'media.ts');
       }
       final opened = stream;
       late final PlayableStream handle;
@@ -1193,7 +1205,9 @@ class JellyfinPlugin
     if (selected == null) {
       throw PluginException('invalidInput', appStrings.errReselectVersion);
     }
-    if (config.kind == SourceKind.jellyfin && item['MediaType'] == 'Video') {
+    if ((config.kind == SourceKind.jellyfin ||
+            config.kind == SourceKind.emby) &&
+        item['MediaType'] == 'Video') {
       final sourceId = selected['Id'] as String;
       return _playback(
         id,
@@ -1407,6 +1421,25 @@ class PlexPlugin
         ? (metadata.single as Map)['ratingKey']?.toString()
         : null;
     if (ratingKey == null) return opened;
+    return _wrapPlexStream(
+      opened,
+      ratingKey: ratingKey,
+      playbackMethod: 'DirectPlay',
+      fallback: () => _transcode(ratingKey),
+      lighter: (lines) => _transcode(ratingKey, maxLines: lines),
+    );
+  }
+
+  int _transcodeSeq = 0;
+
+  PlayableStream _wrapPlexStream(
+    PlayableStream opened, {
+    required String ratingKey,
+    required String playbackMethod,
+    Future<PlayableStream> Function()? fallback,
+    Future<PlayableStream> Function(int maxLines)? lighter,
+    Future<void> Function()? onStop,
+  }) {
     // Plex keeps the resume point from timeline reports and marks the item
     // watched when it is scrobbled.
     var position = Duration.zero, duration = Duration.zero;
@@ -1424,6 +1457,9 @@ class PlexPlugin
     );
     return PlayableStream(
       opened.uri,
+      playbackMethod: playbackMethod,
+      fallback: fallback,
+      lighter: lighter,
       progress: (at, length, {required paused, required completed}) async {
         position = at;
         duration = length;
@@ -1445,6 +1481,11 @@ class PlexPlugin
         try {
           await opened.release();
         } finally {
+          if (onStop != null) {
+            try {
+              await onStop();
+            } catch (_) {}
+          }
           if (reported) {
             try {
               await timeline('stopped');
@@ -1452,6 +1493,73 @@ class PlexPlugin
           }
         }
       },
+    );
+  }
+
+  Future<PlayableStream> _transcode(String ratingKey, {int? maxLines}) async {
+    final sessionId =
+        'opx-${DateTime.now().microsecondsSinceEpoch}-${++_transcodeSeq}';
+    final query = <String, String>{
+      'hasMDE': '1',
+      'path': '/library/metadata/$ratingKey',
+      'mediaIndex': '0',
+      'partIndex': '0',
+      'protocol': 'hls',
+      'fastSeek': '1',
+      'directPlay': '0',
+      'directStream': maxLines == null ? '1' : '0',
+      'directStreamAudio': '1',
+      'videoQuality': '100',
+      'maxVideoBitrate': maxLines == null
+          ? '20000'
+          : (maxLines > 720 ? '10000' : '5000'),
+      if (maxLines != null)
+        'videoResolution': '${(maxLines * 16 / 9).round()}x$maxLines',
+      'session': sessionId,
+      'X-Plex-Platform': 'Generic',
+      'X-Plex-Product': 'OpenPlayX',
+      'X-Plex-Client-Profile-Extra':
+          'add-transcode-target(type=videoProfile&context=streaming&protocol=hls&container=mpegts&videoCodec=h264&audioCodec=aac)',
+    };
+    final decision = await http.json(
+      'video/:/transcode/universal/decision',
+      query,
+    );
+    final container =
+        decision['MediaContainer'] as Map<String, dynamic>? ?? const {};
+    final generalCode = (container['generalDecisionCode'] as num?)?.toInt();
+    final transcodeCode = (container['transcodeDecisionCode'] as num?)?.toInt();
+    if ((generalCode != null && generalCode >= 2000) ||
+        (transcodeCode != null && transcodeCode >= 2000)) {
+      throw PluginException('unsupported', appStrings.errNoPlayableVersion);
+    }
+    var method = 'Transcode';
+    final metadata = (container['Metadata'] as List? ?? [])
+        .cast<Map<String, dynamic>>();
+    final media = metadata.isEmpty
+        ? const <Map<String, dynamic>>[]
+        : (metadata.first['Media'] as List? ?? []).cast<Map<String, dynamic>>();
+    final parts = media.isEmpty
+        ? const <Map<String, dynamic>>[]
+        : (media.first['Part'] as List? ?? []).cast<Map<String, dynamic>>();
+    final partDecision =
+        parts.isEmpty ? null : parts.first['decision'] as String?;
+    if (partDecision == 'copy') {
+      method = 'Remux';
+    }
+    final opened = await http.hls(
+      'video/:/transcode/universal/start.m3u8',
+      query,
+    );
+    return _wrapPlexStream(
+      opened,
+      ratingKey: ratingKey,
+      playbackMethod: method,
+      onStop: () => http.request(
+        'video/:/transcode/universal/stop',
+        method: 'GET',
+        query: {'session': sessionId},
+      ),
     );
   }
 

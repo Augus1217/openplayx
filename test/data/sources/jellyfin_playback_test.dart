@@ -138,9 +138,9 @@ void main() {
                 'Id': 'source',
                 'Container': 'mp4',
                 'SupportsDirectPlay': body['EnableDirectPlay'],
-                'SupportsTranscoding': true,
+                'SupportsTranscoding': transcodingUrl.isNotEmpty,
                 'TranscodingSubProtocol': 'http',
-                'TranscodingUrl': transcodingUrl,
+                if (transcodingUrl.isNotEmpty) 'TranscodingUrl': transcodingUrl,
                 'MediaStreams': [
                   {'Type': 'Audio'},
                 ],
@@ -424,6 +424,35 @@ void main() {
       await expectLater(
         direct.lighter!(1080),
         throwsA(isA<PluginException>()),
+      );
+      expect(stopped, ['session-2']);
+      await direct.release();
+    });
+
+    test('fallback accepts HLS transcoding through the credential proxy', () async {
+      final direct = await film();
+      expect(direct.playbackMethod, 'DirectPlay');
+      final recovered = (await direct.retry())!;
+      expect(recovered.playbackMethod, 'Transcode');
+      expect(recovered.uri.host, '127.0.0.1');
+      expect(recovered.uri.toString(), isNot(contains('secret')));
+      final (status, playlist) = await get(recovered.uri);
+      expect(status, 200);
+      expect(playlist, isNot(contains('secret')));
+      expect(playlist, contains('main.m3u8?MediaSourceId=uhd&VideoBitrate=5\n'));
+      await recovered.release();
+      await direct.release();
+      expect(stopped, ['session-2', 'session-1']);
+    });
+
+    test('fallback reports unsupported when the server disables transcoding', () async {
+      transcodingUrl = '';
+      final direct = await resolve();
+      await expectLater(
+        direct.retry(),
+        throwsA(
+          isA<PluginException>().having((e) => e.code, 'code', 'unsupported'),
+        ),
       );
       expect(stopped, ['session-2']);
       await direct.release();

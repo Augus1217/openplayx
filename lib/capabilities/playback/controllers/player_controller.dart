@@ -759,7 +759,8 @@ class PlayerController extends ChangeNotifier {
       }
       _analytics.startup?.context({'failure_reason': ?failureReason(error)});
       _analytics.startup?.finish('failed');
-      if (error is MediaInputUnsupported) {
+      if (error is MediaInputUnsupported ||
+          (error is PluginException && error.code == 'unsupported')) {
         if (!_disposed) {
           _set(_state.copyWith(error: () => classified));
           onCommandFailed();

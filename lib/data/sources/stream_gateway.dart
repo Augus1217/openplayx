@@ -311,7 +311,7 @@ class StreamGateway {
   }
 
   static final _credential = RegExp(
-    r'(?:api_?key|token|x-emby-token)=[^&"\s]*&?',
+    r'(?:api_?key|token|x-emby-token|x-plex-token)=[^&"\s]*&?',
     caseSensitive: false,
   );
 

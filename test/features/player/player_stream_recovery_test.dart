@@ -5,6 +5,7 @@ import 'package:openplayx/capabilities/sources/source_manager.dart';
 import 'package:openplayx/core/capabilities/media_chapter.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
 import 'package:openplayx/capabilities/playback/controllers/player_controller.dart';
+import 'package:openplayx/capabilities/playback/models/player_state.dart';
 import 'package:openplayx_playback/playback.dart';
 
 import 'player_page_test.dart' show FakeBackend;
@@ -123,6 +124,23 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 10));
       expect(backend.opened, hasLength(1));
       expect(released, 1);
+    },
+  );
+  test(
+    'unsupported fallback sets unsupportedFormat error on controller',
+    () async {
+      final direct = PlayableStream(
+        Uri.parse('http://localhost/direct.mp4'),
+        fallback: () async => throw const PluginException(
+          'unsupported',
+          'No playable version.',
+        ),
+      );
+      controller.beginMedia('Test');
+      await controller.openSelection(SourceSelection('Test', direct));
+      backend.value = const PlayerSnapshot(status: PlaybackStatus.error);
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      expect(controller.state.error, PlayerError.unsupportedFormat);
     },
   );
 }
