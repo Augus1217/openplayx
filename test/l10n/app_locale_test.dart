@@ -19,7 +19,7 @@ void main() {
     'de': (Locale('de', 'AT'), 'Einstellungen', 'Einfügen'),
     'ja': (Locale('ja', 'JP'), '設定', '貼り付け'),
     'pt-BR': (Locale('pt', 'PT'), 'Configurações', 'Colar'),
-    'hi': (Locale('hi', 'IN'), 'सेटिंग', 'चिपकाएँ'),
+    'hi': (Locale('hi', 'IN'), 'सेटिंग', 'पेस्ट करें'),
     'ar': (Locale('ar', 'EG'), 'الإعدادات', 'لصق'),
     'ru': (Locale('ru', 'RU'), 'Настройки', 'Вставить'),
   };

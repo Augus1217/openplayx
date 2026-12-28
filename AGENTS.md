@@ -17,6 +17,14 @@
 - 文件名、文件夹名、文件源名称、尚未创建连接的发现服务名称不属于连接名称，不套用此规则。
 - 修改相关代码后运行连接名称测试及 `test/architecture_test.dart`，不得通过放宽检查来绕过规则。
 
+## 界面翻译
+
+- 界面文字在 `lib/l10n/arb/`，共 11 种语言，简体中文和英文是源文。先手动改 `app_zh.arb`、`app_zh_Hans.arb`（两份一致）和 `app_en.arb`，再用 `dart tool/l10n.dart` 写其他 9 种语言，最后运行 `flutter gen-l10n`。
+- 新增文字可以机翻：`dart tool/l10n.dart set --by machine 语言 文件.json`。
+- 修改已有文字默认禁止机翻，必须由 coding agent 的模型对照中英文源文和使用位置自己翻译：`dart tool/l10n.dart set --by agent 语言 文件.json`。只有用户明确要求时才能加 `--allow-machine-overwrite`。`--by` 须如实填写，不得把机翻结果记为 `agent`。
+- 改了中文或英文源文后，其他语言要由 coding agent 逐条核对：意思变了就重译，仍然准确就用 `dart tool/l10n.dart record --by agent all 键名` 确认。
+- `tool/l10n/ledger.tsv` 由工具维护，不要手改。提交前运行 `flutter test test/l10n`；它检查各语言是否对齐、有没有混入其他语言，以及有没有绕过工具的改动。不得通过放宽规则或增加例外来绕过真实的翻译问题。
+
 ## 平台接入与设备身份
 
 - 新增平台必须同步更新 `lib/core/app_platform.dart`、`DeviceIdentity.sourceFor`、`DeviceIdentity.persistenceFor` 和 `test/data/remote_access/device_identity_platform_test.dart` 的独立测试样例。不得用默认分支静默跳过未知平台。

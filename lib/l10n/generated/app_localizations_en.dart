@@ -277,7 +277,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pluginVoiceUploadNotice =>
-      'Recording audio is sent to your configured service. The API key is stored on this device.';
+      'Recordings are sent to your configured service. The API key is stored only on this device.';
 
   @override
   String get pluginNfoContents =>
@@ -390,7 +390,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get themeMode => 'Theme';
 
   @override
-  String get themeDescription => 'Apply now and restore on launch';
+  String get themeDescription => 'Applies now and is restored at next launch';
 
   @override
   String get language => 'Language';
@@ -1037,7 +1037,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String removeBindingDescription(int count) {
-    return 'This source links $count items. Removing it deletes file records, playback progress, and media info for items found only here. Original files are kept.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items',
+      one: '1 item',
+    );
+    return 'This source links $_temp0. Removing it deletes file records, playback progress, and media info for items found only here. Original files are kept.';
   }
 
   @override
@@ -1191,7 +1197,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String scanFoundMedia(int n) {
-    return '$n media files found';
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n media files found',
+      one: '1 media file found',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1214,7 +1226,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get detailNoEpisodes => 'No episodes yet.';
+  String get detailNoEpisodes => 'No playable episodes yet.';
 
   @override
   String get detailExtras => 'Extras';
@@ -1452,7 +1464,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aiProviderDescription =>
-      'OpenAI-compatible API. Keys are stored on this device.';
+      'OpenAI-compatible API. Keys are stored only on this device.';
 
   @override
   String get aiEndpoint => 'API URL';
@@ -1715,7 +1727,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get remoteNoProxies =>
-      'No remote services are available. Join a Space in Settings → Shared Space, then refresh the remote services.';
+      'No remote services are available. Join a Space in Settings → Sharing & Sync, then refresh the remote services.';
 
   @override
   String remoteProxyMissing(String name) {
@@ -1760,7 +1772,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String developerUnlockRemaining(int count) {
-    return '$count more taps to show the developer entry';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count more taps to show the developer entry',
+      one: '1 more tap to show the developer entry',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1775,7 +1793,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String scrapedCountValue(int count) {
-    return '$count items';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items',
+      one: '1 item',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1927,7 +1951,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String detailMovieCount(int n) {
-    return '$n movies';
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n movies',
+      one: '1 movie',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -2144,7 +2174,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get asrAudioReused => 'Using audio from a matching extraction';
 
   @override
-  String get asrNoSpeech => 'No speech recognised in this range.';
+  String get asrNoSpeech => 'No speech recognized in this range.';
 
   @override
   String get asrWholeResult => 'Whole episode';
@@ -2164,11 +2194,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get asrExported => 'Exported.';
 
   @override
-  String get asrSaved => 'Saved. Look for “Recognised” in the subtitle list.';
+  String get asrSaved => 'Saved. Look for “Recognized” in the subtitle list.';
 
   @override
   String get asrSavedPartial =>
-      'Saved this range. Look for “Recognised” in the subtitle list.';
+      'Saved this range. Look for “Recognized” in the subtitle list.';
 
   @override
   String get asrSaveHint =>
@@ -2235,7 +2265,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get asrErrorEngineUnavailable =>
-      'On-device recognition is unavailable here.';
+      'On-device recognition is not supported in this version.';
 
   @override
   String get asrErrorUnreachable => 'Couldn’t reach the service.';
@@ -2246,7 +2276,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get asrErrorUploadConsent =>
-      'Upload to this service has not been authorised.';
+      'Upload to this service has not been authorized.';
 
   @override
   String get asrErrorTls => 'The service certificate could not be verified.';
@@ -2282,7 +2312,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get asrModelImportRejected =>
-      'Unknown model file. Check size or checksum.';
+      'The model file’s size or checksum does not match.';
 
   @override
   String get asrModelInstalled => 'Installed';
@@ -2356,10 +2386,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get externalSubtitles => 'External subtitles';
 
   @override
-  String get recognizedSubtitles => 'Recognised subtitles';
+  String get recognizedSubtitles => 'Recognized subtitles';
 
   @override
-  String get recognizedSubtitleBadge => 'Recognised';
+  String get recognizedSubtitleBadge => 'Recognized';
 
   @override
   String recognizedSubtitleTitle(String time) {
@@ -2393,7 +2423,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String sourceFileCount(int count) {
-    return '$count file sources';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count file sources',
+      one: '1 file source',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -2896,7 +2932,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get remoteAvailableServicesFooter =>
-      'Services are provided by the current Space. Choose one under Edit source → Home remote access.';
+      'Services are provided by the current Space. Choose one under Edit media source → Home remote access.';
 
   @override
   String get remoteNeedsAttention => 'Needs attention';
@@ -2976,7 +3012,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String plgBuiltInHint(int count) {
-    return '$count built-in capabilities. Built-in support means this app provides the capability; remote sources still need connection verification.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count built-in capabilities',
+      one: '1 built-in capability',
+    );
+    return '$_temp0. Built-in support means this app provides the capability; remote sources still need connection verification.';
   }
 
   @override
@@ -3021,12 +3063,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String plgImpactPlaying(int count) {
-    return '$count playing sessions continue until playback ends, then release their connections.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count playing sessions continue until playback ends, then release their connections.',
+      one: '1 playing session continues until playback ends, then releases its connection.',
+    );
+    return '$_temp0';
   }
 
   @override
   String plgImpactRunning(int count) {
-    return '$count running requests are released when they finish.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count running requests are released when they finish.',
+      one: '1 running request is released when it finishes.',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -3051,7 +3106,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'New calls are blocked; instance settings are kept';
 
   @override
-  String get plgLocation => 'Runs where';
+  String get plgLocation => 'Where it runs';
 
   @override
   String get plgLocationDevice => 'Runs on this device';
@@ -3526,7 +3581,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errFtpNoSize =>
-      'The FTP server did not report the file size, so it cannot play.';
+      'The FTP server did not report the file size, so the file cannot be played.';
 
   @override
   String get errSftpLogin =>
@@ -3755,7 +3810,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errSourceProxyMissing =>
-      'This remote service is unavailable in the current Space. Check the service and refresh in Settings → Remote Access.';
+      'This remote service is unavailable in the current Space. Check the service and refresh in Settings → Remote access.';
 
   @override
   String get errReloadBeforeTest => 'Reload the configuration before testing.';
@@ -4283,7 +4338,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get catSourceWriteDesc =>
-      'Save App clips and external downloads as new files in a source folder; never overwrites existing files and requires confirmation';
+      'Save clips made in the App and external downloads as new files in a source folder; never overwrites existing files and requires confirmation each time';
 
   @override
   String get catSummaryLocal => 'Folders on this device or mounted';
@@ -4336,7 +4391,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get catNfoCap => 'Local metadata';
 
   @override
-  String get catNfoCapDesc => 'Matches movie details using nearby NFO files';
+  String get catNfoCapDesc =>
+      'Matches movie details using NFO files in the same folder';
 
   @override
   String get catTmdbSummary =>
@@ -4355,7 +4411,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get catTmdbCapDesc =>
-      'Search and match movies and shows; the host does the writing';
+      'Search and match movies and shows; the App does the writing';
 
   @override
   String get catFfmpegName => 'FFmpeg media processing';
@@ -4449,7 +4505,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get catLlmToggle =>
-      'Configure or clear the model under “AI and models”; it never creates reasoning tools that call itself.';
+      'Configure or clear the model under “AI chat and voice input”; it never creates reasoning tools that call itself.';
 
   @override
   String get catLlmData =>
@@ -4883,7 +4939,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String aiReasoningSeconds(int seconds) {
-    return 'Thought for $seconds seconds';
+    String _temp0 = intl.Intl.pluralLogic(
+      seconds,
+      locale: localeName,
+      other: '$seconds seconds',
+      one: '1 second',
+    );
+    return 'Thought for $_temp0';
   }
 
   @override
@@ -4909,7 +4971,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cloud123Help =>
-      'Enable WebDAV in your 123 account first. Enter the exact URL and credentials supplied by the official console; availability depends on your plan.';
+      'Make sure your 123 account includes WebDAV access first. Enter the exact URL and credentials supplied by the official console; availability depends on your plan.';
 
   @override
   String get cloudPreset => 'WebDAV preset';
@@ -5593,7 +5655,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get alignCoverage => 'Matched dialogue';
 
   @override
-  String get alignError => 'Held-out anchor P95';
+  String get alignError => 'Held-out anchor error P95';
 
   @override
   String get alignScale => 'Timeline scale';
@@ -5770,7 +5832,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syncEnabled => 'Space sync enabled';
 
   @override
-  String get syncDisabled => 'Space sync paused';
+  String get syncDisabled => 'Space sync not enabled';
 
   @override
   String get syncCoverageTitle => 'What syncs';
@@ -5811,7 +5873,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syncCoverageLocal => 'Local folders, DLNA';
 
   @override
-  String get syncCoverageAuto => 'Joins';
+  String get syncCoverageAuto => 'Automatic';
 
   @override
   String get syncCoverageEncrypted => 'Encrypted';
@@ -5829,7 +5891,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syncCoverageStaysLocal => 'This device';
 
   @override
-  String get syncCoverageNotSynced => 'No';
+  String get syncCoverageNotSynced => 'Not synced';
 
   @override
   String get syncCoverageNoteSecrets =>
@@ -5879,7 +5941,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncHistoryNotSynced =>
-      'This media is not synced yet. Check its source and sync status in Settings.';
+      'This media is not synced yet, so its shared watch history is unavailable. Check its source and sync status in Settings.';
 
   @override
   String get syncHistoryEmpty => 'No watch history yet.';
@@ -5911,7 +5973,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syncEmpty => 'No shared records yet.';
 
   @override
-  String get syncOnlyEpisode => 'Subtitle choice: this resource only';
+  String get syncOnlyEpisode => 'Subtitle choice: this episode or item only';
 
   @override
   String get syncWholeSeries => 'Subtitle choice: whole series';
@@ -6018,7 +6080,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncSpaceJoinHint =>
-      'On a device already in the space, scan the QR code or enter the pairing code to approve. This device’s sources and history stay private and return if you leave.';
+      'On a device already in the space, scan the QR code or enter the pairing code to approve. This device’s sources and history are hidden for now and return if you leave.';
 
   @override
   String get syncSpaceRecover => 'Recover space';
@@ -6334,7 +6396,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncDeviceRolesHint =>
-      'A Space can have several administrators. Administrators approve devices and Connector bindings; members can sync and play shared media.';
+      'A Space can have several administrator devices. Administrators approve devices and Connector bindings; members can sync and play shared media.';
 
   @override
   String get syncSpaceOverview => 'Space details';
@@ -6552,10 +6614,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errConfigureSmbShare => 'Configure a target SMB share.';
 
   @override
-  String get errTargetFolderIsFile => 'Target folder is a file.';
+  String get errTargetFolderIsFile =>
+      'A file with the same name already exists at the target folder location.';
 
   @override
-  String get errPartialDestinationChanged => 'Partial destination changed.';
+  String get errPartialDestinationChanged =>
+      'The partly transferred target file has changed. Transfer it again.';
 
   @override
   String get errInvalidDestinationName => 'Invalid destination filename.';
@@ -6759,7 +6823,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get billingStoreUnavailable =>
-      'The store or subscription products are unavailable on this device.';
+      'The store or subscription products are unavailable on this device right now. Try again later.';
 
   @override
   String get billingPurchaseFailed =>
@@ -6796,7 +6860,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'This Space ran out of Relay traffic. Upgrade or wait for the next billing period.';
 
   @override
-  String get billingIntro => 'A little more room for everyone at home.';
+  String get billingIntro =>
+      'Choose a plan for family sharing and remote playback.';
 
   @override
   String get billingCurrentPlan => 'Current plan';
@@ -6821,7 +6886,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String billingMembers(int count) {
-    return '$count family members';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count family members',
+      one: '1 family member',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -6874,7 +6945,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get usageNotEnabled =>
-      'Usage tracking is not available yet. Your plan will appear here once it is enabled.';
+      'Usage tracking is not available yet. Your remaining allowance will appear here once it is enabled.';
 
   @override
   String get plAudioCdRequired =>
@@ -6893,7 +6964,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get videoCacheDescription =>
-      'Stores video indexes, recently watched data and downloaded read-ahead on this device. Kept when the app restarts.';
+      'Stores video indexes, recently watched video, and preloaded segments on this device. Kept when the app quits or restarts.';
 
   @override
   String get videoCacheSize => 'Cache limit';
@@ -7000,7 +7071,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pairingDeviceReview =>
-      'Check the device name and choose its viewing group. It joins only after you confirm.';
+      'Check the device name and choose its watch group. It joins only after you confirm.';
 
   @override
   String get pairingConnectorHeading => 'Connect your media services';
@@ -7024,7 +7095,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pairingCodeHint =>
-      'Use the code shown on the other device, or paste its pairing link. Validity follows the generating device; if it expires, generate a new code there.';
+      'Enter the 10-character code shown on the other device, or paste its pairing link. The other device shows how long the code is valid; if it expires, generate a new code there.';
 
   @override
   String get pairingReview => 'Next: review details';
@@ -7721,7 +7792,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get remotePlatformForgotPasswordHelp =>
-      'In-app password reset is not available yet. If you linked Google or Apple, sign in with that provider; if you are joining an existing Space, you can also join from another device or recover with your Space password or recovery key.';
+      'In-app password reset is not available yet. If you linked Google or Apple, sign in with that provider. To recover a Space, you can also join from another device or use your Space password or recovery key.';
 
   @override
   String get remotePlatformEmailAlreadyRegistered =>
@@ -7776,7 +7847,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncCoverageSummaryAutoBody =>
-      'Network shares and media servers (Jellyfin, Emby, Plex): connection settings, encrypted credentials, library catalog, and viewing-group watch history.';
+      'Network shares and media servers (Jellyfin, Emby, Plex): connection settings, encrypted credentials, library catalog, and watch history within the same watch group.';
 
   @override
   String get syncCoverageSummaryReloginTitle => 'Sign in again on each device';
@@ -7883,7 +7954,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String scopeOverlapMore(int count) {
-    return '$count more overlapping folders';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count more overlapping folders',
+      one: '1 more overlapping folder',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -8168,7 +8245,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get asrProtocolOpenAiHint =>
-      'Required: Service URL and Model. Uses /audio/transcriptions (API key optional for self-hosted servers).';
+      'Required: Service URL and Model. Uses /audio/transcriptions (access token optional for self-hosted servers).';
 
   @override
   String get asrProtocolOpenPlayXHint =>
@@ -8197,7 +8274,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not reach the service. Check the URL and network.';
 
   @override
-  String get asrServiceTestTimeout => 'Connection timed out.';
+  String get asrServiceTestTimeout => 'Connection timed out. Try again later.';
 
   @override
   String get asrServiceTestTlsFailed => 'TLS certificate verification failed.';
@@ -8237,7 +8314,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tmdbPasteTokenHint =>
-      'Paste it into the TMDB Read Access Token field above, then select Verify and save.';
+      'Paste it into the TMDB read access token field above, then select Verify and save.';
 
   @override
   String get tmdbTabCustomToken => 'Custom token (Direct)';
@@ -8395,7 +8472,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeSyncOfflineLocalEmpty =>
-      'Sync is unavailable right now. Your space stays connected—you can open a local video file to play.';
+      'Sync is unavailable right now. Your space settings are kept—you can open a local video file to play.';
 
   @override
   String get librarySearchNoResultsHint =>
@@ -8483,7 +8560,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get diagSourceNotVerifiedRemote =>
-      'Not verified yet · Verified automatically on next access';
+      'Not verified yet · Remote and cloud sources record their result on next access';
 
   @override
   String get diagSourceLastOk =>
@@ -8787,7 +8864,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Use your own OpenSubtitles.com API key to connect directly.';
 
   @override
-  String get openSubtitlesApiKey => 'API Key';
+  String get openSubtitlesApiKey => 'API key';
 
   @override
   String get openSubtitlesRequestKey => 'Create an OpenSubtitles API key';
@@ -8801,7 +8878,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get openSubtitlesPasteKeyHint =>
-      'Paste the consumer API key above and tap Verify & Save.';
+      'Paste the consumer API key above and tap Verify and save.';
 
   @override
   String get openSubtitlesForgetKey => 'Forget saved API key';
@@ -8912,5 +8989,5 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get catBangumiCapDesc =>
-      'Search and match anime and episode metadata; writes stay in the host';
+      'Search and match anime and episode metadata; the App does the writing';
 }

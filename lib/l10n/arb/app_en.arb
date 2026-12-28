@@ -89,7 +89,7 @@
   "pluginServiceMode": "Service mode",
   "pluginPlatformPreset": "Platform preset",
   "pluginPublicService": "Public service",
-  "pluginVoiceUploadNotice": "Recording audio is sent to your configured service. The API key is stored on this device.",
+  "pluginVoiceUploadNotice": "Recordings are sent to your configured service. The API key is stored only on this device.",
   "pluginNfoContents": "Read titles, summaries, and other details from NFO files next to your media.",
   "pluginTmdbCustomKey": "Custom API key",
   "pluginSetAsDefault": "Set as default",
@@ -132,7 +132,7 @@
   "themeWmc": "WMC",
   "appearance": "Appearance",
   "themeMode": "Theme",
-  "themeDescription": "Apply now and restore on launch",
+  "themeDescription": "Applies now and is restored at next launch",
   "language": "Language",
   "preferenceSaveFailed": "Could not save preferences",
   "preferenceSaveRetry": "Your change was not saved. Check the connection or resolve the conflict in Account sync, then retry.",
@@ -409,7 +409,7 @@
       }
     }
   },
-  "removeBindingDescription": "This source links {count} items. Removing it deletes file records, playback progress, and media info for items found only here. Original files are kept.",
+  "removeBindingDescription": "This source links {count, plural, =1{1 item} other{{count} items}}. Removing it deletes file records, playback progress, and media info for items found only here. Original files are kept.",
   "@removeBindingDescription": {
     "placeholders": {
       "count": {
@@ -513,7 +513,7 @@
   "shadPaste": "Paste",
   "shadSelectAll": "Select all",
   "shadDone": "Done",
-  "scanFoundMedia": "{n} media files found",
+  "scanFoundMedia": "{n, plural, =1{1 media file found} other{{n} media files found}}",
   "@scanFoundMedia": {
     "placeholders": {
       "n": {
@@ -540,7 +540,7 @@
       }
     }
   },
-  "detailNoEpisodes": "No episodes yet.",
+  "detailNoEpisodes": "No playable episodes yet.",
   "detailExtras": "Extras",
   "metadata": "Metadata",
   "metadataIdentify": "Identify / rematch",
@@ -612,7 +612,7 @@
   "aiInterrupted": "The app closed before this finished. Actions won’t run again.",
   "aiTokenUsage": "Reported tokens: {count}",
   "aiModelSettings": "Model settings",
-  "aiProviderDescription": "OpenAI-compatible API. Keys are stored on this device.",
+  "aiProviderDescription": "OpenAI-compatible API. Keys are stored only on this device.",
   "aiEndpoint": "API URL",
   "aiModel": "Model name",
   "aiApiKey": "API key",
@@ -721,7 +721,7 @@
   "localLibrary": "Local library",
   "remoteHomeAccess": "Home remote access",
   "remoteProxy": "Service (frpc proxy)",
-  "remoteNoProxies": "No remote services are available. Join a Space in Settings → Shared Space, then refresh the remote services.",
+  "remoteNoProxies": "No remote services are available. Join a Space in Settings → Sharing & Sync, then refresh the remote services.",
   "remoteProxyMissing": "{name} (missing from app settings)",
   "@remoteProxyMissing": {
     "placeholders": {
@@ -741,7 +741,7 @@
   "debugToolsSwitch": "Debug tools",
   "developerEntryUnlocked": "Developer entry is now shown in Settings.",
   "developerEntryAlreadyUnlocked": "Developer entry is already shown.",
-  "developerUnlockRemaining": "{count} more taps to show the developer entry",
+  "developerUnlockRemaining": "{count, plural, =1{1 more tap to show the developer entry} other{{count} more taps to show the developer entry}}",
   "@developerUnlockRemaining": {
     "placeholders": {
       "count": {
@@ -752,7 +752,7 @@
   "metadataConfigureInSettings": "Add a read access token in Settings → TMDB to search.",
   "scrapeManagement": "Imported media info",
   "scrapedCount": "Items with imported info",
-  "scrapedCountValue": "{count} items",
+  "scrapedCountValue": "{count, plural, =1{1 item} other{{count} items}}",
   "scrapeStorage": "Storage used",
   "scrapeStorageDetail": "Database {database} · Image cache {artwork}",
   "scrapeLoading": "Calculating…",
@@ -882,7 +882,7 @@
       }
     }
   },
-  "detailMovieCount": "{n} movies",
+  "detailMovieCount": "{n, plural, =1{1 movie} other{{n} movies}}",
   "@detailMovieCount": {
     "placeholders": {
       "n": {
@@ -1009,7 +1009,7 @@
   "asrAudioFormat": "Format",
   "asrAudioSize": "Size",
   "asrAudioReused": "Using audio from a matching extraction",
-  "asrNoSpeech": "No speech recognised in this range.",
+  "asrNoSpeech": "No speech recognized in this range.",
   "asrWholeResult": "Whole episode",
   "asrPartialResult": "Selected range: {start} – {end}",
   "@asrPartialResult": {
@@ -1025,8 +1025,8 @@
   "asrSave": "Save subtitle",
   "asrExport": "Export…",
   "asrExported": "Exported.",
-  "asrSaved": "Saved. Look for “Recognised” in the subtitle list.",
-  "asrSavedPartial": "Saved this range. Look for “Recognised” in the subtitle list.",
+  "asrSaved": "Saved. Look for “Recognized” in the subtitle list.",
+  "asrSavedPartial": "Saved this range. Look for “Recognized” in the subtitle list.",
   "asrSaveHint": "Save before leaving to keep a new subtitle. Existing subtitles and playback stay the same.",
   "asrTaskId": "Task ID",
   "asrBackendLabel": "Backend",
@@ -1069,10 +1069,10 @@
   "asrErrorNoAudio": "This file has no audio track.",
   "asrErrorDurationUnknown": "Duration unknown.",
   "asrErrorModelMissing": "Model not installed.",
-  "asrErrorEngineUnavailable": "On-device recognition is unavailable here.",
+  "asrErrorEngineUnavailable": "On-device recognition is not supported in this version.",
   "asrErrorUnreachable": "Couldn’t reach the service.",
   "asrErrorUnauthorized": "The service couldn’t sign you in. Check your access token.",
-  "asrErrorUploadConsent": "Upload to this service has not been authorised.",
+  "asrErrorUploadConsent": "Upload to this service has not been authorized.",
   "asrErrorTls": "The service certificate could not be verified.",
   "asrErrorRemoteStream": "This source cannot be read locally yet.",
   "asrErrorTrackChanged": "The file changed. Choose the audio track again.",
@@ -1092,7 +1092,7 @@
   },
   "asrModelDownloadFailed": "Download failed or the file did not verify.",
   "asrModelImport": "Import model file…",
-  "asrModelImportRejected": "Unknown model file. Check size or checksum.",
+  "asrModelImportRejected": "The model file’s size or checksum does not match.",
   "asrModelInstalled": "Installed",
   "asrModelInUse": "Installed · in use",
   "asrModelNotInstalled": "Not installed",
@@ -1122,8 +1122,8 @@
   },
   "embeddedSubtitles": "Embedded subtitles",
   "externalSubtitles": "External subtitles",
-  "recognizedSubtitles": "Recognised subtitles",
-  "recognizedSubtitleBadge": "Recognised",
+  "recognizedSubtitles": "Recognized subtitles",
+  "recognizedSubtitleBadge": "Recognized",
   "recognizedSubtitleTitle": "Saved {time}",
   "@recognizedSubtitleTitle": {
     "placeholders": {
@@ -1149,7 +1149,7 @@
   "sourceActions": "Actions for {name}",
   "browseSourceFiles": "Browse files",
   "sourceAwaitingVerification": "Awaiting verification",
-  "sourceFileCount": "{count} file sources",
+  "sourceFileCount": "{count, plural, =1{1 file source} other{{count} file sources}}",
   "sourceRootFolder": "Root folder",
   "rescanFileSource": "Rescan",
   "@sourceActions": {
@@ -1413,7 +1413,7 @@
   "remoteRelayServer": "Relay server",
   "remoteRelayFooter": "The whole App shares this connection. Credentials are kept in system secure storage.",
   "remoteAvailableServices": "Available services",
-  "remoteAvailableServicesFooter": "Services are provided by the current Space. Choose one under Edit source → Home remote access.",
+  "remoteAvailableServicesFooter": "Services are provided by the current Space. Choose one under Edit media source → Home remote access.",
   "remoteNeedsAttention": "Needs attention",
   "remoteSourceProxyMissing": "This service isn’t available remotely in this Space.",
   "statusConfigured": "Configured",
@@ -1453,7 +1453,7 @@
   "plgExternalHint": "Enter an address and token to detect and set up a service automatically",
   "plgExternalEmpty": "No external services yet",
   "extConfigureTitle": "Set up external capability",
-  "plgBuiltInHint": "{count} built-in capabilities. Built-in support means this app provides the capability; remote sources still need connection verification.",
+  "plgBuiltInHint": "{count, plural, =1{1 built-in capability} other{{count} built-in capabilities}}. Built-in support means this app provides the capability; remote sources still need connection verification.",
   "@plgBuiltInHint": {
     "placeholders": {
       "count": {
@@ -1493,7 +1493,7 @@
     }
   },
   "plgImpactIntro": "New calls are blocked right away. Instance settings, generated subtitles and history are kept.",
-  "plgImpactPlaying": "{count} playing sessions continue until playback ends, then release their connections.",
+  "plgImpactPlaying": "{count, plural, =1{1 playing session continues until playback ends, then releases its connection.} other{{count} playing sessions continue until playback ends, then release their connections.}}",
   "@plgImpactPlaying": {
     "placeholders": {
       "count": {
@@ -1501,7 +1501,7 @@
       }
     }
   },
-  "plgImpactRunning": "{count} running requests are released when they finish.",
+  "plgImpactRunning": "{count, plural, =1{1 running request is released when it finishes.} other{{count} running requests are released when they finish.}}",
   "@plgImpactRunning": {
     "placeholders": {
       "count": {
@@ -1522,7 +1522,7 @@
   "plgSwitch": "Plugin switch",
   "plgSwitchOn": "Accepting new calls",
   "plgSwitchOff": "New calls are blocked; instance settings are kept",
-  "plgLocation": "Runs where",
+  "plgLocation": "Where it runs",
   "plgLocationDevice": "Runs on this device",
   "plgLocationNetwork": "The App connects from this device to the storage you configured",
   "plgLocationSelfHosted": "The App runs the adapter on this device; the work happens on the server you configured",
@@ -1794,7 +1794,7 @@
   "errFtpList": "FTP could not list the folder.",
   "errFtpNoResume": "The FTP server does not support resuming, so seeking is unavailable.",
   "errFtpRead": "Cannot read this FTP file.",
-  "errFtpNoSize": "The FTP server did not report the file size, so it cannot play.",
+  "errFtpNoSize": "The FTP server did not report the file size, so the file cannot be played.",
   "errSftpLogin": "SFTP sign-in failed. Check the username and password.",
   "errSftpDisabled": "SFTP is not enabled on the server.",
   "errPathDenied": "No permission to access this path.",
@@ -1882,7 +1882,7 @@
   "errAttachmentsUnsupported": "This source does not support reading attachments",
   "errWriteUnsupported": "This source does not support writing.",
   "errWriteTimeout": "Writing timed out. Temporary files starting with .openplayx- may remain on the server.",
-  "errSourceProxyMissing": "This remote service is unavailable in the current Space. Check the service and refresh in Settings → Remote Access.",
+  "errSourceProxyMissing": "This remote service is unavailable in the current Space. Check the service and refresh in Settings → Remote access.",
   "errReloadBeforeTest": "Reload the configuration before testing.",
   "errTestTimeout": "Connection test timed out.",
   "errTestFailed": "Connection test failed. Check the address, permissions and credentials.",
@@ -2050,7 +2050,7 @@
   "catMetadataLookup": "Metadata",
   "catMetadataLookupDesc": "Read metadata organized by the media server",
   "catSourceWrite": "Write new files",
-  "catSourceWriteDesc": "Save App clips and external downloads as new files in a source folder; never overwrites existing files and requires confirmation",
+  "catSourceWriteDesc": "Save clips made in the App and external downloads as new files in a source folder; never overwrites existing files and requires confirmation each time",
   "catSummaryLocal": "Folders on this device or mounted",
   "catSummarySmb": "Windows shares and NAS SMB shares",
   "catSummaryWebdav": "WebDAV cloud drives or NAS folders",
@@ -2067,12 +2067,12 @@
   "catNfoSummary": "Reads .nfo files stored beside your videos",
   "catNfoToggle": "Clear imported info in “Imported media info”. Automatic lookup has no separate switch.",
   "catNfoCap": "Local metadata",
-  "catNfoCapDesc": "Matches movie details using nearby NFO files",
+  "catNfoCapDesc": "Matches movie details using NFO files in the same folder",
   "catTmdbSummary": "Look up movies and shows from The Movie Database",
   "catTmdbToggle": "Remove the access token to stop using TMDB. Automatic lookup has no separate switch.",
   "catTmdbData": "Lookups send the parsed title and year to TMDB, never file contents.",
   "catTmdbCap": "Look up metadata",
-  "catTmdbCapDesc": "Search and match movies and shows; the host does the writing",
+  "catTmdbCapDesc": "Search and match movies and shows; the App does the writing",
   "catFfmpegName": "FFmpeg media processing",
   "catFfmpegSummary": "Snapshots, probing, transcoding and audio extraction",
   "catFfmpegData": "Processes media on this device; output is kept in the app folder.",
@@ -2100,7 +2100,7 @@
   "catAsrCapDesc": "Generate original-language subtitles/transcripts; no translation",
   "catLlmName": "Chat model",
   "catLlmSummary": "Provides the large language model for the AI assistant",
-  "catLlmToggle": "Configure or clear the model under “AI and models”; it never creates reasoning tools that call itself.",
+  "catLlmToggle": "Configure or clear the model under “AI chat and voice input”; it never creates reasoning tools that call itself.",
   "catLlmData": "Chat content, page summaries and tool results are sent to the configured model service, which may cost money.",
   "catLlmCap": "Chat reasoning",
   "catLlmCapDesc": "Generate replies and tool calls for the AI assistant",
@@ -2323,7 +2323,7 @@
       }
     }
   },
-  "aiReasoningSeconds": "Thought for {seconds} seconds",
+  "aiReasoningSeconds": "Thought for {seconds, plural, =1{1 second} other{{seconds} seconds}}",
   "@aiReasoningSeconds": {
     "placeholders": {
       "seconds": {
@@ -2342,7 +2342,7 @@
   "cloudJianguoyun": "Jianguoyun",
   "cloud123": "123 Cloud Drive",
   "cloudJianguoyunHelp": "Use your account and a third-party app password. The default WebDAV folder can be changed.",
-  "cloud123Help": "Enable WebDAV in your 123 account first. Enter the exact URL and credentials supplied by the official console; availability depends on your plan.",
+  "cloud123Help": "Make sure your 123 account includes WebDAV access first. Enter the exact URL and credentials supplied by the official console; availability depends on your plan.",
   "cloudPreset": "WebDAV preset",
   "cloudCustom": "Custom WebDAV",
   "catSummaryCloudDrive": "Browse and play files in your cloud drive.",
@@ -2586,7 +2586,7 @@
   "alignPreviewing": "Previewing aligned subtitle",
   "alignRetained": "You can switch back to the original subtitles.",
   "alignCoverage": "Matched dialogue",
-  "alignError": "Held-out anchor P95",
+  "alignError": "Held-out anchor error P95",
   "alignScale": "Timeline scale",
   "alignOffset": "Timeline offset",
   "alignInvalid": "Invalid cues after alignment",
@@ -2638,7 +2638,7 @@
   "syncDisable": "Pause sync",
   "syncNow": "Sync now",
   "syncEnabled": "Space sync enabled",
-  "syncDisabled": "Space sync paused",
+  "syncDisabled": "Space sync not enabled",
   "syncCoverageTitle": "What syncs",
   "syncCoverageEntry": "What syncs",
   "syncCoverageEntryHint": "See, by source type, whether connections, passwords, media catalogs and watch history sync.",
@@ -2651,13 +2651,13 @@
   "syncCoverageMediaServers": "Jellyfin, Emby, Plex",
   "syncCoverageCloudDrives": "OneDrive, Dropbox, Google Drive",
   "syncCoverageLocal": "Local folders, DLNA",
-  "syncCoverageAuto": "Joins",
+  "syncCoverageAuto": "Automatic",
   "syncCoverageEncrypted": "Encrypted",
   "syncCoverageSynced": "Synced",
   "syncCoverageAccountFolder": "Account & folder",
   "syncCoverageSignInEach": "Sign in on each",
   "syncCoverageStaysLocal": "This device",
-  "syncCoverageNotSynced": "No",
+  "syncCoverageNotSynced": "Not synced",
   "syncCoverageNoteSecrets": "Passwords and media server tokens sync encrypted with the space key; the server never sees them. Cloud drive sign-ins rotate, so each device signs in to the same account itself.",
   "syncCoverageNoteWebdav": "WebDAV includes Jianguoyun and 123 Cloud Drive.",
   "syncCoverageNoteHistory": "Existing local watch history is not imported automatically.",
@@ -2687,7 +2687,7 @@
   "syncSources": "Shared sources",
   "syncResources": "Resources and watch history",
   "syncHistory": "Watch history",
-  "syncHistoryNotSynced": "This media is not synced yet. Check its source and sync status in Settings.",
+  "syncHistoryNotSynced": "This media is not synced yet, so its shared watch history is unavailable. Check its source and sync status in Settings.",
   "syncHistoryEmpty": "No watch history yet.",
   "syncRestore": "Restore this point",
   "syncRestoreConfirm": "Save the current point to history and start a new session at the selected point?",
@@ -2697,7 +2697,7 @@
   "syncKeepCloud": "Use cloud state",
   "syncCandidates": "Offline resume candidates",
   "syncEmpty": "No shared records yet.",
-  "syncOnlyEpisode": "Subtitle choice: this resource only",
+  "syncOnlyEpisode": "Subtitle choice: this episode or item only",
   "syncWholeSeries": "Subtitle choice: whole series",
   "syncReplace": "Confirm content replacement",
   "syncReplaceConfirm": "Register a new resource identity for this content? Its old watch history will remain with the original resource.",
@@ -2730,7 +2730,7 @@
   "syncSpaceCreate": "Create a shared space",
   "syncSpaceJoin": "Join from a new device",
   "syncSpaceCreateHint": "No email needed. You can set a space password. This device becomes an admin, and its sources and watch history move into the new space.",
-  "syncSpaceJoinHint": "On a device already in the space, scan the QR code or enter the pairing code to approve. This device’s sources and history stay private and return if you leave.",
+  "syncSpaceJoinHint": "On a device already in the space, scan the QR code or enter the pairing code to approve. This device’s sources and history are hidden for now and return if you leave.",
   "syncSpaceRecover": "Recover space",
   "syncSpaceEmailRegisterAction": "Register",
   "syncSpaceEmailLoginAction": "Sign in",
@@ -2855,7 +2855,7 @@
   "syncDeviceRoleAdmin": "Administrator",
   "syncDeviceRoleMember": "Family member",
   "syncDeviceRoleUnknown": "Not confirmed — sync to check",
-  "syncDeviceRolesHint": "A Space can have several administrators. Administrators approve devices and Connector bindings; members can sync and play shared media.",
+  "syncDeviceRolesHint": "A Space can have several administrator devices. Administrators approve devices and Connector bindings; members can sync and play shared media.",
   "syncSpaceOverview": "Space details",
   "syncSpaceOverviewHint": "Everything associated with this Space: account, devices, Connectors, services and shared resources.",
   "syncSpaceId": "Space ID",
@@ -2947,8 +2947,8 @@
   "asrOpenAiCompatible": "OpenAI-compatible",
   "errSelectSmbShare": "Select an SMB share first.",
   "errConfigureSmbShare": "Configure a target SMB share.",
-  "errTargetFolderIsFile": "Target folder is a file.",
-  "errPartialDestinationChanged": "Partial destination changed.",
+  "errTargetFolderIsFile": "A file with the same name already exists at the target folder location.",
+  "errPartialDestinationChanged": "The partly transferred target file has changed. Transfer it again.",
   "errInvalidDestinationName": "Invalid destination filename.",
   "errWriteFolderRelative": "Folder must be relative to the source root.",
   "errTransferTooLarge": "File is larger than expected.",
@@ -3049,7 +3049,7 @@
   "billingMonthly": "per month",
   "billingProcessing": "Waiting for purchase confirmation…",
   "billingOriginalChannel": "Manage this subscription where you bought it.",
-  "billingStoreUnavailable": "The store or subscription products are unavailable on this device.",
+  "billingStoreUnavailable": "The store or subscription products are unavailable on this device right now. Try again later.",
   "billingPurchaseFailed": "Couldn’t confirm the purchase. Refresh or restore purchases and try again.",
   "billingPlanFree": "Free",
   "billingPlanFamily6": "Family Basic",
@@ -3060,7 +3060,7 @@
   "billingRestoreBeforeChange": "Restore your purchases before changing this subscription.",
   "billingPurchaseInProgress": "A purchase is already in progress. Finish it or try again later.",
   "billingQuotaExhausted": "This Space ran out of Relay traffic. Upgrade or wait for the next billing period.",
-  "billingIntro": "A little more room for everyone at home.",
+  "billingIntro": "Choose a plan for family sharing and remote playback.",
   "billingCurrentPlan": "Current plan",
   "billingNoSubscription": "No subscription needed",
   "billingFreeDescription": "Yours to use, even without a subscription.",
@@ -3074,7 +3074,7 @@
       }
     }
   },
-  "billingMembers": "{count} family members",
+  "billingMembers": "{count, plural, =1{1 family member} other{{count} family members}}",
   "@billingMembers": {
     "placeholders": {
       "count": {
@@ -3145,12 +3145,12 @@
   },
   "usageViewPlans": "Plans",
   "usageScope": "Only transfers through the official Relay use this allowance. Local connections and your own Relay are separate.",
-  "usageNotEnabled": "Usage tracking is not available yet. Your plan will appear here once it is enabled.",
+  "usageNotEnabled": "Usage tracking is not available yet. Your remaining allowance will appear here once it is enabled.",
   "plAudioCdRequired": "CDA files point to an audio CD. Open the track from a Windows optical drive with the original disc inserted.",
   "plProtectedAudioUnsupported": "This audio is encrypted. Protected Audible/AAX playback is not supported; choose an authorized unencrypted audio file.",
   "tvSettingsDescription": "Adjust playback, subtitles, appearance and sharing.\nOpen a setting for more options.",
   "videoCacheTitle": "Video cache",
-  "videoCacheDescription": "Stores video indexes, recently watched data and downloaded read-ahead on this device. Kept when the app restarts.",
+  "videoCacheDescription": "Stores video indexes, recently watched video, and preloaded segments on this device. Kept when the app quits or restarts.",
   "videoCacheSize": "Cache limit",
   "videoCacheLimitDescription": "Least recently used video data is removed automatically when full.",
   "videoCacheUsed": "Cached data",
@@ -3198,14 +3198,14 @@
   "spaceSyncWorking": "Syncing",
   "pairingDeviceHeading": "Add a viewing device",
   "pairingDevicePrepare": "On the new device, choose Join an existing space and leave the QR code on screen.",
-  "pairingDeviceReview": "Check the device name and choose its viewing group. It joins only after you confirm.",
+  "pairingDeviceReview": "Check the device name and choose its watch group. It joins only after you confirm.",
   "pairingConnectorHeading": "Connect your media services",
   "pairingConnectorPrepare": "In the Connector manager, open Settings → Space binding → Create pairing code. Keep the code on screen.",
   "pairingConnectorReview": "Check the Connector name before confirming. Its published media services will then be available to this Space.",
   "pairingPrepare": "Prepare on the other device",
   "pairingConfirm": "Review before confirming",
   "pairingManual": "Enter a pairing code instead",
-  "pairingCodeHint": "Use the code shown on the other device, or paste its pairing link. Validity follows the generating device; if it expires, generate a new code there.",
+  "pairingCodeHint": "Enter the 10-character code shown on the other device, or paste its pairing link. The other device shows how long the code is valid; if it expires, generate a new code there.",
   "pairingReview": "Next: review details",
   "pairingScanHint": "Scan the QR code shown on the other device. You will review the details before anything is added.",
   "billingPrivacyPolicy": "Privacy Policy",
@@ -3481,7 +3481,7 @@
   "diagCodecs": "Detected codecs",
   "diagCodecIdentified": "The file metadata identified these codecs. The playback engine still needs to verify decoding.",
   "remotePlatformForgotPassword": "Forgot password?",
-  "remotePlatformForgotPasswordHelp": "In-app password reset is not available yet. If you linked Google or Apple, sign in with that provider; if you are joining an existing Space, you can also join from another device or recover with your Space password or recovery key.",
+  "remotePlatformForgotPasswordHelp": "In-app password reset is not available yet. If you linked Google or Apple, sign in with that provider. To recover a Space, you can also join from another device or use your Space password or recovery key.",
   "remotePlatformEmailAlreadyRegistered": "This email is already registered. You can switch directly to sign in.",
   "remotePlatformSwitchToLogin": "Switch to sign in",
   "syncFailureUnavailable": "Unable to reach the sync service right now. Check your network and try again. Cached data is kept on this device.",
@@ -3496,7 +3496,7 @@
   "pairingScanErrorUnsupported": "No usable camera was detected on this device or simulator. Choose a QR image below, or go back to enter the pairing code manually.",
   "pairingScanBackToManual": "Go back to enter code manually",
   "syncCoverageSummaryAutoTitle": "Syncs automatically",
-  "syncCoverageSummaryAutoBody": "Network shares and media servers (Jellyfin, Emby, Plex): connection settings, encrypted credentials, library catalog, and viewing-group watch history.",
+  "syncCoverageSummaryAutoBody": "Network shares and media servers (Jellyfin, Emby, Plex): connection settings, encrypted credentials, library catalog, and watch history within the same watch group.",
   "syncCoverageSummaryReloginTitle": "Sign in again on each device",
   "syncCoverageSummaryReloginBody": "Cloud drives sync their account and folder setup, but sign-in authorization stays per device.",
   "syncCoverageSummaryLocalTitle": "Stays on this device only",
@@ -3581,7 +3581,7 @@
       }
     }
   },
-  "scopeOverlapMore": "{count} more overlapping folders",
+  "scopeOverlapMore": "{count, plural, =1{1 more overlapping folder} other{{count} more overlapping folders}}",
   "@scopeOverlapMore": {
     "placeholders": {
       "count": {
@@ -3692,7 +3692,7 @@
   "statusCurrentlyAvailable": "Available now",
   "plgLocalModelNotInstalled": "Local model not installed",
   "plgInstallOrConfigure": "Install / Configure",
-  "asrProtocolOpenAiHint": "Required: Service URL and Model. Uses /audio/transcriptions (API key optional for self-hosted servers).",
+  "asrProtocolOpenAiHint": "Required: Service URL and Model. Uses /audio/transcriptions (access token optional for self-hosted servers).",
   "asrProtocolOpenPlayXHint": "Required: Service URL and Model. Uses OpenPlayX /v1/capabilities and /v1/transcription-jobs API.",
   "asrServiceModelRequired": "Enter a model name.",
   "asrServiceLanguageInvalid": "Enter 'auto' or a 2-3 letter language code (e.g. zh, en).",
@@ -3700,7 +3700,7 @@
   "asrServiceTestUnauthorized": "Authentication failed. Check your access token.",
   "asrServiceTestModelMissing": "Connected, but the specified model is not available on this service.",
   "asrServiceTestUnreachable": "Could not reach the service. Check the URL and network.",
-  "asrServiceTestTimeout": "Connection timed out.",
+  "asrServiceTestTimeout": "Connection timed out. Try again later.",
   "asrServiceTestTlsFailed": "TLS certificate verification failed.",
   "asrServiceTestFailed": "Connection test failed. Check the protocol, URL, and credentials.",
   "asrModeReady": "Ready",
@@ -3712,7 +3712,7 @@
   "tmdbRequestToken": "2. Request and copy the token",
   "tmdbRequestTokenHint": "Open TMDB API Settings and copy your API Read Access Token once it’s available.",
   "tmdbPasteToken": "3. Paste and verify the token",
-  "tmdbPasteTokenHint": "Paste it into the TMDB Read Access Token field above, then select Verify and save.",
+  "tmdbPasteTokenHint": "Paste it into the TMDB read access token field above, then select Verify and save.",
   "tmdbTabCustomToken": "Custom token (Direct)",
   "tmdbEnableCustomToken": "Enable custom token",
   "followSystemOrientationDescription": "When off, playback stays in the current screen orientation instead of auto-rotating; you can still rotate manually in the player. Takes effect immediately (manual rotation holds for the current playback).",
@@ -3830,7 +3830,7 @@
       }
     }
   },
-  "homeSyncOfflineLocalEmpty": "Sync is unavailable right now. Your space stays connected—you can open a local video file to play.",
+  "homeSyncOfflineLocalEmpty": "Sync is unavailable right now. Your space settings are kept—you can open a local video file to play.",
   "librarySearchNoResultsHint": "Try a different keyword or clear the search to browse your library.",
   "libraryBrowseAllMovies": "All movies",
   "libraryBrowseAllShows": "All TV shows",
@@ -3867,7 +3867,7 @@
   "aiTestBeforeSaveHint": "You can test the connection first. Testing does not save automatically—tap Save to apply.",
   "statusConnectionUnverified": "Connection unverified",
   "diagSourceNotVerified": "Not verified yet · Tap Verify to check connection",
-  "diagSourceNotVerifiedRemote": "Not verified yet · Verified automatically on next access",
+  "diagSourceNotVerifiedRemote": "Not verified yet · Remote and cloud sources record their result on next access",
   "diagSourceLastOk": "Last access succeeded · Not re-verified in this session",
   "diagSourceLastFailed": "Last connection failed · Tap Verify to recheck",
   "diagBatchVerifySummary": "Last batch check: {healthy} healthy, {issues} with issues",
@@ -4017,11 +4017,11 @@
   "openSubtitlesSummary": "Search and download subtitles from OpenSubtitles.com",
   "openSubtitlesCloudHint": "Ready to use without an API key. Shared free download quota may be limited.",
   "openSubtitlesLocalHint": "Use your own OpenSubtitles.com API key to connect directly.",
-  "openSubtitlesApiKey": "API Key",
+  "openSubtitlesApiKey": "API key",
   "openSubtitlesRequestKey": "Create an OpenSubtitles API key",
   "openSubtitlesRequestKeyHint": "Sign in on opensubtitles.com, open API Consumers, and create a consumer key.",
   "openSubtitlesPasteKey": "Paste your API key",
-  "openSubtitlesPasteKeyHint": "Paste the consumer API key above and tap Verify & Save.",
+  "openSubtitlesPasteKeyHint": "Paste the consumer API key above and tap Verify and save.",
   "openSubtitlesForgetKey": "Forget saved API key",
   "openSubtitlesSearchHint": "Search subtitles by title",
   "openSubtitlesAllLanguages": "All",
@@ -4052,5 +4052,5 @@
   "catBangumiToggle": "Built-in public service; no access token required. Automatic lookup has no separate toggle yet.",
   "catBangumiData": "Lookups send the parsed title and year to Bangumi, never file contents.",
   "catBangumiCap": "Look up metadata",
-  "catBangumiCapDesc": "Search and match anime and episode metadata; writes stay in the host"
+  "catBangumiCapDesc": "Search and match anime and episode metadata; the App does the writing"
 }

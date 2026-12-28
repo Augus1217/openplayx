@@ -608,7 +608,7 @@ abstract class AppLocalizations {
   /// No description provided for @pluginVoiceUploadNotice.
   ///
   /// In en, this message translates to:
-  /// **'Recording audio is sent to your configured service. The API key is stored on this device.'**
+  /// **'Recordings are sent to your configured service. The API key is stored only on this device.'**
   String get pluginVoiceUploadNotice;
 
   /// No description provided for @pluginNfoContents.
@@ -824,7 +824,7 @@ abstract class AppLocalizations {
   /// No description provided for @themeDescription.
   ///
   /// In en, this message translates to:
-  /// **'Apply now and restore on launch'**
+  /// **'Applies now and is restored at next launch'**
   String get themeDescription;
 
   /// No description provided for @language.
@@ -2012,7 +2012,7 @@ abstract class AppLocalizations {
   /// No description provided for @removeBindingDescription.
   ///
   /// In en, this message translates to:
-  /// **'This source links {count} items. Removing it deletes file records, playback progress, and media info for items found only here. Original files are kept.'**
+  /// **'This source links {count, plural, =1{1 item} other{{count} items}}. Removing it deletes file records, playback progress, and media info for items found only here. Original files are kept.'**
   String removeBindingDescription(int count);
 
   /// No description provided for @disableSourceDescription.
@@ -2288,7 +2288,7 @@ abstract class AppLocalizations {
   /// No description provided for @scanFoundMedia.
   ///
   /// In en, this message translates to:
-  /// **'{n} media files found'**
+  /// **'{n, plural, =1{1 media file found} other{{n} media files found}}'**
   String scanFoundMedia(int n);
 
   /// No description provided for @detailOverview.
@@ -2324,7 +2324,7 @@ abstract class AppLocalizations {
   /// No description provided for @detailNoEpisodes.
   ///
   /// In en, this message translates to:
-  /// **'No episodes yet.'**
+  /// **'No playable episodes yet.'**
   String get detailNoEpisodes;
 
   /// No description provided for @detailExtras.
@@ -2756,7 +2756,7 @@ abstract class AppLocalizations {
   /// No description provided for @aiProviderDescription.
   ///
   /// In en, this message translates to:
-  /// **'OpenAI-compatible API. Keys are stored on this device.'**
+  /// **'OpenAI-compatible API. Keys are stored only on this device.'**
   String get aiProviderDescription;
 
   /// No description provided for @aiEndpoint.
@@ -3235,7 +3235,7 @@ abstract class AppLocalizations {
   /// No description provided for @remoteNoProxies.
   ///
   /// In en, this message translates to:
-  /// **'No remote services are available. Join a Space in Settings → Shared Space, then refresh the remote services.'**
+  /// **'No remote services are available. Join a Space in Settings → Sharing & Sync, then refresh the remote services.'**
   String get remoteNoProxies;
 
   /// No description provided for @remoteProxyMissing.
@@ -3313,7 +3313,7 @@ abstract class AppLocalizations {
   /// No description provided for @developerUnlockRemaining.
   ///
   /// In en, this message translates to:
-  /// **'{count} more taps to show the developer entry'**
+  /// **'{count, plural, =1{1 more tap to show the developer entry} other{{count} more taps to show the developer entry}}'**
   String developerUnlockRemaining(int count);
 
   /// No description provided for @metadataConfigureInSettings.
@@ -3337,7 +3337,7 @@ abstract class AppLocalizations {
   /// No description provided for @scrapedCountValue.
   ///
   /// In en, this message translates to:
-  /// **'{count} items'**
+  /// **'{count, plural, =1{1 item} other{{count} items}}'**
   String scrapedCountValue(int count);
 
   /// No description provided for @scrapeStorage.
@@ -3571,7 +3571,7 @@ abstract class AppLocalizations {
   /// No description provided for @detailMovieCount.
   ///
   /// In en, this message translates to:
-  /// **'{n} movies'**
+  /// **'{n, plural, =1{1 movie} other{{n} movies}}'**
   String detailMovieCount(int n);
 
   /// No description provided for @detailRuntime.
@@ -3961,7 +3961,7 @@ abstract class AppLocalizations {
   /// No description provided for @asrNoSpeech.
   ///
   /// In en, this message translates to:
-  /// **'No speech recognised in this range.'**
+  /// **'No speech recognized in this range.'**
   String get asrNoSpeech;
 
   /// No description provided for @asrWholeResult.
@@ -3997,13 +3997,13 @@ abstract class AppLocalizations {
   /// No description provided for @asrSaved.
   ///
   /// In en, this message translates to:
-  /// **'Saved. Look for “Recognised” in the subtitle list.'**
+  /// **'Saved. Look for “Recognized” in the subtitle list.'**
   String get asrSaved;
 
   /// No description provided for @asrSavedPartial.
   ///
   /// In en, this message translates to:
-  /// **'Saved this range. Look for “Recognised” in the subtitle list.'**
+  /// **'Saved this range. Look for “Recognized” in the subtitle list.'**
   String get asrSavedPartial;
 
   /// No description provided for @asrSaveHint.
@@ -4123,7 +4123,7 @@ abstract class AppLocalizations {
   /// No description provided for @asrErrorEngineUnavailable.
   ///
   /// In en, this message translates to:
-  /// **'On-device recognition is unavailable here.'**
+  /// **'On-device recognition is not supported in this version.'**
   String get asrErrorEngineUnavailable;
 
   /// No description provided for @asrErrorUnreachable.
@@ -4141,7 +4141,7 @@ abstract class AppLocalizations {
   /// No description provided for @asrErrorUploadConsent.
   ///
   /// In en, this message translates to:
-  /// **'Upload to this service has not been authorised.'**
+  /// **'Upload to this service has not been authorized.'**
   String get asrErrorUploadConsent;
 
   /// No description provided for @asrErrorTls.
@@ -4201,7 +4201,7 @@ abstract class AppLocalizations {
   /// No description provided for @asrModelImportRejected.
   ///
   /// In en, this message translates to:
-  /// **'Unknown model file. Check size or checksum.'**
+  /// **'The model file’s size or checksum does not match.'**
   String get asrModelImportRejected;
 
   /// No description provided for @asrModelInstalled.
@@ -4339,13 +4339,13 @@ abstract class AppLocalizations {
   /// No description provided for @recognizedSubtitles.
   ///
   /// In en, this message translates to:
-  /// **'Recognised subtitles'**
+  /// **'Recognized subtitles'**
   String get recognizedSubtitles;
 
   /// No description provided for @recognizedSubtitleBadge.
   ///
   /// In en, this message translates to:
-  /// **'Recognised'**
+  /// **'Recognized'**
   String get recognizedSubtitleBadge;
 
   /// No description provided for @recognizedSubtitleTitle.
@@ -4399,7 +4399,7 @@ abstract class AppLocalizations {
   /// No description provided for @sourceFileCount.
   ///
   /// In en, this message translates to:
-  /// **'{count} file sources'**
+  /// **'{count, plural, =1{1 file source} other{{count} file sources}}'**
   String sourceFileCount(int count);
 
   /// No description provided for @sourceRootFolder.
@@ -5335,7 +5335,7 @@ abstract class AppLocalizations {
   /// No description provided for @remoteAvailableServicesFooter.
   ///
   /// In en, this message translates to:
-  /// **'Services are provided by the current Space. Choose one under Edit source → Home remote access.'**
+  /// **'Services are provided by the current Space. Choose one under Edit media source → Home remote access.'**
   String get remoteAvailableServicesFooter;
 
   /// No description provided for @remoteNeedsAttention.
@@ -5449,7 +5449,7 @@ abstract class AppLocalizations {
   /// No description provided for @plgBuiltInHint.
   ///
   /// In en, this message translates to:
-  /// **'{count} built-in capabilities. Built-in support means this app provides the capability; remote sources still need connection verification.'**
+  /// **'{count, plural, =1{1 built-in capability} other{{count} built-in capabilities}}. Built-in support means this app provides the capability; remote sources still need connection verification.'**
   String plgBuiltInHint(int count);
 
   /// No description provided for @plgShowUnconfigured.
@@ -5521,13 +5521,13 @@ abstract class AppLocalizations {
   /// No description provided for @plgImpactPlaying.
   ///
   /// In en, this message translates to:
-  /// **'{count} playing sessions continue until playback ends, then release their connections.'**
+  /// **'{count, plural, =1{1 playing session continues until playback ends, then releases its connection.} other{{count} playing sessions continue until playback ends, then release their connections.}}'**
   String plgImpactPlaying(int count);
 
   /// No description provided for @plgImpactRunning.
   ///
   /// In en, this message translates to:
-  /// **'{count} running requests are released when they finish.'**
+  /// **'{count, plural, =1{1 running request is released when it finishes.} other{{count} running requests are released when they finish.}}'**
   String plgImpactRunning(int count);
 
   /// No description provided for @plgImpactInstances.
@@ -5569,7 +5569,7 @@ abstract class AppLocalizations {
   /// No description provided for @plgLocation.
   ///
   /// In en, this message translates to:
-  /// **'Runs where'**
+  /// **'Where it runs'**
   String get plgLocation;
 
   /// No description provided for @plgLocationDevice.
@@ -6361,7 +6361,7 @@ abstract class AppLocalizations {
   /// No description provided for @errFtpNoSize.
   ///
   /// In en, this message translates to:
-  /// **'The FTP server did not report the file size, so it cannot play.'**
+  /// **'The FTP server did not report the file size, so the file cannot be played.'**
   String get errFtpNoSize;
 
   /// No description provided for @errSftpLogin.
@@ -6745,7 +6745,7 @@ abstract class AppLocalizations {
   /// No description provided for @errSourceProxyMissing.
   ///
   /// In en, this message translates to:
-  /// **'This remote service is unavailable in the current Space. Check the service and refresh in Settings → Remote Access.'**
+  /// **'This remote service is unavailable in the current Space. Check the service and refresh in Settings → Remote access.'**
   String get errSourceProxyMissing;
 
   /// No description provided for @errReloadBeforeTest.
@@ -7669,7 +7669,7 @@ abstract class AppLocalizations {
   /// No description provided for @catSourceWriteDesc.
   ///
   /// In en, this message translates to:
-  /// **'Save App clips and external downloads as new files in a source folder; never overwrites existing files and requires confirmation'**
+  /// **'Save clips made in the App and external downloads as new files in a source folder; never overwrites existing files and requires confirmation each time'**
   String get catSourceWriteDesc;
 
   /// No description provided for @catSummaryLocal.
@@ -7771,7 +7771,7 @@ abstract class AppLocalizations {
   /// No description provided for @catNfoCapDesc.
   ///
   /// In en, this message translates to:
-  /// **'Matches movie details using nearby NFO files'**
+  /// **'Matches movie details using NFO files in the same folder'**
   String get catNfoCapDesc;
 
   /// No description provided for @catTmdbSummary.
@@ -7801,7 +7801,7 @@ abstract class AppLocalizations {
   /// No description provided for @catTmdbCapDesc.
   ///
   /// In en, this message translates to:
-  /// **'Search and match movies and shows; the host does the writing'**
+  /// **'Search and match movies and shows; the App does the writing'**
   String get catTmdbCapDesc;
 
   /// No description provided for @catFfmpegName.
@@ -7969,7 +7969,7 @@ abstract class AppLocalizations {
   /// No description provided for @catLlmToggle.
   ///
   /// In en, this message translates to:
-  /// **'Configure or clear the model under “AI and models”; it never creates reasoning tools that call itself.'**
+  /// **'Configure or clear the model under “AI chat and voice input”; it never creates reasoning tools that call itself.'**
   String get catLlmToggle;
 
   /// No description provided for @catLlmData.
@@ -8761,7 +8761,7 @@ abstract class AppLocalizations {
   /// No description provided for @aiReasoningSeconds.
   ///
   /// In en, this message translates to:
-  /// **'Thought for {seconds} seconds'**
+  /// **'Thought for {seconds, plural, =1{1 second} other{{seconds} seconds}}'**
   String aiReasoningSeconds(int seconds);
 
   /// No description provided for @aiReasoningMinutes.
@@ -8791,7 +8791,7 @@ abstract class AppLocalizations {
   /// No description provided for @cloud123Help.
   ///
   /// In en, this message translates to:
-  /// **'Enable WebDAV in your 123 account first. Enter the exact URL and credentials supplied by the official console; availability depends on your plan.'**
+  /// **'Make sure your 123 account includes WebDAV access first. Enter the exact URL and credentials supplied by the official console; availability depends on your plan.'**
   String get cloud123Help;
 
   /// No description provided for @cloudPreset.
@@ -9985,7 +9985,7 @@ abstract class AppLocalizations {
   /// No description provided for @alignError.
   ///
   /// In en, this message translates to:
-  /// **'Held-out anchor P95'**
+  /// **'Held-out anchor error P95'**
   String get alignError;
 
   /// No description provided for @alignScale.
@@ -10297,7 +10297,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncDisabled.
   ///
   /// In en, this message translates to:
-  /// **'Space sync paused'**
+  /// **'Space sync not enabled'**
   String get syncDisabled;
 
   /// No description provided for @syncCoverageTitle.
@@ -10375,7 +10375,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncCoverageAuto.
   ///
   /// In en, this message translates to:
-  /// **'Joins'**
+  /// **'Automatic'**
   String get syncCoverageAuto;
 
   /// No description provided for @syncCoverageEncrypted.
@@ -10411,7 +10411,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncCoverageNotSynced.
   ///
   /// In en, this message translates to:
-  /// **'No'**
+  /// **'Not synced'**
   String get syncCoverageNotSynced;
 
   /// No description provided for @syncCoverageNoteSecrets.
@@ -10489,7 +10489,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncHistoryNotSynced.
   ///
   /// In en, this message translates to:
-  /// **'This media is not synced yet. Check its source and sync status in Settings.'**
+  /// **'This media is not synced yet, so its shared watch history is unavailable. Check its source and sync status in Settings.'**
   String get syncHistoryNotSynced;
 
   /// No description provided for @syncHistoryEmpty.
@@ -10549,7 +10549,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncOnlyEpisode.
   ///
   /// In en, this message translates to:
-  /// **'Subtitle choice: this resource only'**
+  /// **'Subtitle choice: this episode or item only'**
   String get syncOnlyEpisode;
 
   /// No description provided for @syncWholeSeries.
@@ -10747,7 +10747,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncSpaceJoinHint.
   ///
   /// In en, this message translates to:
-  /// **'On a device already in the space, scan the QR code or enter the pairing code to approve. This device’s sources and history stay private and return if you leave.'**
+  /// **'On a device already in the space, scan the QR code or enter the pairing code to approve. This device’s sources and history are hidden for now and return if you leave.'**
   String get syncSpaceJoinHint;
 
   /// No description provided for @syncSpaceRecover.
@@ -11293,7 +11293,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncDeviceRolesHint.
   ///
   /// In en, this message translates to:
-  /// **'A Space can have several administrators. Administrators approve devices and Connector bindings; members can sync and play shared media.'**
+  /// **'A Space can have several administrator devices. Administrators approve devices and Connector bindings; members can sync and play shared media.'**
   String get syncDeviceRolesHint;
 
   /// No description provided for @syncSpaceOverview.
@@ -11683,13 +11683,13 @@ abstract class AppLocalizations {
   /// No description provided for @errTargetFolderIsFile.
   ///
   /// In en, this message translates to:
-  /// **'Target folder is a file.'**
+  /// **'A file with the same name already exists at the target folder location.'**
   String get errTargetFolderIsFile;
 
   /// No description provided for @errPartialDestinationChanged.
   ///
   /// In en, this message translates to:
-  /// **'Partial destination changed.'**
+  /// **'The partly transferred target file has changed. Transfer it again.'**
   String get errPartialDestinationChanged;
 
   /// No description provided for @errInvalidDestinationName.
@@ -12049,7 +12049,7 @@ abstract class AppLocalizations {
   /// No description provided for @billingStoreUnavailable.
   ///
   /// In en, this message translates to:
-  /// **'The store or subscription products are unavailable on this device.'**
+  /// **'The store or subscription products are unavailable on this device right now. Try again later.'**
   String get billingStoreUnavailable;
 
   /// No description provided for @billingPurchaseFailed.
@@ -12115,7 +12115,7 @@ abstract class AppLocalizations {
   /// No description provided for @billingIntro.
   ///
   /// In en, this message translates to:
-  /// **'A little more room for everyone at home.'**
+  /// **'Choose a plan for family sharing and remote playback.'**
   String get billingIntro;
 
   /// No description provided for @billingCurrentPlan.
@@ -12157,7 +12157,7 @@ abstract class AppLocalizations {
   /// No description provided for @billingMembers.
   ///
   /// In en, this message translates to:
-  /// **'{count} family members'**
+  /// **'{count, plural, =1{1 family member} other{{count} family members}}'**
   String billingMembers(int count);
 
   /// No description provided for @billingSpeed.
@@ -12229,7 +12229,7 @@ abstract class AppLocalizations {
   /// No description provided for @usageNotEnabled.
   ///
   /// In en, this message translates to:
-  /// **'Usage tracking is not available yet. Your plan will appear here once it is enabled.'**
+  /// **'Usage tracking is not available yet. Your remaining allowance will appear here once it is enabled.'**
   String get usageNotEnabled;
 
   /// No description provided for @plAudioCdRequired.
@@ -12259,7 +12259,7 @@ abstract class AppLocalizations {
   /// No description provided for @videoCacheDescription.
   ///
   /// In en, this message translates to:
-  /// **'Stores video indexes, recently watched data and downloaded read-ahead on this device. Kept when the app restarts.'**
+  /// **'Stores video indexes, recently watched video, and preloaded segments on this device. Kept when the app quits or restarts.'**
   String get videoCacheDescription;
 
   /// No description provided for @videoCacheSize.
@@ -12445,7 +12445,7 @@ abstract class AppLocalizations {
   /// No description provided for @pairingDeviceReview.
   ///
   /// In en, this message translates to:
-  /// **'Check the device name and choose its viewing group. It joins only after you confirm.'**
+  /// **'Check the device name and choose its watch group. It joins only after you confirm.'**
   String get pairingDeviceReview;
 
   /// No description provided for @pairingConnectorHeading.
@@ -12487,7 +12487,7 @@ abstract class AppLocalizations {
   /// No description provided for @pairingCodeHint.
   ///
   /// In en, this message translates to:
-  /// **'Use the code shown on the other device, or paste its pairing link. Validity follows the generating device; if it expires, generate a new code there.'**
+  /// **'Enter the 10-character code shown on the other device, or paste its pairing link. The other device shows how long the code is valid; if it expires, generate a new code there.'**
   String get pairingCodeHint;
 
   /// No description provided for @pairingReview.
@@ -13705,7 +13705,7 @@ abstract class AppLocalizations {
   /// No description provided for @remotePlatformForgotPasswordHelp.
   ///
   /// In en, this message translates to:
-  /// **'In-app password reset is not available yet. If you linked Google or Apple, sign in with that provider; if you are joining an existing Space, you can also join from another device or recover with your Space password or recovery key.'**
+  /// **'In-app password reset is not available yet. If you linked Google or Apple, sign in with that provider. To recover a Space, you can also join from another device or use your Space password or recovery key.'**
   String get remotePlatformForgotPasswordHelp;
 
   /// No description provided for @remotePlatformEmailAlreadyRegistered.
@@ -13795,7 +13795,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncCoverageSummaryAutoBody.
   ///
   /// In en, this message translates to:
-  /// **'Network shares and media servers (Jellyfin, Emby, Plex): connection settings, encrypted credentials, library catalog, and viewing-group watch history.'**
+  /// **'Network shares and media servers (Jellyfin, Emby, Plex): connection settings, encrypted credentials, library catalog, and watch history within the same watch group.'**
   String get syncCoverageSummaryAutoBody;
 
   /// No description provided for @syncCoverageSummaryReloginTitle.
@@ -13939,7 +13939,7 @@ abstract class AppLocalizations {
   /// No description provided for @scopeOverlapMore.
   ///
   /// In en, this message translates to:
-  /// **'{count} more overlapping folders'**
+  /// **'{count, plural, =1{1 more overlapping folder} other{{count} more overlapping folders}}'**
   String scopeOverlapMore(int count);
 
   /// No description provided for @scopeOverlapReuse.
@@ -14437,7 +14437,7 @@ abstract class AppLocalizations {
   /// No description provided for @asrProtocolOpenAiHint.
   ///
   /// In en, this message translates to:
-  /// **'Required: Service URL and Model. Uses /audio/transcriptions (API key optional for self-hosted servers).'**
+  /// **'Required: Service URL and Model. Uses /audio/transcriptions (access token optional for self-hosted servers).'**
   String get asrProtocolOpenAiHint;
 
   /// No description provided for @asrProtocolOpenPlayXHint.
@@ -14485,7 +14485,7 @@ abstract class AppLocalizations {
   /// No description provided for @asrServiceTestTimeout.
   ///
   /// In en, this message translates to:
-  /// **'Connection timed out.'**
+  /// **'Connection timed out. Try again later.'**
   String get asrServiceTestTimeout;
 
   /// No description provided for @asrServiceTestTlsFailed.
@@ -14557,7 +14557,7 @@ abstract class AppLocalizations {
   /// No description provided for @tmdbPasteTokenHint.
   ///
   /// In en, this message translates to:
-  /// **'Paste it into the TMDB Read Access Token field above, then select Verify and save.'**
+  /// **'Paste it into the TMDB read access token field above, then select Verify and save.'**
   String get tmdbPasteTokenHint;
 
   /// No description provided for @tmdbTabCustomToken.
@@ -14809,7 +14809,7 @@ abstract class AppLocalizations {
   /// No description provided for @homeSyncOfflineLocalEmpty.
   ///
   /// In en, this message translates to:
-  /// **'Sync is unavailable right now. Your space stays connected—you can open a local video file to play.'**
+  /// **'Sync is unavailable right now. Your space settings are kept—you can open a local video file to play.'**
   String get homeSyncOfflineLocalEmpty;
 
   /// No description provided for @librarySearchNoResultsHint.
@@ -14971,7 +14971,7 @@ abstract class AppLocalizations {
   /// No description provided for @diagSourceNotVerifiedRemote.
   ///
   /// In en, this message translates to:
-  /// **'Not verified yet · Verified automatically on next access'**
+  /// **'Not verified yet · Remote and cloud sources record their result on next access'**
   String get diagSourceNotVerifiedRemote;
 
   /// No description provided for @diagSourceLastOk.
@@ -15499,7 +15499,7 @@ abstract class AppLocalizations {
   /// No description provided for @openSubtitlesApiKey.
   ///
   /// In en, this message translates to:
-  /// **'API Key'**
+  /// **'API key'**
   String get openSubtitlesApiKey;
 
   /// No description provided for @openSubtitlesRequestKey.
@@ -15523,7 +15523,7 @@ abstract class AppLocalizations {
   /// No description provided for @openSubtitlesPasteKeyHint.
   ///
   /// In en, this message translates to:
-  /// **'Paste the consumer API key above and tap Verify & Save.'**
+  /// **'Paste the consumer API key above and tap Verify and save.'**
   String get openSubtitlesPasteKeyHint;
 
   /// No description provided for @openSubtitlesForgetKey.
@@ -15709,7 +15709,7 @@ abstract class AppLocalizations {
   /// No description provided for @catBangumiCapDesc.
   ///
   /// In en, this message translates to:
-  /// **'Search and match anime and episode metadata; writes stay in the host'**
+  /// **'Search and match anime and episode metadata; the App does the writing'**
   String get catBangumiCapDesc;
 }
 
