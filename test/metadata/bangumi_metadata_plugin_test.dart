@@ -50,7 +50,7 @@ void main() {
           req.response
             ..statusCode = 200
             ..headers.contentType = ContentType.json
-            ..write(jsonEncode({'total': 1, 'data': []}));
+            ..write(jsonEncode({'total': 1, 'data': <Object>[]}));
         } else if (req.uri.path == '/v0/subjects/404') {
           req.response
             ..statusCode = 404
