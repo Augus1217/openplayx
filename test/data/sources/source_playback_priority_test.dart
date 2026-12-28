@@ -196,6 +196,25 @@ void main() {
           await request.response.close();
           return;
         }
+        if (path == '/Items/m1/PlaybackInfo') {
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+          request.response.headers.contentType = ContentType.json;
+          request.response.write(
+            jsonEncode({
+              'PlaySessionId': 'session-1',
+              'MediaSources': [
+                {'Id': 'src1', 'Container': 'mp4', 'SupportsDirectPlay': true},
+              ],
+            }),
+          );
+          await request.response.close();
+          return;
+        }
+        if (path == '/Sessions/Playing/Stopped') {
+          request.response.statusCode = HttpStatus.noContent;
+          await request.response.close();
+          return;
+        }
         if (path == '/Videos/m1/stream') {
           await Future<void>.delayed(const Duration(milliseconds: 20));
           request.response.statusCode = HttpStatus.partialContent;
