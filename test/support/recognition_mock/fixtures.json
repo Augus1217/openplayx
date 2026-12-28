@@ -507,6 +507,22 @@
     "extra": false,
     "episodeTitle": null
   },
+  "[\"parse\",[\"Harbor Lights (2024).1080p.mkv\",null,null,\"/torrents/Harbor Lights (2024).1080p.mkv\"]]": {
+    "original": "Harbor Lights (2024).1080p.mkv",
+    "title": "Harbor Lights",
+    "kind": "movie",
+    "year": 2024,
+    "season": null,
+    "episodes": [],
+    "tags": [
+      "1080p"
+    ],
+    "evidence": [
+      "year:2024"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
   "[\"parse\",[\"Le Film 2014.mkv\",null,null,null]]": {
     "original": "Le Film 2014.mkv",
     "title": "Le Film",
