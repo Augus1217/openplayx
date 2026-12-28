@@ -25,7 +25,7 @@ class PlayerPrefs {
     this.mobileHideDelay = const Duration(seconds: 4),
     this.windowControls = DesktopControlsMode.classic,
     this.fullscreenControls = DesktopControlsMode.classic,
-    this.centerButtons = true,
+    this.centerButtons = false,
     this.edgeProgress = true,
     this.clickToPause = true,
     this.digitSeek = false,

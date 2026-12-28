@@ -364,15 +364,15 @@ void main() {
         } while (order.length < 40);
         expect(order, [
           l.back,
-          l.rewind(10),
-          l.pause,
-          l.forward(10),
           l.playerVolume,
           l.audioTrack,
           l.subtitleTrack,
           l.playbackSpeed,
           l.plSettingsAndEffects,
           l.plFullscreen,
+          l.rewind(10),
+          l.pause,
+          l.forward(10),
           _timeline,
           _player,
         ]);
@@ -402,7 +402,7 @@ void main() {
       await _chord(h, [LogicalKeyboardKey.shiftLeft], _tab);
       expect(_focused(), _timeline);
       await _chord(h, [LogicalKeyboardKey.shiftLeft], _tab);
-      expect(_focused(), _l(tester).plFullscreen);
+      expect(_focused(), _l(tester).forward(10));
     });
 
     testWidgets('the focused timeline has a visible outline', (tester) async {

@@ -12,7 +12,11 @@ import 'package:openplayx_playback/playback.dart';
 import '../../support/player_harness.dart';
 
 const _edge = DesktopControlsMode.edge;
-const _bothEdge = PlayerPrefs(windowControls: _edge, fullscreenControls: _edge);
+const _bothEdge = PlayerPrefs(
+  windowControls: _edge,
+  fullscreenControls: _edge,
+  centerButtons: true,
+);
 const _all = {ChromeLayer.top, ChromeLayer.center, ChromeLayer.bottom};
 const _top = {ChromeLayer.top}, _bottom = {ChromeLayer.bottom};
 const _none = <ChromeLayer>{};
@@ -27,7 +31,7 @@ Duration _ms(int value) => Duration(milliseconds: value);
 /// A playing player whose controls have left by themselves.
 Future<PlayerHarness> _open(
   WidgetTester tester, {
-  PlayerPrefs prefs = const PlayerPrefs(),
+  PlayerPrefs prefs = const PlayerPrefs(centerButtons: true),
   TargetPlatform platform = TargetPlatform.macOS,
   Size? size,
   bool fullscreen = false,
@@ -93,7 +97,10 @@ void main() {
         final h = await _open(
           tester,
           platform: platform,
-          prefs: const PlayerPrefs(fullscreenControls: _edge),
+          prefs: const PlayerPrefs(
+            fullscreenControls: _edge,
+            centerButtons: true,
+          ),
           fullscreen: true,
         );
         final mouse = await h.mouse(h.videoAt(.5, .5));
@@ -382,7 +389,10 @@ void main() {
     testWidgets('window and full screen each have their own', (tester) async {
       final h = await _open(
         tester,
-        prefs: const PlayerPrefs(fullscreenControls: _edge),
+        prefs: const PlayerPrefs(
+          fullscreenControls: _edge,
+          centerButtons: true,
+        ),
       );
       final mouse = await h.mouse(h.videoAt(.2, .5));
       await mouse.moveTo(h.videoAt(.2, .52));
@@ -408,7 +418,10 @@ void main() {
         'goes', (tester) async {
       final h = await _open(
         tester,
-        prefs: const PlayerPrefs(fullscreenControls: _edge),
+        prefs: const PlayerPrefs(
+          fullscreenControls: _edge,
+          centerButtons: true,
+        ),
         fullscreen: true,
       );
       final mouse = await h.mouse(h.videoAt(.5, .97));
@@ -441,7 +454,7 @@ void main() {
     await mouse.moveTo(h.videoAt(.2, .97));
     await tester.pump();
     expect(_shown(tester), _bottom);
-    await h.setPrefs(const PlayerPrefs());
+    await h.setPrefs(const PlayerPrefs(centerButtons: true));
     await tester.pump();
     expect(_shown(tester), _all);
     await mouse.leave();
@@ -449,17 +462,15 @@ void main() {
     expect(_shown(tester), _none);
   });
 
-  testWidgets('the centre buttons can move to the bottom bar', (tester) async {
-    final h = await _open(tester);
+  testWidgets('the centre buttons start in the bottom bar and can move to the middle', (
+    tester,
+  ) async {
+    final h = await _open(tester, prefs: const PlayerPrefs());
     final play = find.byKey(const ValueKey('player-play-pause'));
     final inBar = find.descendant(
       of: find.byKey(const Key('player-control-bar')),
       matching: play,
     );
-    expect(play, findsOneWidget);
-    expect(inBar, findsNothing);
-    await h.setPrefs(const PlayerPrefs(centerButtons: false));
-    await tester.pump();
     expect(play, findsOneWidget);
     expect(inBar, findsOneWidget);
     final mouse = await h.mouse(h.videoAt(.2, .5));
@@ -480,9 +491,13 @@ void main() {
     expect(tester.getCenter(loading).dy, lessThan(tester.getTopLeft(inBar).dy));
     expect(inBar, findsOneWidget);
     h.backend.report(status: PlaybackStatus.paused);
+    await h.setPrefs(const PlayerPrefs(centerButtons: true));
+    await tester.pump();
+    expect(play, findsOneWidget);
+    expect(inBar, findsNothing);
     await h.setPrefs(const PlayerPrefs());
     await tester.pump();
-    expect(inBar, findsNothing);
+    expect(inBar, findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
   });

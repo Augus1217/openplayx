@@ -292,7 +292,7 @@ void main() {
       expect(saved().windowControls, DesktopControlsMode.classic);
       await toggle(tester, 'edge-progress');
       await toggle(tester, 'center-buttons');
-      expect(saved().centerButtons, isFalse);
+      expect(saved().centerButtons, isTrue);
       await toggle(tester, 'click-pause');
       expect(saved().edgeProgress, isFalse);
       expect(saved().clickToPause, isFalse);

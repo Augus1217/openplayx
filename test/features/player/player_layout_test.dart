@@ -273,7 +273,7 @@ void main() {
     for (final width in [1280.0, 700.0, 560.0, 480.0, 400.0, 320.0]) {
       final h = await _open(tester, AppInteraction.desktop, Size(width, 568));
       final l = _l(tester);
-      final row = <(double, String)>[];
+      final row = <(int, double, String)>[];
       for (final tip in tester.widgetList<Tooltip>(
         find.descendant(
           of: find.byKey(const Key('player-control-bar')),
@@ -281,11 +281,15 @@ void main() {
         ),
       )) {
         final message = tip.message!;
-        row.add((tester.getCenter(find.byWidget(tip)).dx, message));
+        final center = tester.getCenter(find.byWidget(tip));
+        row.add((center.dy ~/ 24, center.dx, message));
       }
-      row.sort((a, b) => a.$1.compareTo(b.$1));
+      row.sort((a, b) {
+        final line = a.$1.compareTo(b.$1);
+        return line != 0 ? line : a.$2.compareTo(b.$2);
+      });
       final order = orders[width] = [
-        for (final (_, name) in row)
+        for (final (_, _, name) in row)
           name == l.morePlaybackSettings ? l.plSettingsAndEffects : name,
       ];
       if (width == 1280) wide.addAll(order);
@@ -305,7 +309,7 @@ void main() {
       expect(tester.takeException(), isNull);
       await _end(tester);
     }
-    expect(orders[1280], hasLength(8));
+    expect(orders[1280], hasLength(11));
     expect(orders[320]!.length, lessThan(orders[1280]!.length));
   });
 
