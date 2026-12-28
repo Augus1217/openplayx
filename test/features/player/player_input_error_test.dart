@@ -11,6 +11,7 @@ void main() {
   for (final entry in {
     MediaInputProblem.audioDiscRequired: PlayerError.audioDiscRequired,
     MediaInputProblem.protectedAudio: PlayerError.protectedAudio,
+    MediaInputProblem.dataDisc: PlayerError.unsupportedFormat,
   }.entries) {
     test('shows the specific input error for ${entry.key}', () async {
       final backend = FakeBackend();

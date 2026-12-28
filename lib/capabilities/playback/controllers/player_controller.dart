@@ -645,6 +645,7 @@ class PlayerController extends ChangeNotifier {
       return switch (error.problem) {
         MediaInputProblem.audioDiscRequired => PlayerError.audioDiscRequired,
         MediaInputProblem.protectedAudio => PlayerError.protectedAudio,
+        MediaInputProblem.dataDisc => PlayerError.unsupportedFormat,
       };
     }
     if (error is MediaUnavailable) {
