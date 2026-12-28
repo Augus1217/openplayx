@@ -24868,11 +24868,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get serverMetadataPriorityServer => '優先使用伺服器資料';
 
   @override
-  String get serverMetadataPriorityApp => '優先由本機識別';
+  String get serverMetadataPriorityApp => '優先由本機辨識';
 
   @override
   String get serverMetadataFallback => '自動補全缺失資料';
 
   @override
-  String get serverMetadataFallbackDescription => '伺服器缺少封面、簡介、評分或演員資訊時，自動聯網補全。';
+  String get serverMetadataFallbackDescription => '伺服器缺少封面、簡介、評分或演員資訊時，自動連網補全。';
 }

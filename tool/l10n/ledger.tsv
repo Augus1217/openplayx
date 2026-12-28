@@ -2598,3 +2598,9 @@ catBangumiToggle	af058feb7	a9fdbec33	aa6cc2942	ad736b46d	ac78d40b5	a531e7703	ae4
 catBangumiData	a561065cb	a2b2e23e7	a17318a3a	a643fe4f0	aaa0922c9	aea517935	a0dd5e298	afe62fa99	a17174c8c
 catBangumiCap	a8788fa12	a5f73b0c2	a36715eb6	a108c5330	a7836afd9	a986af496	a08697a66	a13388e14	ad2e0e281
 catBangumiCapDesc	a725446e2	afef8bfb4	a1a2f25d9	a7912c03e	a6b60ea0a	a7b72e921	a6a4d8c4e	ab0e0fbee	a8a50df66
+serverMetadataPriority	a959b4d19	ace6fdab9	a9b03a033	ac0e1dc30	a87ef9f07	a107650ce	ad3a61e0f	ac5466aa7	a97bafbe8
+serverMetadataPriorityDescription	a2070a293	ac9a1edd2	abcf74c26	a7fa98705	adf737d8d	a216f38e6	a4f6bdcec	a42f8bce5	aa174d480
+serverMetadataPriorityServer	ae22f3075	aaa6f65b3	a58cc885d	a2b32f8d3	adbb5d934	a3025973d	a272a2911	a44f076bc	a2433ec13
+serverMetadataPriorityApp	a4492c8ea	a7e42c6ac	abd700887	a5f94d1de	a2466c98f	a7b2a65ac	a3a35a246	a7edfe394	a4118e3be
+serverMetadataFallback	a4f534ac2	afa2bfa32	af97c2f23	a6bec4306	a56cdac64	a50e67ca4	a7ac48dc4	a93a706e6	a12a8fde3
+serverMetadataFallbackDescription	a7a6c855d	a635d4fba	ab66b97f7	a1d2c5eea	a0c88d4dc	a81d9b355	aea3d9573	a8cac63ca	aa39ebb54

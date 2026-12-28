@@ -211,7 +211,6 @@ class _ScrapeManagementSectionState extends State<ScrapeManagementSection> {
           SettingsRow(
             title: l.serverMetadataFallback,
             description: l.serverMetadataFallbackDescription,
-            onTap: _busy ? null : () => _setServerFallback(!_serverFallback),
             control: ShadSwitch(
               key: const ValueKey('server-metadata-fallback'),
               value: _serverFallback,

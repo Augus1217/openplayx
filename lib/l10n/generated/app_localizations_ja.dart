@@ -8512,20 +8512,20 @@ class AppLocalizationsJa extends AppLocalizations {
   String get catBangumiCapDesc => 'アニメやエピソードのメタデータを検索して照合します。書き込みはアプリが行います';
 
   @override
-  String get serverMetadataPriority => 'メディアサーバーの資料ソース';
+  String get serverMetadataPriority => 'メディアサーバーの情報';
 
   @override
   String get serverMetadataPriorityDescription =>
-      'Jellyfin・Emby・Plex に接続する際、サーバーと本体のどちらのポスターや紹介を優先するか選びます。';
+      'Jellyfin・Emby・Plex の作品で、サーバーとこのデバイスのどちらのポスターやあらすじを優先して表示するか選びます。';
 
   @override
-  String get serverMetadataPriorityServer => 'サーバーの資料を優先';
+  String get serverMetadataPriorityServer => 'サーバーの情報を優先';
 
   @override
-  String get serverMetadataPriorityApp => '本体の自動認識を優先';
+  String get serverMetadataPriorityApp => 'このデバイスでの照合を優先';
 
   @override
-  String get serverMetadataFallback => '不足している資料を自動補完';
+  String get serverMetadataFallback => '不足している情報を自動補完';
 
   @override
   String get serverMetadataFallbackDescription =>

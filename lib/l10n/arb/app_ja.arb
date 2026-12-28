@@ -2599,10 +2599,10 @@
   "catBangumiData": "解析したタイトルと年のみをBangumiに送信し、ファイル内容は送信しません。",
   "catBangumiCap": "メタデータを検索",
   "catBangumiCapDesc": "アニメやエピソードのメタデータを検索して照合します。書き込みはアプリが行います",
-  "serverMetadataPriority": "メディアサーバーの資料ソース",
-  "serverMetadataPriorityDescription": "Jellyfin・Emby・Plex に接続する際、サーバーと本体のどちらのポスターや紹介を優先するか選びます。",
-  "serverMetadataPriorityServer": "サーバーの資料を優先",
-  "serverMetadataPriorityApp": "本体の自動認識を優先",
-  "serverMetadataFallback": "不足している資料を自動補完",
+  "serverMetadataPriority": "メディアサーバーの情報",
+  "serverMetadataPriorityDescription": "Jellyfin・Emby・Plex の作品で、サーバーとこのデバイスのどちらのポスターやあらすじを優先して表示するか選びます。",
+  "serverMetadataPriorityServer": "サーバーの情報を優先",
+  "serverMetadataPriorityApp": "このデバイスでの照合を優先",
+  "serverMetadataFallback": "不足している情報を自動補完",
   "serverMetadataFallbackDescription": "サーバーにポスター・あらすじ・評価・キャストがない場合、自動で補完します。"
 }

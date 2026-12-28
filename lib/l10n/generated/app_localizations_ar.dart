@@ -9083,7 +9083,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get serverMetadataPriorityServer => 'تفضيل بيانات الخادم';
 
   @override
-  String get serverMetadataPriorityApp => 'التعرف على الجهاز';
+  String get serverMetadataPriorityApp => 'تفضيل المطابقة على هذا الجهاز';
 
   @override
   String get serverMetadataFallback => 'إكمال البيانات الناقصة تلقائياً';
