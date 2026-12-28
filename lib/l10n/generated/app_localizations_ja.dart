@@ -6686,7 +6686,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get pairingConnectorPrepare =>
-      'Connectorの管理ページで「設定」→「Spaceとデバイス」→「ペアリングコードを作成」を開き、コードを画面に表示したままにしてください。';
+      'Connectorの管理ページで「設定」→「スペースに接続」→「ペアリングコードを作成」を開き、コードを画面に表示したままにしてください。';
 
   @override
   String get pairingConnectorReview =>

@@ -2251,7 +2251,7 @@
   "pairingDevicePrepare": "在新设备选择「加入已有空间」，并保持二维码页面打开。",
   "pairingDeviceReview": "扫码后核对设备名称，并选择观看组；确认后，新设备才会加入当前空间。",
   "pairingConnectorHeading": "连接你的媒体服务",
-  "pairingConnectorPrepare": "在 Connector 管理页打开「设置 → Space 与设备 → 生成配对码」，并保持配对码显示。",
+  "pairingConnectorPrepare": "在 Connector 管理页打开「设置 → 空间绑定 → 生成配对码」，并保持配对码显示。",
   "pairingConnectorReview": "扫码后核对 Connector 名称；确认绑定后，当前空间即可访问它发布的媒体服务。",
   "pairingPrepare": "先在另一台设备上准备",
   "pairingConfirm": "确认前会核对信息",

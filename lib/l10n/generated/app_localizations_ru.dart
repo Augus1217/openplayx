@@ -7235,7 +7235,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get pairingConnectorPrepare =>
-      'На странице управления Connector откройте «Настройки» → «Space и устройство» → «Создать код сопряжения». Не закрывайте код.';
+      'На странице управления Connector откройте «Настройки» → «Привязка пространства» → «Создать код сопряжения». Не закрывайте код.';
 
   @override
   String get pairingConnectorReview =>

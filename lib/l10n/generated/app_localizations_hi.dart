@@ -7032,7 +7032,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get pairingConnectorPrepare =>
-      'Connector मैनेजर में सेटिंग → Space और डिवाइस → पेयरिंग कोड बनाएँ खोलें। कोड को स्क्रीन पर रहने दें।';
+      'Connector मैनेजर में सेटिंग → स्पेस से लिंक करें → पेयरिंग कोड बनाएँ खोलें। कोड को स्क्रीन पर रहने दें।';
 
   @override
   String get pairingConnectorReview =>

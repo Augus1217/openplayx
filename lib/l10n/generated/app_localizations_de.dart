@@ -7216,7 +7216,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get pairingConnectorPrepare =>
-      'Öffnen Sie im Connector-Manager „Einstellungen → Space und Gerät → Kopplungscode erstellen“. Lassen Sie den Code auf dem Bildschirm sichtbar.';
+      'Öffnen Sie im Connector-Manager „Einstellungen → Bereich verknüpfen → Kopplungscode erstellen“. Lassen Sie den Code auf dem Bildschirm sichtbar.';
 
   @override
   String get pairingConnectorReview =>

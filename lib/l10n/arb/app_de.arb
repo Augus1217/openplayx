@@ -2056,7 +2056,7 @@
   "pairingDevicePrepare": "Wählen Sie auf dem neuen Gerät „Bestehendem Bereich beitreten“ und lassen Sie den QR-Code auf dem Bildschirm geöffnet.",
   "pairingDeviceReview": "Prüfen Sie den Gerätenamen und wählen Sie die Wiedergabegruppe aus. Das Gerät tritt erst nach Ihrer Bestätigung bei.",
   "pairingConnectorHeading": "Mediendienste verbinden",
-  "pairingConnectorPrepare": "Öffnen Sie im Connector-Manager „Einstellungen → Space und Gerät → Kopplungscode erstellen“. Lassen Sie den Code auf dem Bildschirm sichtbar.",
+  "pairingConnectorPrepare": "Öffnen Sie im Connector-Manager „Einstellungen → Bereich verknüpfen → Kopplungscode erstellen“. Lassen Sie den Code auf dem Bildschirm sichtbar.",
   "pairingConnectorReview": "Prüfen Sie vor dem Bestätigen den Namen des Connectors. Die von ihm veröffentlichten Mediendienste sind danach in diesem Bereich verfügbar.",
   "pairingPrepare": "Auf dem anderen Gerät vorbereiten",
   "pairingConfirm": "Vor dem Bestätigen prüfen",
