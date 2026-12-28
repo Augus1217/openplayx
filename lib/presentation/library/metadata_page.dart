@@ -17,6 +17,7 @@ import '../../capabilities/metadata/providers/tmdb_metadata_plugin.dart';
 import '../../capabilities/artwork/artwork_service.dart';
 import '../../capabilities/library/library_service.dart';
 import '../../capabilities/metadata/metadata_service.dart';
+import '../shared/adaptive/app_experience.dart';
 import '../shared/adaptive/app_page.dart';
 import '../shared/components/feedback/app_feedback.dart';
 import '../shared/components/media/content_row.dart';
@@ -190,6 +191,7 @@ class _MetadataPageState extends State<MetadataPage> {
             child: Text(l.cancel),
           ),
           ShadButton(
+            autofocus: AppExperience.isTelevision(c),
             onPressed: () => Navigator.pop(c, true),
             child: Text(l.metadataConfirm),
           ),

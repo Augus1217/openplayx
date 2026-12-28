@@ -5,6 +5,7 @@ import '../../../assistant/plugins/external/external_service_registry.dart';
 import '../../../assistant/plugins/external/external_service_setup.dart';
 import '../../../assistant/plugins/external/official_provider.dart';
 import '../../../l10n/l10n.dart';
+import '../../shared/adaptations/tv/tv_focus_guard.dart';
 import '../../shared/components/forms/secret_input.dart';
 
 Future<ExternalService?> showTavilyKeyDialog(
@@ -84,12 +85,14 @@ class _TavilyKeyDialogState extends State<_TavilyKeyDialog> {
             onPressed: _busy ? null : _getKey,
             child: Text(l.extOfficialGetKey),
           ),
-          SecretInput(
-            key: const ValueKey('official-tavily-key'),
-            controller: _key,
-            enabled: !_busy,
-            placeholder: l.extOfficialKey,
-            onChanged: (_) => setState(() => _error = null),
+          TvDefaultFocus(
+            child: SecretInput(
+              key: const ValueKey('official-tavily-key'),
+              controller: _key,
+              enabled: !_busy,
+              placeholder: l.extOfficialKey,
+              onChanged: (_) => setState(() => _error = null),
+            ),
           ),
           if (_error != null)
             Text(

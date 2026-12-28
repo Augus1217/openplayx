@@ -12,6 +12,7 @@ import '../../../shared/components/surfaces/media_canvas.dart';
 import '../../navigation/app_destination.dart';
 import '../../../shared/adaptations/tv/tv_action.dart';
 import '../../../shared/adaptations/tv/tv_focus_guard.dart';
+import '../../../shared/adaptations/tv/tv_traversal_policy.dart';
 import '../../../shared/foundations/theme/app_theme.dart';
 import '../../../shared/foundations/tokens/app_motion.dart';
 
@@ -140,7 +141,8 @@ class TvNavigationState extends State<TvNavigation> {
       if (left) open();
       return left;
     }
-    if (focus.focusInDirection(
+    if (TvTraversalPolicy.move(
+      focus,
       left ? TraversalDirection.left : TraversalDirection.up,
     )) {
       return true;

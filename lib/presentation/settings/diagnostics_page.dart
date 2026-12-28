@@ -13,6 +13,7 @@ import '../../core/app_platform.dart';
 import '../../core/capabilities/source_capability.dart';
 import '../../data/configuration/source_credential_broker.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../shared/adaptations/tv/tv_focus_guard.dart';
 import '../shared/adaptive/app_page.dart';
 import '../shared/adaptive/snapshot_navigation.dart';
 import '../shared/components/feedback/app_feedback.dart';
@@ -886,16 +887,20 @@ class _DiagnosticReportPageState extends State<_DiagnosticReportPage> {
                   ),
                 ),
               ),
-              SettingsRow(
-                key: const ValueKey('diagnostics-preview-report'),
-                title: l.diagReportPreview,
-                snapshotPage: _previewPage,
-                snapshotState: SnapshotState.expanded,
-                control: Icon(_preview ? Icons.expand_less : Icons.expand_more),
-                onTap: () {
-                  setState(() => _preview = !_preview);
-                  if (_preview) _revealSnapshotPreview(_previewAnchor);
-                },
+              TvDefaultFocus(
+                child: SettingsRow(
+                  key: const ValueKey('diagnostics-preview-report'),
+                  title: l.diagReportPreview,
+                  snapshotPage: _previewPage,
+                  snapshotState: SnapshotState.expanded,
+                  control: Icon(
+                    _preview ? Icons.expand_less : Icons.expand_more,
+                  ),
+                  onTap: () {
+                    setState(() => _preview = !_preview);
+                    if (_preview) _revealSnapshotPreview(_previewAnchor);
+                  },
+                ),
               ),
               if (_preview)
                 SnapshotPageContent(

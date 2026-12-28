@@ -349,6 +349,8 @@ void main() {
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
     tester.view.physicalSize = const Size(1280, 720);
     tester.view.devicePixelRatio = 1;
+    // The margin tvOS keeps free on every television.
+    tester.view.padding = const FakeViewPadding(left: 80, right: 80);
     addTearDown(tester.view.reset);
     final seeded = await seedPreviewLibrary(tester, '');
     addTearDown(seeded.library.close);
@@ -377,15 +379,17 @@ void main() {
       tester.element(play),
       axis: Axis.vertical,
     ).position;
-    for (var i = 0; i < 2; i++) {
+    for (final control in ['tv-season', 'tv-episode']) {
       await audit.press(LogicalKeyboardKey.arrowDown);
+      expect(TvRemoteAudit.describe(audit.focused), contains(control));
+      expect(audit.focused!.rect.left, closeTo(48 + 80, 12), reason: control);
     }
     expect(scroll.pixels, greaterThan(0));
 
     // Further down, a person opens in a dialog and gets the focus back.
     await audit.press(LogicalKeyboardKey.arrowDown);
     final person = TvRemoteAudit.describe(audit.focused);
-    expect(person, contains('周默'));
+    expect(person, contains('林初'));
     final detail = audit.route;
     await audit.press(LogicalKeyboardKey.select);
     expect(audit.route, isNot(detail));
@@ -478,7 +482,8 @@ void main() {
     await audit.settle();
     await audit.press(LogicalKeyboardKey.select);
     audit.targets().firstWhere((node) {
-      return node.context!.findAncestorWidgetOfExactType<ShadSelect<String>>() !=
+      return node.context!
+              .findAncestorWidgetOfExactType<ShadSelect<String>>() !=
           null;
     }).requestFocus();
     await audit.settle();

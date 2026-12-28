@@ -227,7 +227,7 @@ extension _TvPlayer on PlayerPageState {
       } else if (_tvFocusRetry(direction) || _tvFocusSkip(direction)) {
         // Handled.
       } else if (mode != TvInputMode.scrubbing) {
-        FocusManager.instance.primaryFocus?.focusInDirection(direction);
+        _tvMove(direction);
       }
       return KeyEventResult.handled;
     }
@@ -418,8 +418,13 @@ extension _TvPlayer on PlayerPageState {
       return KeyEventResult.handled;
     }
     if (direction == null) return _tvFocusedOk(event);
-    FocusManager.instance.primaryFocus?.focusInDirection(direction);
+    _tvMove(direction);
     return KeyEventResult.handled;
+  }
+
+  static void _tvMove(TraversalDirection direction) {
+    final focus = FocusManager.instance.primaryFocus;
+    if (focus != null) TvTraversalPolicy.move(focus, direction);
   }
 
   /// OK on a focused button that is no [TvAction] reaches it through the

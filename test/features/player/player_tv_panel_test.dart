@@ -20,6 +20,7 @@ import 'package:openplayx_playback/playback.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import '../../support/player_harness.dart';
+import '../../support/tv_remote_audit.dart';
 
 const _left = LogicalKeyboardKey.arrowLeft;
 const _right = LogicalKeyboardKey.arrowRight;
@@ -241,6 +242,54 @@ void main() {
       expect(_focused(), 'sleep-off');
       await _end(h);
     });
+  });
+
+  group('arrows pass nothing and stay on their line', () {
+    List<FocusNode> controls(TvRemoteAudit audit) => [
+      for (final node in audit.targets())
+        // The player itself, behind everything.
+        if (node.rect.height < 700) node,
+    ];
+    Widget remote(Widget child) => TvFocusGuard(child: child);
+
+    testWidgets('the controls', (tester) async {
+      final h = await _player(tester, wrap: remote);
+      expect(_focused(), 'tv-player-play');
+      final audit = TvRemoteAudit(tester);
+      expect(await audit.popup(controls(audit)), isEmpty);
+      await _end(h);
+    });
+
+    for (final control in ['audio', 'subtitles', 'speed', 'more']) {
+      testWidgets('the $control panel', (tester) async {
+        final h = await _player(tester, audio: 3, subtitles: 3, wrap: remote);
+        await _open(h, control);
+        final audit = TvRemoteAudit(tester);
+        expect(await audit.popup(controls(audit)), isEmpty);
+        await _end(h);
+      });
+    }
+
+    for (var row = 0; row < 14; row++) {
+      testWidgets('row $row of more', (tester) async {
+        final h = await _player(tester, audio: 3, subtitles: 3, wrap: remote);
+        await _open(h, 'more');
+        final audit = TvRemoteAudit(tester);
+        final rows = [
+          for (final node in controls(audit))
+            if (TvRemoteAudit.describe(node) case final name
+                when !name.contains(_close))
+              node,
+        ];
+        if (row < rows.length) {
+          rows[row].requestFocus();
+          await _press(h, _ok);
+          await audit.settle();
+          expect(await audit.popup(controls(audit)), isEmpty);
+        }
+        await _end(h);
+      });
+    }
   });
 
   group('tracks change while the panel is open', () {

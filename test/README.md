@@ -54,6 +54,17 @@ flutter test test/features/player/player_page_test.dart
 - `OPENPLAYX_CONTRAST_REPORT=<目录>` 只记录全部测量结果，不判失败。
 - 没有任何 Widget 测试打开的页面不在检查范围内。
 
+## 电视遥控焦点检查
+
+规则在 `TvTraversalPolicy`（方向键去哪）和 `TvFocusGuard`（页面打开时焦点在哪），由以下测试固定：
+
+- `ui/tv_focus_rules_test.dart`：规则本身。上下去最近的一行，左右不离开本行，反方向回到原处；包含随机混合按键。
+- `ui/tv_remote_pages_test.dart`：从每个主页签进入能打开的所有页面和菜单，在每个控件上按四个方向。有控件被越过、左右换行、焦点丢失、控件到不了、默认焦点落在页头或弹窗的 X 上，都会失败。已有入口下的新页面自动纳入。
+- `ui/tv_remote_more_pages_test.dart`：上一项走不到的页面。这类新页面需要手动加入，并写明默认焦点。
+- `features/player/player_tv_*_test.dart`：播放器控制栏（默认在播放键）和各面板。
+
+页面的默认焦点不是第一个控件时，用 `TvDefaultFocus` 包住目标控件；不该首先获得焦点的按钮用 `TvPageChrome`。Apple TV 上用 `tool/tvos_focus_check.dart` 检查。
+
 ## 与其他测试的边界
 
 - 性能基准、压力与性能回归测试集中在 [`test_performance/`](https://github.com/openplayx/test-performance/blob/main/app/README.md)，仅通过显式入口运行，默认单元测试与覆盖率不包含它们。

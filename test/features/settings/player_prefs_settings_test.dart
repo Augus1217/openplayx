@@ -428,7 +428,8 @@ void main() {
 
       await go('back');
       await key(LogicalKeyboardKey.select);
-      // The menu opens on its first choice.
+      // The menu opens on the current choice.
+      await key(LogicalKeyboardKey.arrowUp);
       await key(LogicalKeyboardKey.select);
       expect(saved().jumpBack, _s(5));
       await go('forward');

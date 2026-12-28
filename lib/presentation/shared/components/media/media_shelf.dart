@@ -208,7 +208,9 @@ class _MediaShelfState extends State<MediaShelf> {
           padding: EdgeInsets.only(left: padding.left, right: padding.right),
           child: ShelfHeader(
             title: widget.title,
-            trailing: widget.trailing,
+            // On a television "All" is the last tile: up here the remote
+            // would have to pass it between any two rows.
+            trailing: television ? null : widget.trailing,
             onViewAll: widget.onViewAll,
           ),
         ),
@@ -237,6 +239,16 @@ class _MediaShelfState extends State<MediaShelf> {
                                   if (i > 0)
                                     const SizedBox(width: ShelfMetrics.gap),
                                   _tvTile(context, i),
+                                ],
+                                if (widget.trailing case final label?
+                                    when widget.onViewAll != null) ...[
+                                  const SizedBox(width: ShelfMetrics.gap),
+                                  _ViewAllTile(
+                                    label: label,
+                                    width: widget.tileWidth,
+                                    height: widget.tileHeight,
+                                    onTap: widget.onViewAll!,
+                                  ),
                                 ],
                               ],
                             ),
@@ -292,6 +304,62 @@ class _MediaShelfState extends State<MediaShelf> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Ends a television row: opens everything the row is a selection of.
+class _ViewAllTile extends StatelessWidget {
+  const _ViewAllTile({
+    required this.label,
+    required this.width,
+    required this.height,
+    required this.onTap,
+  });
+  final String label;
+  final double width, height;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = ShadTheme.of(context).colorScheme;
+    return SizedBox(
+      key: const ValueKey('shelf-view-all'),
+      width: width,
+      height: height,
+      child: _Hoverable(
+        onTap: onTap,
+        semanticLabel: label,
+        builder: (focused) {
+          final color = focused ? colors.foreground : colors.mutedForeground;
+          return DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: ShelfMetrics.radius,
+              color: colors.muted,
+              border: Border.all(
+                color: focused ? colors.foreground : colors.border,
+                width: 1.5,
+              ),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(AppIcons.next, size: 36, color: color),
+                const SizedBox(height: 8),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 20, color: color),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 }

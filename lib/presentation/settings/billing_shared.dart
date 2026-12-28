@@ -9,6 +9,7 @@ import '../../capabilities/sources/source_manager.dart';
 import '../../capabilities/space/space_model.dart';
 import '../../data/remote_access/billing_client.dart';
 import '../../l10n/l10n.dart';
+import '../shared/adaptations/tv/tv_focus_guard.dart';
 import '../shared/adaptive/app_page.dart';
 import '../shared/adaptive/snapshot_navigation.dart';
 
@@ -140,6 +141,15 @@ class _BillingFrameState extends State<BillingFrame>
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final c = client;
+    final refresh = Tooltip(
+      message: l.billingRefresh,
+      child: ShadIconButton.ghost(
+        icon: const Icon(Icons.refresh_rounded, size: 20),
+        onPressed: c == null || c.busy
+            ? null
+            : () => c.refresh(includeStore: !widget.usage),
+      ),
+    );
     return AppPage(
       title: Text(widget.title),
       pageContext: PageContextData(
@@ -147,15 +157,8 @@ class _BillingFrameState extends State<BillingFrame>
       ),
       trailing: [
         ...widget.trailing,
-        Tooltip(
-          message: l.billingRefresh,
-          child: ShadIconButton.ghost(
-            icon: const Icon(Icons.refresh_rounded, size: 20),
-            onPressed: c == null || c.busy
-                ? null
-                : () => c.refresh(includeStore: !widget.usage),
-          ),
-        ),
+        // All there is to do on the usage page; plans have their own buttons.
+        if (widget.usage) TvDefaultFocus(child: refresh) else refresh,
       ],
       body: loginRequired
           ? BillingMessage(

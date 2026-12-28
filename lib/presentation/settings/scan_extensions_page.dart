@@ -4,6 +4,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../capabilities/sources/source_manager.dart';
 import '../../data/sources/source_config.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../shared/adaptations/tv/tv_focus_guard.dart';
 import '../shared/adaptive/app_page.dart';
 import '../shared/components/forms/form_actions.dart';
 import '../shared/components/forms/settings_text_input.dart';
@@ -115,11 +116,14 @@ class _ScanExtensionsPageState extends State<ScanExtensionsPage> {
         SettingsRow(
           title: title,
           description: l.scanExtensionsSelected(count, presets.length),
-          control: ShadButton.ghost(
-            size: ShadButtonSize.sm,
-            onPressed: () => _setAll(presets, !all),
-            child: Text(
-              all ? l.scanExtensionsSelectNone : l.scanExtensionsSelectAll,
+          // Not where a remote should start: it clears the whole group.
+          control: TvPageChrome(
+            child: ShadButton.ghost(
+              size: ShadButtonSize.sm,
+              onPressed: () => _setAll(presets, !all),
+              child: Text(
+                all ? l.scanExtensionsSelectNone : l.scanExtensionsSelectAll,
+              ),
             ),
           ),
         ),

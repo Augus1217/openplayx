@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 import 'tv_action.dart';
 import 'tv_text_input.dart';
@@ -18,14 +19,24 @@ class TvPageChrome extends StatelessWidget {
   Widget build(BuildContext context) => child;
 }
 
+/// The control a page opens on, where that is not its first one.
+class TvDefaultFocus extends StatelessWidget {
+  const TvDefaultFocus({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => child;
+}
+
 /// Keeps a television remote usable on every page.
 ///
 /// Pages opened without an autofocus control, controls that disappear while
 /// focused and content that loads late all leave nothing focused; the guard
-/// then focuses the page's main (or first) control. The same happens when the
-/// focus ends up on a page underneath. A control disabled while it works, and
-/// the one that opened another page, get the focus back afterwards. Arrows
-/// leave text fields, and scroll the page when there is no further control.
+/// then focuses the page's main (or first) control; the X of a dialog only if
+/// there is nothing else. The same happens when the focus ends up on a page
+/// underneath. A control disabled while it works, and the one that opened
+/// another page, get the focus back afterwards. Arrows leave text fields, and
+/// scroll the page when there is no further control.
 class TvFocusGuard extends StatefulWidget {
   const TvFocusGuard({super.key, required this.child});
   final Widget child;
@@ -35,7 +46,6 @@ class TvFocusGuard extends StatefulWidget {
 }
 
 class _TvFocusGuardState extends State<TvFocusGuard> {
-  final _policy = TvTraversalPolicy();
   bool _checking = false;
   FocusNode? _previous;
   Route<dynamic>? _route;
@@ -79,6 +89,20 @@ class _TvFocusGuardState extends State<TvFocusGuard> {
 
   static bool _inChrome(BuildContext context) =>
       context.findAncestorWidgetOfExactType<TvPageChrome>() != null;
+
+  /// The X in the corner of a dialog. Back does the same on a remote.
+  static bool _closesDialog(BuildContext context) {
+    final button = context.findAncestorWidgetOfExactType<ShadIconButton>();
+    if (button == null) return false;
+    final dialog = context.findAncestorWidgetOfExactType<ShadDialog>();
+    final icon = button.icon;
+    return dialog != null &&
+        icon is Icon &&
+        icon.icon ==
+            (dialog.closeIconData ??
+                ShadTheme.of(context).primaryDialogTheme.closeIconData ??
+                LucideIcons.x);
+  }
 
   void _focusChanged() {
     final previous = _previous;
@@ -159,7 +183,7 @@ class _TvFocusGuardState extends State<TvFocusGuard> {
         ? scope
         : FocusManager.instance.rootScope;
     FocusNode? first, main, remembered, around;
-    Offset? firstAt;
+    Rect? firstAt;
     for (final node in root.traversalDescendants) {
       final context = node.context;
       if (node is FocusScopeNode || context == null || !context.mounted) {
@@ -173,21 +197,25 @@ class _TvFocusGuardState extends State<TvFocusGuard> {
           !_onCurrentPage(context)) {
         continue;
       }
-      if (_inChrome(context)) {
+      final chosen =
+          context.findAncestorWidgetOfExactType<TvDefaultFocus>() != null;
+      if (!chosen && (_inChrome(context) || _closesDialog(context))) {
         around ??= node;
         continue;
       }
       // A page shown again continues where the viewer left it.
       final route = ModalRoute.of(context);
       if (route != null && identical(_used[route], node)) remembered = node;
-      if (context.findAncestorWidgetOfExactType<TvAction>()?.autofocus ??
-          false) {
+      if (chosen ||
+          (context.findAncestorWidgetOfExactType<TvAction>()?.autofocus ??
+              false)) {
         main ??= node;
       }
-      final at = box.localToGlobal(Offset.zero);
+      final at = TvTraversalPolicy.rectOf(node);
       if (firstAt == null ||
-          at.dy < firstAt.dy - 1 ||
-          (at.dy - firstAt.dy).abs() <= 1 && at.dx < firstAt.dx) {
+          (TvTraversalPolicy.sameLine(at, firstAt)
+              ? at.left < firstAt.left
+              : at.top < firstAt.top)) {
         first = node;
         firstAt = at;
       }
@@ -213,7 +241,10 @@ class _TvFocusGuardState extends State<TvFocusGuard> {
       _recover(chrome: true);
       return KeyEventResult.handled;
     }
-    if (!FocusManager.instance.primaryFocus!.focusInDirection(direction)) {
+    if (!TvTraversalPolicy.move(
+      FocusManager.instance.primaryFocus!,
+      direction,
+    )) {
       _scroll(direction);
     }
     return KeyEventResult.handled;
@@ -226,7 +257,7 @@ class _TvFocusGuardState extends State<TvFocusGuard> {
     final context = FocusManager.instance.primaryFocus?.context;
     if (context == null) return false;
     var scrollable = Scrollable.maybeOf(context, axis: Axis.vertical);
-    if (scrollable == null && _lost) {
+    if (scrollable == null) {
       void visit(Element element) {
         if (scrollable != null) return;
         if (element is StatefulElement && element.state is ScrollableState) {
@@ -240,7 +271,9 @@ class _TvFocusGuardState extends State<TvFocusGuard> {
         element.visitChildren(visit);
       }
 
-      (context as Element).visitChildren(visit);
+      // A focused header button is beside the page's list, not around it.
+      final page = _lost ? context : ModalRoute.of(context)?.subtreeContext;
+      (page as Element?)?.visitChildren(visit);
     }
     final position = scrollable?.position;
     if (position == null || !position.hasContentDimensions) return false;
@@ -265,7 +298,7 @@ class _TvFocusGuardState extends State<TvFocusGuard> {
     skipTraversal: true,
     onKeyEvent: _onKey,
     child: FocusTraversalGroup(
-      policy: _policy,
+      policy: TvTraversalPolicy.instance,
       child: TvTextInput(child: widget.child),
     ),
   );

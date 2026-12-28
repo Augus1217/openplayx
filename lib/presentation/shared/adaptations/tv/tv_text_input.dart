@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../adaptive/app_experience.dart';
+import 'tv_traversal_policy.dart';
 
 /// On a television the remote navigates fields; Select opens the keyboard.
 /// Native keyboard overlays handle their own cursor movement while editing.
@@ -26,7 +27,7 @@ class TvTextInput extends StatelessWidget {
     if (direction != null) {
       if (event is KeyUpEvent) return KeyEventResult.handled;
       // At the edge the page decides, e.g. Left opens the navigation.
-      return focus!.focusInDirection(direction)
+      return TvTraversalPolicy.move(focus!, direction)
           ? KeyEventResult.handled
           : KeyEventResult.ignored;
     }

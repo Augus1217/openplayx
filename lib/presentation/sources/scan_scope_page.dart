@@ -9,6 +9,7 @@ import '../../capabilities/sources/source_manager.dart';
 import '../../core/capabilities/source_capability.dart';
 import '../../data/sources/source_config.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../shared/adaptive/app_experience.dart';
 import '../shared/adaptive/app_page.dart';
 import '../shared/components/feedback/app_feedback.dart';
 import '../shared/components/media/content_row.dart';
@@ -163,6 +164,7 @@ class _ScanScopePageState extends State<ScanScopePage> {
             ),
           ShadButton(
             key: const ValueKey('scope-overlap-reuse'),
+            autofocus: AppExperience.isTelevision(c),
             onPressed: () => Navigator.pop(c, _OverlapAction.reuse),
             child: Text(l.scopeOverlapReuse),
           ),

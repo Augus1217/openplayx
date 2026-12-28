@@ -570,6 +570,8 @@ extension _TvMediaDetail on _MediaDetailPageState {
       child: ListView.separated(
         key: key,
         scrollDirection: Axis.horizontal,
+        // Otherwise a list adds the margin of the screen once more.
+        padding: EdgeInsets.zero,
         clipBehavior: Clip.none,
         itemCount: count,
         separatorBuilder: (_, _) => const SizedBox(width: 24),

@@ -68,7 +68,7 @@ void main() {
         await audit.press(LogicalKeyboardKey.select);
       }
 
-      final visited = <String>{};
+      final visited = <String>{}, menus = <String>{};
       final problems = <String>[];
       String title() {
         for (final element in find.byType(Text).evaluate()) {
@@ -116,7 +116,17 @@ void main() {
           await audit.settle();
           await audit.press(LogicalKeyboardKey.select);
           if (!(route?.isActive ?? false)) return;
-          if (audit.route == route) continue;
+          if (audit.route == route) {
+            final menu = audit.targets().where(TvRemoteAudit.inPopup).toList();
+            if (menu.isEmpty) continue;
+            if (menus.add('$name $control')) {
+              for (final problem in await audit.popup(menu)) {
+                problems.add('$path > $control: $problem');
+              }
+            }
+            await audit.menu();
+            continue;
+          }
           await walk('$path > $control', depth + 1);
           for (var n = 0; n < 4 && audit.route != route; n++) {
             await audit.menu();
@@ -129,7 +139,9 @@ void main() {
       }
 
       await walk(tab.name, 0);
-      debugPrint('${tab.name}: ${visited.length} pages');
+      debugPrint(
+        '${tab.name}: ${visited.length} pages, ${menus.length} menus',
+      );
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 30));
       debugDefaultTargetPlatformOverride = null;

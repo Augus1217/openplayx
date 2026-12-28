@@ -5,6 +5,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../l10n/generated/app_localizations.dart';
+import '../../shared/adaptive/app_experience.dart';
 import '../../shared/foundations/icons/app_icons.dart';
 import '../../shared/foundations/tokens/app_metrics.dart';
 import '../../shared/components/feedback/app_feedback.dart';
@@ -39,6 +40,7 @@ class AiTextMessage extends StatelessWidget {
             child: Text(l.cancel),
           ),
           ShadButton(
+            autofocus: AppExperience.isTelevision(context),
             onPressed: () => Navigator.pop(context, true),
             child: Text(l.aiOpenExternal),
           ),

@@ -9,6 +9,7 @@ import '../../capabilities/sources/source_manager.dart';
 import '../../capabilities/space/space_model.dart';
 import '../../data/remote_access/social_sign_in.dart';
 import '../../l10n/l10n.dart';
+import '../shared/adaptations/tv/tv_focus_guard.dart';
 import '../shared/adaptive/app_page.dart';
 import '../shared/adaptive/snapshot_navigation.dart';
 import '../shared/components/settings/settings_section.dart';
@@ -1265,11 +1266,13 @@ class _AccountSyncPageState extends State<AccountSyncPage>
             title: status,
             description: hint,
             icon: icon,
-            control: IconButton(
-              key: const ValueKey('space-refresh-connections'),
-              tooltip: l.refresh,
-              icon: const Icon(Icons.refresh),
-              onPressed: _busy ? null : () => _run(sync.loadSpaceOverview),
+            control: TvPageChrome(
+              child: IconButton(
+                key: const ValueKey('space-refresh-connections'),
+                tooltip: l.refresh,
+                icon: const Icon(Icons.refresh),
+                onPressed: _busy ? null : () => _run(sync.loadSpaceOverview),
+              ),
             ),
           ),
         ],

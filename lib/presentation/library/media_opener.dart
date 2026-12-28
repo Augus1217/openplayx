@@ -9,6 +9,7 @@ import '../../capabilities/artwork/artwork_service.dart';
 import '../../capabilities/library/library_service.dart';
 import '../../capabilities/library/media_models.dart';
 import 'media_detail_page.dart';
+import '../shared/adaptive/app_experience.dart';
 import '../settings/billing_page.dart';
 import '../settings/diagnostics_page.dart';
 import '../../capabilities/diagnostics/system_health.dart';
@@ -131,6 +132,7 @@ mixin MediaOpener<T extends StatefulWidget> on State<T> {
                 ),
                 ShadButton(
                   key: const ValueKey('media-open-retry'),
+                  autofocus: AppExperience.isTelevision(dialog),
                   onPressed: () => Navigator.pop(dialog, 'retry'),
                   child: Text(l.retry),
                 ),

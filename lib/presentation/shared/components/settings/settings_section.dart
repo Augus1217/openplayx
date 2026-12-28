@@ -535,18 +535,28 @@ class SettingsMenuRow extends StatefulWidget with SettingsRowContent {
 
 class _SettingsMenuRowState extends State<SettingsMenuRow> {
   final _menu = MenuController();
-  final _firstItemFocus = FocusNode();
+  final _openedItemFocus = FocusNode();
+
+  /// The current choice, or the first item of a menu without one.
+  int get _openedItem {
+    final selected = widget.items.indexWhere((item) => item.selected);
+    return selected < 0 ? 0 : selected;
+  }
 
   void _focusMenu() {
     if (!AppExperience.isTelevision(context)) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _menu.isOpen) _firstItemFocus.requestFocus();
+      if (!mounted || !_menu.isOpen) return;
+      _openedItemFocus.requestFocus();
+      if (_openedItemFocus.context case final item?) {
+        Scrollable.ensureVisible(item, alignment: .5);
+      }
     });
   }
 
   @override
   void dispose() {
-    _firstItemFocus.dispose();
+    _openedItemFocus.dispose();
     super.dispose();
   }
 
@@ -599,11 +609,9 @@ class _SettingsMenuRowState extends State<SettingsMenuRow> {
           ),
         ),
         menuChildren: [
-          for (final item in widget.items)
+          for (final (i, item) in widget.items.indexed)
             MenuItemButton(
-              focusNode: identical(item, widget.items.first)
-                  ? _firstItemFocus
-                  : null,
+              focusNode: i == _openedItem ? _openedItemFocus : null,
               onPressed: item.onSelected,
               trailingIcon: item.selected
                   ? Icon(AppIcons.check, size: 16, color: colors.primary)
