@@ -620,6 +620,7 @@ void main() {
       await worker.reconcile();
       await worker.runBatch();
 
+      expect(registry.contains('tmdb'), isFalse);
       expect(worker.queue.item(media)!['state'], 'completed');
       final ref = library.metadata.association(media)!;
       expect(ref.provider, 'bangumi');

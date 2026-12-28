@@ -53,6 +53,7 @@ class MetadataQueueRunner {
        _clock = clock,
        _usePlatform =
            credentials == null &&
+           registry == null &&
            TmdbConfig.fromSettings(library.metadata.setting).usePlatform,
        _autoBangumi = credentials == null && registry == null,
        _credentials =
