@@ -9071,4 +9071,24 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get catBangumiCapDesc =>
       'البحث عن البيانات الوصفية للأنمي والحلقات ومطابقتها، ويتولى التطبيق الكتابة';
+
+  @override
+  String get serverMetadataPriority => 'مصدر بيانات خادم الوسائط';
+
+  @override
+  String get serverMetadataPriorityDescription =>
+      'اختر ما إذا كان Jellyfin وEmby وPlex يعرضون الأغلفة والأوصاف من الخادم أولاً.';
+
+  @override
+  String get serverMetadataPriorityServer => 'تفضيل بيانات الخادم';
+
+  @override
+  String get serverMetadataPriorityApp => 'التعرف على الجهاز';
+
+  @override
+  String get serverMetadataFallback => 'إكمال البيانات الناقصة تلقائياً';
+
+  @override
+  String get serverMetadataFallbackDescription =>
+      'إكمال الأغلفة أو الأوصاف أو التقييمات أو طاقم العمل الناقصة تلقائياً.';
 }

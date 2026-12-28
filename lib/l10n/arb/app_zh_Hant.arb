@@ -2923,5 +2923,11 @@
   "catBangumiToggle": "內建公開服務，無需設定存取權杖。自動搜尋目前沒有獨立開關。",
   "catBangumiData": "查詢時向 Bangumi 傳送解析出的片名與年份，不傳送檔案內容。",
   "catBangumiCap": "查詢中繼資料",
-  "catBangumiCapDesc": "搜尋、比對動漫與單集資訊；寫入由 App 完成"
+  "catBangumiCapDesc": "搜尋、比對動漫與單集資訊；寫入由 App 完成",
+  "serverMetadataPriority": "媒體伺服器資料來源",
+  "serverMetadataPriorityDescription": "連線 Jellyfin、Emby、Plex 時，優先顯示哪一方整理的封面與簡介。",
+  "serverMetadataPriorityServer": "優先使用伺服器資料",
+  "serverMetadataPriorityApp": "優先由本機識別",
+  "serverMetadataFallback": "自動補全缺失資料",
+  "serverMetadataFallbackDescription": "伺服器缺少封面、簡介、評分或演員資訊時，自動聯網補全。"
 }

@@ -2598,5 +2598,11 @@
   "catBangumiToggle": "خدمة عامة مدمجة؛ لا تتطلب رمز وصول. لا يوجد مفتاح مستقل للبحث التلقائي بعد.",
   "catBangumiData": "ترسل عمليات البحث العنوان والسنة المستخرجين إلى Bangumi، ولا ترسل محتوى الملفات أبدًا.",
   "catBangumiCap": "البحث عن البيانات الوصفية",
-  "catBangumiCapDesc": "البحث عن البيانات الوصفية للأنمي والحلقات ومطابقتها، ويتولى التطبيق الكتابة"
+  "catBangumiCapDesc": "البحث عن البيانات الوصفية للأنمي والحلقات ومطابقتها، ويتولى التطبيق الكتابة",
+  "serverMetadataPriority": "مصدر بيانات خادم الوسائط",
+  "serverMetadataPriorityDescription": "اختر ما إذا كان Jellyfin وEmby وPlex يعرضون الأغلفة والأوصاف من الخادم أولاً.",
+  "serverMetadataPriorityServer": "تفضيل بيانات الخادم",
+  "serverMetadataPriorityApp": "التعرف على الجهاز",
+  "serverMetadataFallback": "إكمال البيانات الناقصة تلقائياً",
+  "serverMetadataFallbackDescription": "إكمال الأغلفة أو الأوصاف أو التقييمات أو طاقم العمل الناقصة تلقائياً."
 }

@@ -8273,6 +8273,25 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get catBangumiCapDesc => '搜索、匹配动漫与分集信息；写入由 App 完成';
+
+  @override
+  String get serverMetadataPriority => '媒体服务器资料来源';
+
+  @override
+  String get serverMetadataPriorityDescription =>
+      '连接 Jellyfin、Emby、Plex 时，优先显示哪一方整理的封面与简介。';
+
+  @override
+  String get serverMetadataPriorityServer => '优先使用服务器资料';
+
+  @override
+  String get serverMetadataPriorityApp => '优先由本机识别';
+
+  @override
+  String get serverMetadataFallback => '自动补全缺失资料';
+
+  @override
+  String get serverMetadataFallbackDescription => '服务器缺少封面、简介、评分或演员信息时，自动联网补全。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -16543,6 +16562,25 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get catBangumiCapDesc => '搜索、匹配动漫与分集信息；写入由 App 完成';
+
+  @override
+  String get serverMetadataPriority => '媒体服务器资料来源';
+
+  @override
+  String get serverMetadataPriorityDescription =>
+      '连接 Jellyfin、Emby、Plex 时，优先显示哪一方整理的封面与简介。';
+
+  @override
+  String get serverMetadataPriorityServer => '优先使用服务器资料';
+
+  @override
+  String get serverMetadataPriorityApp => '优先由本机识别';
+
+  @override
+  String get serverMetadataFallback => '自动补全缺失资料';
+
+  @override
+  String get serverMetadataFallbackDescription => '服务器缺少封面、简介、评分或演员信息时，自动联网补全。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -24818,4 +24856,23 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get catBangumiCapDesc => '搜尋、比對動漫與單集資訊；寫入由 App 完成';
+
+  @override
+  String get serverMetadataPriority => '媒體伺服器資料來源';
+
+  @override
+  String get serverMetadataPriorityDescription =>
+      '連線 Jellyfin、Emby、Plex 時，優先顯示哪一方整理的封面與簡介。';
+
+  @override
+  String get serverMetadataPriorityServer => '優先使用伺服器資料';
+
+  @override
+  String get serverMetadataPriorityApp => '優先由本機識別';
+
+  @override
+  String get serverMetadataFallback => '自動補全缺失資料';
+
+  @override
+  String get serverMetadataFallbackDescription => '伺服器缺少封面、簡介、評分或演員資訊時，自動聯網補全。';
 }

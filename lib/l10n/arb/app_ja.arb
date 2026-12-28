@@ -2598,5 +2598,11 @@
   "catBangumiToggle": "内蔵の公開サービスのため、アクセストークンは不要です。自動検索を個別にオフにする設定はまだありません。",
   "catBangumiData": "解析したタイトルと年のみをBangumiに送信し、ファイル内容は送信しません。",
   "catBangumiCap": "メタデータを検索",
-  "catBangumiCapDesc": "アニメやエピソードのメタデータを検索して照合します。書き込みはアプリが行います"
+  "catBangumiCapDesc": "アニメやエピソードのメタデータを検索して照合します。書き込みはアプリが行います",
+  "serverMetadataPriority": "メディアサーバーの資料ソース",
+  "serverMetadataPriorityDescription": "Jellyfin・Emby・Plex に接続する際、サーバーと本体のどちらのポスターや紹介を優先するか選びます。",
+  "serverMetadataPriorityServer": "サーバーの資料を優先",
+  "serverMetadataPriorityApp": "本体の自動認識を優先",
+  "serverMetadataFallback": "不足している資料を自動補完",
+  "serverMetadataFallbackDescription": "サーバーにポスター・あらすじ・評価・キャストがない場合、自動で補完します。"
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/core/capabilities/metadata_capability.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
+import 'package:openplayx/capabilities/metadata/server_metadata_prefs.dart';
 import 'package:openplayx/presentation/settings/scrape_management_section.dart';
 import 'package:openplayx/capabilities/artwork/artwork_service.dart';
 import 'package:openplayx/capabilities/library/library_service.dart';
@@ -170,4 +171,59 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
   }
+
+  testWidgets(
+    'media server metadata priority defaults to server + fallback enabled and persists changes',
+    (tester) async {
+      final library = LibraryService(sqlite3.openInMemory());
+      addTearDown(library.close);
+      final sources = _QuotaSources();
+      final artwork = _FakeArtwork(sources);
+      addTearDown(artwork.dispose);
+
+      expect(
+        ServerMetadataPrefs.priorityOf(library.metadata),
+        ServerMetadataPriority.server,
+      );
+      expect(ServerMetadataPrefs.fallbackOf(library.metadata), isTrue);
+
+      await tester.pumpWidget(
+        TestApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: ScrapeManagementSection(
+                library: library,
+                sources: sources,
+                artwork: artwork,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('server-metadata-priority')), findsOneWidget);
+      expect(find.byKey(const ValueKey('server-metadata-fallback')), findsOneWidget);
+      expect(find.text('优先使用服务器资料'), findsOneWidget);
+
+      // Toggle fallback switch off and verify persistence.
+      await tester.tap(find.byKey(const ValueKey('server-metadata-fallback')));
+      await tester.pumpAndSettle();
+      expect(ServerMetadataPrefs.fallbackOf(library.metadata), isFalse);
+
+      // Switch priority to App scraping: fallback switch hides and pref persists.
+      await tester.tap(find.text('优先使用服务器资料'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('优先由本机识别').last);
+      await tester.pumpAndSettle();
+
+      expect(
+        ServerMetadataPrefs.priorityOf(library.metadata),
+        ServerMetadataPriority.app,
+      );
+      expect(find.byKey(const ValueKey('server-metadata-fallback')), findsNothing);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
 }

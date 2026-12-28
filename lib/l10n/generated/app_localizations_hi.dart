@@ -8956,4 +8956,24 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get catBangumiCapDesc =>
       'एनीमे और एपिसोड का मेटाडेटा खोजें और मिलान करें; मेटाडेटा लिखने का काम ऐप करता है';
+
+  @override
+  String get serverMetadataPriority => 'मीडिया सर्वर जानकारी स्रोत';
+
+  @override
+  String get serverMetadataPriorityDescription =>
+      'चुनें कि Jellyfin, Emby और Plex पहले सर्वर के पोस्टर व विवरण दिखाएँ या डिवाइस पर पहचानें।';
+
+  @override
+  String get serverMetadataPriorityServer => 'सर्वर की जानकारी पहले';
+
+  @override
+  String get serverMetadataPriorityApp => 'डिवाइस पर पहचान पहले';
+
+  @override
+  String get serverMetadataFallback => 'अधूरी जानकारी अपने आप भरें';
+
+  @override
+  String get serverMetadataFallbackDescription =>
+      'सर्वर पर पोस्टर, विवरण, रेटिंग या कलाकार न होने पर अपने आप ऑनलाइन भरें।';
 }

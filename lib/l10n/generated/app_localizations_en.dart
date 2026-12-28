@@ -8990,4 +8990,24 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get catBangumiCapDesc =>
       'Search and match anime and episode metadata; the App does the writing';
+
+  @override
+  String get serverMetadataPriority => 'Media server metadata';
+
+  @override
+  String get serverMetadataPriorityDescription =>
+      'Choose whether Jellyfin, Emby, and Plex show artwork and details from your server first.';
+
+  @override
+  String get serverMetadataPriorityServer => 'Prefer server details';
+
+  @override
+  String get serverMetadataPriorityApp => 'Prefer local matching';
+
+  @override
+  String get serverMetadataFallback => 'Fill in missing details';
+
+  @override
+  String get serverMetadataFallbackDescription =>
+      'Automatically fill in missing posters, overviews, ratings, or cast when your server doesn\'t have them.';
 }

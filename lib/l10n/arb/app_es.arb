@@ -2598,5 +2598,11 @@
   "catBangumiToggle": "Servicio público integrado; no requiere token de acceso. La búsqueda automática aún no tiene un interruptor propio.",
   "catBangumiData": "Las búsquedas envían a Bangumi el título y el año detectados, nunca el contenido de los archivos.",
   "catBangumiCap": "Buscar metadatos",
-  "catBangumiCapDesc": "Busca e identifica metadatos de anime y episodios; la escritura la realiza la aplicación"
+  "catBangumiCapDesc": "Busca e identifica metadatos de anime y episodios; la escritura la realiza la aplicación",
+  "serverMetadataPriority": "Fuente de datos del servidor",
+  "serverMetadataPriorityDescription": "Elige si Jellyfin, Emby y Plex muestran primero las portadas y sinopsis de tu servidor.",
+  "serverMetadataPriorityServer": "Usar datos del servidor",
+  "serverMetadataPriorityApp": "Reconocer en el dispositivo",
+  "serverMetadataFallback": "Completar datos faltantes",
+  "serverMetadataFallbackDescription": "Completa automáticamente pósteres, sinopsis, calificaciones o reparto cuando falten en el servidor."
 }

@@ -393,10 +393,18 @@ class _FileSourceBrowserPageState extends State<FileSourceBrowserPage> {
                       child: Text(l.loadMore),
                     );
                   final entry = entries[index];
+                  final isFileSource =
+                      widget.manager.configs
+                          .where((c) => c.id == widget.sourceId)
+                          .firstOrNull
+                          ?.isFileSource ??
+                      true;
                   // Files outside the scan extensions (pdf, zip, ...) are listed
-                  // for context but can't be played.
+                  // for context but can't be played; media servers (Jellyfin,
+                  // Emby, Plex, DLNA) expose display titles without extensions.
                   final playable =
                       entry.isFolder ||
+                      !isFileSource ||
                       matchesScanExtension(
                         entry.name,
                         widget.manager.scanExtensions,

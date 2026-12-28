@@ -9179,4 +9179,24 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get catBangumiCapDesc =>
       'Поиск и подбор метаданных аниме и серий; запись выполняет приложение';
+
+  @override
+  String get serverMetadataPriority => 'Источник данных медиасервера';
+
+  @override
+  String get serverMetadataPriorityDescription =>
+      'Выберите, показывать ли сначала обложки и описания с Jellyfin, Emby и Plex или определять локально.';
+
+  @override
+  String get serverMetadataPriorityServer => 'Данные сервера';
+
+  @override
+  String get serverMetadataPriorityApp => 'Локальное определение';
+
+  @override
+  String get serverMetadataFallback => 'Дополнять недостающие данные';
+
+  @override
+  String get serverMetadataFallbackDescription =>
+      'Автоматически дополнять отсутствующие постеры, описания, оценки и актёров.';
 }

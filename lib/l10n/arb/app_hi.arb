@@ -2598,5 +2598,11 @@
   "catBangumiToggle": "बिल्ट-इन सार्वजनिक सेवा; ऐक्सेस टोकन ज़रूरी नहीं है। अपने-आप खोजने के लिए अभी अलग से कोई स्विच नहीं है।",
   "catBangumiData": "खोज में सिर्फ़ पहचाना गया शीर्षक और साल Bangumi को भेजा जाता है, फ़ाइल की सामग्री कभी नहीं।",
   "catBangumiCap": "मेटाडेटा खोजें",
-  "catBangumiCapDesc": "एनीमे और एपिसोड का मेटाडेटा खोजें और मिलान करें; मेटाडेटा लिखने का काम ऐप करता है"
+  "catBangumiCapDesc": "एनीमे और एपिसोड का मेटाडेटा खोजें और मिलान करें; मेटाडेटा लिखने का काम ऐप करता है",
+  "serverMetadataPriority": "मीडिया सर्वर जानकारी स्रोत",
+  "serverMetadataPriorityDescription": "चुनें कि Jellyfin, Emby और Plex पहले सर्वर के पोस्टर व विवरण दिखाएँ या डिवाइस पर पहचानें।",
+  "serverMetadataPriorityServer": "सर्वर की जानकारी पहले",
+  "serverMetadataPriorityApp": "डिवाइस पर पहचान पहले",
+  "serverMetadataFallback": "अधूरी जानकारी अपने आप भरें",
+  "serverMetadataFallbackDescription": "सर्वर पर पोस्टर, विवरण, रेटिंग या कलाकार न होने पर अपने आप ऑनलाइन भरें।"
 }

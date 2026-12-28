@@ -21,12 +21,16 @@ void main() {
   late String transcodingUrl;
   late int bytesRequested;
   late List<Uri> hlsRequests;
+  late String? playbackErrorCode;
+  late String? playbackSourceIdOverride;
   setUp(() async {
     negotiations = [];
     stopped = [];
     reports = [];
     bytesRequested = 0;
     hlsRequests = [];
+    playbackErrorCode = null;
+    playbackSourceIdOverride = null;
     transcodingUrl = '/base/Videos/movie/stream.ts?VideoCodec=copy&AudioCodec=copy&ApiKey=secret';
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     plugin = JellyfinPlugin(
@@ -133,9 +137,10 @@ void main() {
           negotiations.add(body);
           response = {
             'PlaySessionId': 'session-${negotiations.length}',
+            if (playbackErrorCode != null) 'ErrorCode': playbackErrorCode,
             'MediaSources': [
               {
-                'Id': 'source',
+                'Id': playbackSourceIdOverride ?? 'source',
                 'Container': 'mp4',
                 'SupportsDirectPlay': body['EnableDirectPlay'],
                 'SupportsTranscoding': transcodingUrl.isNotEmpty,
@@ -456,6 +461,50 @@ void main() {
       );
       expect(stopped, ['session-2']);
       await direct.release();
+    });
+
+    test('PlaybackInfo maps NotAllowed and NoCompatibleStream instead of notFound', () async {
+      playbackErrorCode = 'NotAllowed';
+      await expectLater(
+        resolve(),
+        throwsA(
+          isA<PluginException>().having((e) => e.code, 'code', 'permissionDenied'),
+        ),
+      );
+
+      playbackErrorCode = 'NoCompatibleStream';
+      await expectLater(
+        resolve(),
+        throwsA(
+          isA<PluginException>().having((e) => e.code, 'code', 'unsupported'),
+        ),
+      );
+    });
+
+    test('PlaybackInfo falls back to single returned MediaSource when Id differs', () async {
+      playbackSourceIdOverride = 'dynamic-strm-source-id';
+      final stream = await resolve();
+      expect(stream.playbackMethod, 'DirectPlay');
+      await stream.release();
+    });
+
+    test('PlaybackInfo declares Embed and External SubtitleProfiles so embedded subtitles DirectPlay', () async {
+      final stream = await resolve();
+      final profile = negotiations.last['DeviceProfile'] as Map<String, dynamic>;
+      final subs = (profile['SubtitleProfiles'] as List).cast<Map<String, dynamic>>();
+      for (final fmt in const ['subrip', 'srt', 'ass', 'pgssub']) {
+        expect(
+          subs.any((s) => s['Format'] == fmt && s['Method'] == 'Embed'),
+          isTrue,
+          reason: 'Missing Embed SubtitleProfile for $fmt',
+        );
+        expect(
+          subs.any((s) => s['Format'] == fmt && s['Method'] == 'External'),
+          isTrue,
+          reason: 'Missing External SubtitleProfile for $fmt',
+        );
+      }
+      await stream.release();
     });
   });
 }

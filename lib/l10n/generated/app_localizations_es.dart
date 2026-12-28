@@ -9163,4 +9163,24 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get catBangumiCapDesc =>
       'Busca e identifica metadatos de anime y episodios; la escritura la realiza la aplicación';
+
+  @override
+  String get serverMetadataPriority => 'Fuente de datos del servidor';
+
+  @override
+  String get serverMetadataPriorityDescription =>
+      'Elige si Jellyfin, Emby y Plex muestran primero las portadas y sinopsis de tu servidor.';
+
+  @override
+  String get serverMetadataPriorityServer => 'Usar datos del servidor';
+
+  @override
+  String get serverMetadataPriorityApp => 'Reconocer en el dispositivo';
+
+  @override
+  String get serverMetadataFallback => 'Completar datos faltantes';
+
+  @override
+  String get serverMetadataFallbackDescription =>
+      'Completa automáticamente pósteres, sinopsis, calificaciones o reparto cuando falten en el servidor.';
 }

@@ -22,6 +22,7 @@ import '../artwork/artwork_service.dart';
 import '../library/library_service.dart';
 import 'media_name_parser.dart';
 import 'metadata_service.dart';
+import 'server_metadata_prefs.dart';
 import '../../l10n/l10n.dart';
 
 typedef MetadataCredentialReader = Future<String?> Function();
@@ -670,8 +671,14 @@ class MetadataQueueRunner {
       }
       selected = library.metadata.association(media);
     }
+    final serverPriority = ServerMetadataPrefs.priorityOf(library.metadata);
+    final serverFallback = ServerMetadataPrefs.fallbackOf(library.metadata);
+    final reuseServer =
+        selected != null &&
+        selected.provider.startsWith('server:') &&
+        serverPriority == ServerMetadataPriority.server;
     if (selected != null &&
-        (selected.provider.startsWith('server:') ||
+        (reuseServer ||
             selected.provider.startsWith('nfo:') ||
             selected.provider.startsWith('local:') ||
             library.metadata
@@ -682,15 +689,33 @@ class MetadataQueueRunner {
                       library.metadata.compatible(r, selected!),
                 ))) {
       // Reuse existing server/NFO organization, without launching a title search.
-      final fields = library.metadata.fields(media);
-      if (selected.provider.startsWith('server:') &&
+      var fields = library.metadata.fields(media);
+      if (reuseServer &&
           (fields['overview'] == null ||
+              fields['cast'] == null ||
+              fields['ratings'] == null ||
               library.metadata.selectedArtwork(media) == null)) {
         if (!allowOnline) {
           await _finish(media, owner, 'queued', phase: 1);
           return;
         }
         await service.refresh(media);
+        fields = library.metadata.fields(media);
+      }
+      // Best-effort TMDB enrichment for media servers (Jellyfin/Emby/Plex)
+      // when enabled and server metadata is missing cover, overview, ratings,
+      // or cast. Applied at authority 100 (< server 300) with select=false so
+      // server fields and ItemId associations are never overwritten.
+      if (reuseServer &&
+          serverFallback &&
+          allowOnline &&
+          _configured &&
+          service.registry.contains('tmdb') &&
+          (fields['overview'] == null ||
+              library.metadata.artworkCandidates(media).isEmpty ||
+              fields['ratings'] == null ||
+              fields['cast'] == null)) {
+        await _enrichServerFromTmdb(media, selected, service);
       }
       if (!allowOnline &&
           library.metadata
@@ -1015,6 +1040,110 @@ class MetadataQueueRunner {
       return;
     }
     await _finish(media, owner, 'unmatched', phase: 1, error: 'extraNoHost');
+  }
+
+  Future<void> _enrichServerFromTmdb(
+    String media,
+    MetadataRef selected,
+    MetadataService service,
+  ) async {
+    if (selected.kind != MediaKind.movie && selected.kind != MediaKind.series) {
+      return;
+    }
+    try {
+      MetadataRef? tmdbRef;
+      for (final obs in library.metadata.observations(media)) {
+        for (final ext in obs.externalIds) {
+          if ((ext.provider == 'tmdb' || ext.provider == 'themoviedb') &&
+              ext.id.isNotEmpty) {
+            tmdbRef = MetadataRef('tmdb', selected.kind, ext.id);
+            break;
+          }
+        }
+        if (tmdbRef != null) break;
+      }
+
+      if (tmdbRef == null) {
+        final fields = library.metadata.fields(media);
+        final unscraped =
+            fields['overview'] == null &&
+            library.metadata.artworkCandidates(media).isEmpty;
+        if (!unscraped) return;
+        final rawTitle = (fields['title'] as String? ?? '').trim();
+        if (rawTitle.isEmpty) return;
+        final parsed = const MediaNameParser().parse(rawTitle);
+        final query = parsed.title.trim().isNotEmpty ? parsed.title : rawTitle;
+        final year = (fields['year'] as int?) ?? parsed.year;
+        final searchRes = await service.registry.lookup(
+          'tmdb',
+          MetadataRequest(
+            action: MetadataAction.search,
+            kind: selected.kind,
+            query: query,
+            year: year,
+            language: service.language,
+          ),
+        );
+        if (searchRes.records.isEmpty) return;
+        if (searchRes.records.length == 1) {
+          tmdbRef = searchRes.records.single.ref;
+        } else {
+          final norm = query.toLowerCase();
+          final exact = searchRes.records
+              .where((r) => r.title.toLowerCase() == norm)
+              .firstOrNull;
+          tmdbRef = exact?.ref;
+        }
+      }
+      if (tmdbRef == null) return;
+
+      final detailRes = await service.registry.lookup(
+        'tmdb',
+        MetadataRequest(
+          action: MetadataAction.details,
+          kind: selected.kind,
+          ref: tmdbRef,
+          language: service.language,
+        ),
+      );
+      if (detailRes.records.length != 1) return;
+      final detail = detailRes.records.single;
+      // Tag the enrichment record with the selected server ref so
+      // MetadataRepository.compatible() includes it during rebuild().
+      final tagged = MetadataRecord(
+        ref: detail.ref,
+        fields: detail.fields,
+        language: detail.language,
+        externalIds: [
+          ...detail.externalIds,
+          if (!detail.externalIds.any((e) => e.key == selected.key)) selected,
+        ],
+        artwork: detail.artwork,
+        children: detail.children,
+        warnings: detail.warnings,
+        contentRevision: detail.contentRevision,
+      );
+      await library.write(_applyServerEnrichment, (media, tagged));
+    } catch (_) {
+      // Best-effort enrichment: server metadata remains intact on TMDB errors.
+    }
+  }
+
+  static void _applyServerEnrichment(
+    LibraryWriteScope scope,
+    (String media, MetadataRecord record) a,
+  ) {
+    final (media, record) = a;
+    final repo = scope.get<LibraryService>().metadata;
+    repo.apply(
+      media,
+      record,
+      sourceKey: 'tmdb',
+      authority: 100,
+      expectedRevision: repo.revision(media),
+      operationId: 'enrich-tmdb-${DateTime.now().microsecondsSinceEpoch}',
+      select: false,
+    );
   }
 
   void stop() {

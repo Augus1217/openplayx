@@ -17,6 +17,7 @@ import '../../core/capabilities/source_capability.dart';
 import '../../core/capabilities/metadata_capability.dart';
 import '../../data/configuration/configuration_database.dart';
 import '../../data/metadata/metadata_repository.dart';
+import '../metadata/server_metadata_prefs.dart';
 import '../../data/library/library_database.dart';
 import '../../data/library/library_work_executor.dart';
 import 'library_work_executor.dart';
@@ -657,14 +658,16 @@ class LibraryService {
     final record = metadataFromSource(info, entry.ref.instanceId);
     final selected = metadata.association(media);
     if (selected != null && !metadata.compatible(record, selected)) return;
+    final preferApp =
+        ServerMetadataPrefs.priorityOf(metadata) == ServerMetadataPriority.app;
     metadata.apply(
       media,
       record,
       sourceKey: 'server:${entry.ref.instanceId}',
-      authority: 300,
+      authority: preferApp ? 50 : 300,
       expectedRevision: metadata.revision(media),
       operationId: _id(),
-      select: selected == null,
+      select: !preferApp && selected == null,
     );
   }
 

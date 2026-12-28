@@ -4,8 +4,9 @@ abstract final class MediaScore {
   /// `{source: {value, max}}` [ratings]; null when TMDB has none.
   static double? of(Object? ratings) {
     if (ratings is! Map) return null;
-    // Kodi and tinyMediaManager write `themoviedb` in NFO files.
-    for (final key in const ['tmdb', 'themoviedb', 'bangumi']) {
+    // Kodi and tinyMediaManager write `themoviedb` in NFO files; media servers
+    // (Jellyfin/Emby/Plex) fall back to `server` when online ratings are absent.
+    for (final key in const ['tmdb', 'themoviedb', 'bangumi', 'server']) {
       final rating = ratings[key];
       if (rating is! Map) continue;
       final value = rating['value'], max = rating['max'] ?? 10;

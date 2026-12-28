@@ -15711,6 +15711,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Search and match anime and episode metadata; the App does the writing'**
   String get catBangumiCapDesc;
+
+  /// No description provided for @serverMetadataPriority.
+  ///
+  /// In en, this message translates to:
+  /// **'Media server metadata'**
+  String get serverMetadataPriority;
+
+  /// No description provided for @serverMetadataPriorityDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose whether Jellyfin, Emby, and Plex show artwork and details from your server first.'**
+  String get serverMetadataPriorityDescription;
+
+  /// No description provided for @serverMetadataPriorityServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Prefer server details'**
+  String get serverMetadataPriorityServer;
+
+  /// No description provided for @serverMetadataPriorityApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Prefer local matching'**
+  String get serverMetadataPriorityApp;
+
+  /// No description provided for @serverMetadataFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill in missing details'**
+  String get serverMetadataFallback;
+
+  /// No description provided for @serverMetadataFallbackDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatically fill in missing posters, overviews, ratings, or cast when your server doesn\'t have them.'**
+  String get serverMetadataFallbackDescription;
 }
 
 class _AppLocalizationsDelegate

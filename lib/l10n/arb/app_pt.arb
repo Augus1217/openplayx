@@ -2598,5 +2598,11 @@
   "catBangumiToggle": "Serviço público integrado; não requer token de acesso. A busca automática ainda não tem um controle separado.",
   "catBangumiData": "As buscas enviam ao Bangumi o título e o ano identificados, nunca o conteúdo dos arquivos.",
   "catBangumiCap": "Buscar metadados",
-  "catBangumiCapDesc": "Pesquisa e associa metadados de animes e episódios; a gravação é feita pelo app"
+  "catBangumiCapDesc": "Pesquisa e associa metadados de animes e episódios; a gravação é feita pelo app",
+  "serverMetadataPriority": "Origem dos dados do servidor",
+  "serverMetadataPriorityDescription": "Escolha se Jellyfin, Emby e Plex exibem primeiro as capas e sinopses do servidor.",
+  "serverMetadataPriorityServer": "Usar dados do servidor",
+  "serverMetadataPriorityApp": "Reconhecer no dispositivo",
+  "serverMetadataFallback": "Completar dados ausentes",
+  "serverMetadataFallbackDescription": "Completa automaticamente capas, sinopses, notas ou elenco quando faltarem no servidor."
 }

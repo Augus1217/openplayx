@@ -586,14 +586,16 @@ class JellyfinPlugin
   @override
   Future<void> coolDown() => http.coolDown();
   static const _fields =
-      'MediaSourceCount,ParentId,Overview,Genres,ProviderIds,OriginalTitle';
+      'MediaSourceCount,ParentId,Overview,Genres,ProviderIds,OriginalTitle,'
+      'OfficialRating,PremiereDate,RunTimeTicks,CommunityRating,CriticRating,'
+      'ProductionLocations,People';
   final _metadata = <String, ({SourceMediaInfo info, DateTime at})>{};
   final _browsePending = <String, Future<BrowseResult>>{};
   final _lookupPending = <String, Future<SourceMediaInfo?>>{};
   bool _closed = false;
 
   SourceMediaInfo? _remember(Map<String, dynamic> item) {
-    final info = _jellyfinInfo(item);
+    final info = _jellyfinInfo(item, sourceId: config.id);
     if (info != null && !_closed) {
       _metadata.remove(info.id);
       _metadata[info.id] = (info: info, at: DateTime.now());
@@ -751,15 +753,36 @@ class JellyfinPlugin
     'DirectPlayProfiles': [
       {
         'Type': 'Video',
-        'Container': 'mp4,mkv,webm,avi,mov,ts,m2ts',
+        'Container':
+            'mp4,mkv,webm,avi,mov,ts,mpegts,m2ts,mts,m4v,mpg,mpeg,vob,flv,wmv,asf,3gp',
         'VideoCodec': fallback
             ? 'h264'
             : 'h264,hevc,vvc,av1,vp8,vp9,mpeg2video,mpeg4,vc1',
         'AudioCodec': fallback
             ? 'aac'
-            : 'aac,ac3,eac3,dts,truehd,flac,opus,vorbis,mp3',
+            : 'aac,ac3,eac3,dts,truehd,flac,opus,vorbis,mp3,mp2,alac,pcm_s16le,pcm_s24le',
       },
       {'Type': 'Audio', 'Container': 'mp3,flac,ogg,opus,m4a,aac,wav'},
+    ],
+    'SubtitleProfiles': [
+      for (final format in const [
+        'srt',
+        'subrip',
+        'ass',
+        'ssa',
+        'vtt',
+        'webvtt',
+        'pgssub',
+        'dvdsub',
+        'dvbsub',
+        'mov_text',
+        'ttml',
+        'smi',
+        'sub',
+      ]) ...[
+        {'Format': format, 'Method': 'Embed'},
+        {'Format': format, 'Method': 'External'},
+      ],
     ],
     'TranscodingProfiles': [
       {
@@ -974,13 +997,45 @@ class JellyfinPlugin
         'DeviceProfile': _profile(fallback),
       },
     ) as Map<String, dynamic>;
+    final errorCode = info['ErrorCode'] as String?;
+    if (errorCode != null) {
+      throw switch (errorCode) {
+        'NotAllowed' => PluginException(
+          'permissionDenied',
+          appStrings.errPathDenied,
+        ),
+        'RateLimitExceeded' => PluginException(
+          'rateLimited',
+          appStrings.errCannotConnectService,
+          retryable: true,
+        ),
+        'NoCompatibleStream' => PluginException(
+          'unsupported',
+          appStrings.errNoPlayableVersion,
+        ),
+        _ => PluginException(
+          'unsupported',
+          appStrings.errNoPlayableVersion,
+          reason: 'server_error',
+        ),
+      };
+    }
     final sources = (info['MediaSources'] as List? ?? [])
         .cast<Map<String, dynamic>>();
-    final source = sources.where((s) => s['Id'] == sourceId).firstOrNull;
-    if (source == null || info['ErrorCode'] != null) {
+    final source =
+        sources.where((s) => s['Id'] == sourceId).firstOrNull ??
+        (sources.length == 1 ? sources.single : null);
+    if (source == null) {
       throw PluginException('notFound', appStrings.errNoPlayableVersion);
     }
-    final session = _session(id, sourceId, info['PlaySessionId'] as String?);
+    final resolvedSourceId = (source['Id'] as String?)?.isNotEmpty == true
+        ? source['Id'] as String
+        : sourceId;
+    final session = _session(
+      id,
+      resolvedSourceId,
+      info['PlaySessionId'] as String?,
+    );
     final sessionId = session.id;
     PlayableStream? stream;
     try {
@@ -990,7 +1045,7 @@ class JellyfinPlugin
           'Videos/$id/stream',
           query: {
             'Static': 'true',
-            'MediaSourceId': sourceId,
+            'MediaSourceId': resolvedSourceId,
             'PlaySessionId': ?sessionId,
           },
           filename: 'media.${source['Container'] ?? 'bin'}',
@@ -1259,12 +1314,22 @@ class JellyfinPlugin
     required int maxBytes,
   }) async {
     final parts = checkServerArtwork(config.id, ref, context, maxBytes);
+    final kind = parts[1];
+    final imageType = switch (kind) {
+      'poster' => 'Primary',
+      'logo' => 'Logo',
+      _ => 'Backdrop',
+    };
     return http.attachment(
-      'Items/${Uri.encodeComponent(parts[2])}/Images/${parts[1] == 'poster' ? 'Primary' : 'Backdrop'}/0',
+      'Items/${Uri.encodeComponent(parts[2])}/Images/$imageType/0',
       maxBytes: maxBytes,
       query: {
-        'MaxWidth': parts[1] == 'poster' ? '780' : '1920',
-        'Quality': '85',
+        'MaxWidth': switch (kind) {
+          'poster' => '780',
+          'logo' => '800',
+          _ => '1920',
+        },
+        if (kind != 'logo') 'Quality': '85',
       },
     );
   }
@@ -1345,26 +1410,38 @@ class PlexPlugin
     checkOwnership(config.id, request.node, context);
     if (request.node?.id.startsWith('versions:') == true) {
       final json = await http.json(request.node!.id.substring(9));
-      final parts = _parts(json);
       final metadata = (json['MediaContainer']['Metadata'] as List)
           .cast<Map<String, dynamic>>()
           .first;
-      return pageEntries(
-        parts.indexed
-            .map(
-              (pair) => SourceEntry(
-                ResourceRef(config.id, 'part:${pair.$2['key']}'),
-                appStrings.plexPartLabel(
-                  pair.$1 + 1,
-                  '${pair.$2['container'] ?? appStrings.plexPartMedia}',
-                ),
-                isFolder: false,
-                media: _plexInfo(metadata),
+      final ratingKey = metadata['ratingKey']?.toString();
+      final mediaInfo = _plexInfo(metadata);
+      final entries = <SourceEntry>[];
+      var displayIndex = 0;
+      final mediaList = (metadata['Media'] as List? ?? const [])
+          .cast<Map<String, dynamic>>();
+      for (var mIdx = 0; mIdx < mediaList.length; mIdx++) {
+        final parts = (mediaList[mIdx]['Part'] as List? ?? const [])
+            .cast<Map<String, dynamic>>();
+        for (var pIdx = 0; pIdx < parts.length; pIdx++) {
+          final part = parts[pIdx];
+          final partKey = part['key'] as String;
+          final refId = ratingKey != null && ratingKey.isNotEmpty
+              ? 'part:$ratingKey:$mIdx:$pIdx:$partKey'
+              : 'part:$partKey';
+          entries.add(
+            SourceEntry(
+              ResourceRef(config.id, refId),
+              appStrings.plexPartLabel(
+                ++displayIndex,
+                '${part['container'] ?? appStrings.plexPartMedia}',
               ),
-            )
-            .toList(),
-        request,
-      );
+              isFolder: false,
+              media: mediaInfo,
+            ),
+          );
+        }
+      }
+      return pageEntries(entries, request);
     }
     final root = request.node == null && request.search == null;
     final path = request.search != null
@@ -1405,7 +1482,32 @@ class PlexPlugin
   ) async {
     checkOwnership(config.id, request.resource, context);
     if (request.resource.id.startsWith('part:')) {
-      return http.stream(request.resource.id.substring(5));
+      final rest = request.resource.id.substring(5);
+      final match = RegExp(r'^([^:]+):(\d+):(\d+):(/.*)$').firstMatch(rest);
+      if (match == null) {
+        return http.stream(rest);
+      }
+      final ratingKey = match.group(1)!;
+      final mediaIndex = int.parse(match.group(2)!);
+      final partIndex = int.parse(match.group(3)!);
+      final partKey = match.group(4)!;
+      final opened = await http.stream(partKey);
+      return _wrapPlexStream(
+        opened,
+        ratingKey: ratingKey,
+        playbackMethod: 'DirectPlay',
+        fallback: () => _transcode(
+          ratingKey,
+          mediaIndex: mediaIndex,
+          partIndex: partIndex,
+        ),
+        lighter: (lines) => _transcode(
+          ratingKey,
+          maxLines: lines,
+          mediaIndex: mediaIndex,
+          partIndex: partIndex,
+        ),
+      );
     }
     final json = await http.json(request.resource.id);
     final parts = _parts(json);
@@ -1496,14 +1598,19 @@ class PlexPlugin
     );
   }
 
-  Future<PlayableStream> _transcode(String ratingKey, {int? maxLines}) async {
+  Future<PlayableStream> _transcode(
+    String ratingKey, {
+    int? maxLines,
+    int mediaIndex = 0,
+    int partIndex = 0,
+  }) async {
     final sessionId =
         'opx-${DateTime.now().microsecondsSinceEpoch}-${++_transcodeSeq}';
     final query = <String, String>{
       'hasMDE': '1',
       'path': '/library/metadata/$ratingKey',
-      'mediaIndex': '0',
-      'partIndex': '0',
+      'mediaIndex': '$mediaIndex',
+      'partIndex': '$partIndex',
       'protocol': 'hls',
       'fastSeek': '1',
       'directPlay': '0',
@@ -1620,7 +1727,7 @@ class PlexPlugin
   Future<void> dispose() async => http.close();
 }
 
-SourceMediaInfo? _jellyfinInfo(Map<String, dynamic> item) {
+SourceMediaInfo? _jellyfinInfo(Map<String, dynamic> item, {String? sourceId}) {
   if (item['Id'] == null ||
       ![
         'Movie',
@@ -1633,6 +1740,57 @@ SourceMediaInfo? _jellyfinInfo(Map<String, dynamic> item) {
       ].contains(item['Type'])) {
     return null;
   }
+  final premiere = item['PremiereDate'];
+  final airDate = premiere is String && premiere.length >= 10
+      ? premiere.substring(0, 10)
+      : null;
+  final ticks = item['RunTimeTicks'];
+  final runtime = ticks is num && ticks >= 600000000
+      ? ticks ~/ 600000000
+      : null;
+  final countries = [
+    for (final c in item['ProductionLocations'] as List? ?? const [])
+      if (c is String && c.trim().isNotEmpty) c.trim(),
+  ];
+  String? personProfile(Map p) {
+    if (sourceId == null) return null;
+    final pid = p['Id'];
+    final tag = p['PrimaryImageTag'];
+    if (pid is String && pid.isNotEmpty && tag is String && tag.isNotEmpty) {
+      return 'source-artwork:$sourceId:artwork:poster:$pid';
+    }
+    return null;
+  }
+  final people = (item['People'] as List? ?? const []).whereType<Map>();
+  final cast = <Map<String, dynamic>>[
+    for (final p in people)
+      if (p['Type'] == 'Actor' &&
+          p['Name'] is String &&
+          (p['Name'] as String).trim().isNotEmpty)
+        {
+          'name': (p['Name'] as String).trim(),
+          if (p['Role'] is String && (p['Role'] as String).trim().isNotEmpty)
+            'role': (p['Role'] as String).trim(),
+          'profile': ?personProfile(p),
+        },
+  ];
+  final directors = <String>[];
+  final directorProfiles = <String, String>{};
+  for (final p in people) {
+    if (p['Type'] == 'Director' &&
+        p['Name'] is String &&
+        (p['Name'] as String).trim().isNotEmpty) {
+      final name = (p['Name'] as String).trim();
+      directors.add(name);
+      final profile = personProfile(p);
+      if (profile != null) directorProfiles[name] = profile;
+    }
+  }
+  final communityRating = item['CommunityRating'];
+  final ratings = <String, dynamic>{
+    if (communityRating is num && communityRating > 0)
+      'server': {'value': communityRating.toDouble(), 'max': 10},
+  };
   return SourceMediaInfo(
     id: item['Id'] as String,
     title: item['Name'] as String? ?? appStrings.untitled,
@@ -1648,11 +1806,19 @@ SourceMediaInfo? _jellyfinInfo(Map<String, dynamic> item) {
     artworkTypes: [
       if ((item['ImageTags'] as Map?)?.containsKey('Primary') == true) 'poster',
       if ((item['BackdropImageTags'] as List?)?.isNotEmpty == true) 'backdrop',
+      if ((item['ImageTags'] as Map?)?.containsKey('Logo') == true) 'logo',
     ],
     metadata: {
       if (item['Overview'] != null) 'overview': item['Overview'],
       if (item['OriginalTitle'] != null) 'originalTitle': item['OriginalTitle'],
       if (item['Genres'] != null) 'genres': item['Genres'],
+      'airDate': ?airDate,
+      'runtime': ?runtime,
+      if (countries.isNotEmpty) 'countries': countries,
+      if (cast.isNotEmpty) 'cast': cast.take(100).toList(),
+      if (directors.isNotEmpty) 'directors': directors,
+      if (directorProfiles.isNotEmpty) 'directorProfiles': directorProfiles,
+      if (ratings.isNotEmpty) 'ratings': ratings,
       'certification': ?MediaAgeRating.clean(item['OfficialRating']),
     },
     externalIds: {
@@ -1668,6 +1834,45 @@ SourceMediaInfo? _jellyfinInfo(Map<String, dynamic> item) {
 SourceMediaInfo? _plexInfo(Map<String, dynamic> item) {
   final id = item['ratingKey']?.toString();
   if (id == null) return null;
+  final air = item['originallyAvailableAt'];
+  final airDate = air is String && air.length >= 10 ? air.substring(0, 10) : null;
+  final durationMs = item['duration'];
+  final runtime = durationMs is num && durationMs >= 60000
+      ? durationMs ~/ 60000
+      : null;
+  final genres = [
+    for (final g in item['Genre'] as List? ?? const [])
+      if (g is Map && g['tag'] is String && (g['tag'] as String).trim().isNotEmpty)
+        (g['tag'] as String).trim(),
+  ];
+  final countries = [
+    for (final c in item['Country'] as List? ?? const [])
+      if (c is Map && c['tag'] is String && (c['tag'] as String).trim().isNotEmpty)
+        (c['tag'] as String).trim(),
+  ];
+  final cast = <Map<String, dynamic>>[
+    for (final r in item['Role'] as List? ?? const [])
+      if (r is Map && r['tag'] is String && (r['tag'] as String).trim().isNotEmpty)
+        {
+          'name': (r['tag'] as String).trim(),
+          if (r['role'] is String && (r['role'] as String).trim().isNotEmpty)
+            'role': (r['role'] as String).trim(),
+        },
+  ];
+  final directors = <String>[
+    for (final d in item['Director'] as List? ?? const [])
+      if (d is Map && d['tag'] is String && (d['tag'] as String).trim().isNotEmpty)
+        (d['tag'] as String).trim(),
+  ];
+  final collections = (item['Collection'] as List? ?? const []).whereType<Map>();
+  final firstCollection = collections
+      .where((c) => c['tag'] is String && (c['tag'] as String).trim().isNotEmpty)
+      .firstOrNull;
+  final score = item['audienceRating'] ?? item['rating'];
+  final ratings = <String, dynamic>{
+    if (score is num && score > 0)
+      'server': {'value': score.toDouble(), 'max': 10},
+  };
   return SourceMediaInfo(
     id: id,
     title: item['title'] as String? ?? appStrings.untitled,
@@ -1687,6 +1892,18 @@ SourceMediaInfo? _plexInfo(Map<String, dynamic> item) {
     metadata: {
       if (item['summary'] != null) 'overview': item['summary'],
       if (item['originalTitle'] != null) 'originalTitle': item['originalTitle'],
+      if (genres.isNotEmpty) 'genres': genres,
+      'airDate': ?airDate,
+      'runtime': ?runtime,
+      if (countries.isNotEmpty) 'countries': countries,
+      if (cast.isNotEmpty) 'cast': cast.take(100).toList(),
+      if (directors.isNotEmpty) 'directors': directors,
+      if (firstCollection != null)
+        'collection': {
+          'id': '${firstCollection['id'] ?? firstCollection['tag']}',
+          'name': (firstCollection['tag'] as String).trim(),
+        },
+      if (ratings.isNotEmpty) 'ratings': ratings,
       'certification': ?MediaAgeRating.clean(item['contentRating']),
     },
     externalIds: {
@@ -1727,7 +1944,7 @@ List<String> checkServerArtwork(
   checkOwnership(instance, ref, context);
   if (maxBytes < 1 ||
       maxBytes > 20 * 1024 * 1024 ||
-      !RegExp(r'^artwork:(poster|backdrop):[A-Za-z0-9_-]{1,128}$')
+      !RegExp(r'^artwork:(poster|backdrop|logo):[A-Za-z0-9_-]{1,128}$')
           .hasMatch(ref.id)) {
     throw PluginException(
       'permissionDenied',

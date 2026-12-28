@@ -7,6 +7,7 @@ import '../../capabilities/sources/source_manager.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../capabilities/artwork/artwork_service.dart';
 import '../../capabilities/library/library_service.dart';
+import '../../capabilities/metadata/server_metadata_prefs.dart';
 import '../shared/components/settings/settings_adaptive.dart';
 import '../shared/components/settings/settings_section.dart';
 import '../shared/components/feedback/app_feedback.dart';
@@ -42,6 +43,10 @@ class _ScrapeManagementSectionState extends State<ScrapeManagementSection> {
   Timer? _debounce;
   int? _count, _databaseBytes, _artworkBytes;
   late int _quotaMb = widget.sources.artworkCacheQuotaMb;
+  late ServerMetadataPriority _serverPriority =
+      ServerMetadataPrefs.priorityOf(widget.library.metadata);
+  late bool _serverFallback =
+      ServerMetadataPrefs.fallbackOf(widget.library.metadata);
   bool _busy = false;
   String? _message;
   bool _failed = false;
@@ -79,6 +84,24 @@ class _ScrapeManagementSectionState extends State<ScrapeManagementSection> {
       _count = stats.media;
       _databaseBytes = stats.bytes;
       _artworkBytes = artwork;
+    });
+  }
+
+  void _setServerPriority(ServerMetadataPriority value) {
+    ServerMetadataPrefs.setPriority(widget.library.metadata, value);
+    setState(() {
+      _serverPriority = value;
+      _message = null;
+      _failed = false;
+    });
+  }
+
+  void _setServerFallback(bool value) {
+    ServerMetadataPrefs.setFallback(widget.library.metadata, value);
+    setState(() {
+      _serverFallback = value;
+      _message = null;
+      _failed = false;
     });
   }
 
@@ -172,6 +195,30 @@ class _ScrapeManagementSectionState extends State<ScrapeManagementSection> {
             key: const ValueKey('scrape-size'),
           ),
         ),
+        SettingsChoiceRow<ServerMetadataPriority>(
+          key: const ValueKey('server-metadata-priority'),
+          title: l.serverMetadataPriority,
+          description: l.serverMetadataPriorityDescription,
+          value: _serverPriority,
+          enabled: !_busy,
+          options: {
+            ServerMetadataPriority.server: l.serverMetadataPriorityServer,
+            ServerMetadataPriority.app: l.serverMetadataPriorityApp,
+          },
+          onChanged: _setServerPriority,
+        ),
+        if (_serverPriority == ServerMetadataPriority.server)
+          SettingsRow(
+            title: l.serverMetadataFallback,
+            description: l.serverMetadataFallbackDescription,
+            onTap: _busy ? null : () => _setServerFallback(!_serverFallback),
+            control: ShadSwitch(
+              key: const ValueKey('server-metadata-fallback'),
+              value: _serverFallback,
+              enabled: !_busy,
+              onChanged: _setServerFallback,
+            ),
+          ),
         SettingsChoiceRow<int>(
           key: const ValueKey('artwork-cache-limit'),
           title: l.artworkCacheLimit,

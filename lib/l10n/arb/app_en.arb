@@ -4052,5 +4052,11 @@
   "catBangumiToggle": "Built-in public service; no access token required. Automatic lookup has no separate toggle yet.",
   "catBangumiData": "Lookups send the parsed title and year to Bangumi, never file contents.",
   "catBangumiCap": "Look up metadata",
-  "catBangumiCapDesc": "Search and match anime and episode metadata; the App does the writing"
+  "catBangumiCapDesc": "Search and match anime and episode metadata; the App does the writing",
+  "serverMetadataPriority": "Media server metadata",
+  "serverMetadataPriorityDescription": "Choose whether Jellyfin, Emby, and Plex show artwork and details from your server first.",
+  "serverMetadataPriorityServer": "Prefer server details",
+  "serverMetadataPriorityApp": "Prefer local matching",
+  "serverMetadataFallback": "Fill in missing details",
+  "serverMetadataFallbackDescription": "Automatically fill in missing posters, overviews, ratings, or cast when your server doesn't have them."
 }
