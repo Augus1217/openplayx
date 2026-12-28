@@ -884,12 +884,11 @@ class SourceFormController extends ChangeNotifier {
             );
       provider = cloudProviderFactory != null
           ? cloudProviderFactory!(_draft(), session, ownsSession: !shared)
-          : createSourceProvider(
+          : manager.createCloudPreview(
               _draft(),
-              session.tokens.encode(),
-              cloudSession: session,
-              ownsCloudSession: !shared,
-            ) as CloudFileSource;
+              session,
+              ownsSession: !shared,
+            );
       final folder = await provider.root();
       _cloudDriveId = await provider.accountId ?? '';
       final acctName = await provider.accountName;

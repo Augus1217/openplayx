@@ -48,6 +48,21 @@ const _forbidden = [
     'AI features use the same Space business boundary as screens',
   ),
   (
+    'presentation/',
+    'data/sources/source_provider_factory.dart',
+    'screens manage source access through SourceManager',
+  ),
+  (
+    'presentation/library/',
+    'data/library/library_repository.dart',
+    'library views read listings through LibraryService',
+  ),
+  (
+    'presentation/library/',
+    'data/library/library_database.dart',
+    'library views read listings through LibraryService',
+  ),
+  (
     'capabilities/sources/',
     'capabilities/library/',
     'sources do not know the library; the library refers to sources',
@@ -66,30 +81,41 @@ const _pending = <String>{
 };
 
 final _directive = RegExp(
-  r'''^\s*(?:import|export)\s+['"]([^'"]+)['"]''',
+  r'''^\s*(?:import|export|part(?:\s+of)?)\s+['"]([^'"]+)['"]([^;]*);''',
   multiLine: true,
 );
+
+final _conditionalUri = RegExp(r'''\bif\s*\([^)]*\)\s*['"]([^'"]+)['"]''');
 
 String? _adaptation(String path) =>
     RegExp(r'/adaptations/(mobile|desktop|tv)/').firstMatch('/$path')?.group(1);
 
-/// `importer -> target` for every in-package import under lib/.
-Iterable<(String, String)> _imports() sync* {
-  final lib = Directory('lib');
-  for (final file in lib.listSync(recursive: true).whereType<File>()) {
-    if (!file.path.endsWith('.dart')) continue;
-    final from = file.path.substring('lib/'.length).replaceAll(r'\', '/');
+Iterable<(String, File)> _sourceFiles() sync* {
+  for (final file in Directory(
+    'lib',
+  ).listSync(recursive: true).whereType<File>()) {
+    if (file.path.endsWith('.dart')) {
+      yield (file.path.substring('lib/'.length).replaceAll(r'\', '/'), file);
+    }
+  }
+}
+
+/// In-package dependencies, including alternate targets and URI-based parts.
+Iterable<(String, String)> _dependencies() sync* {
+  for (final (from, file) in _sourceFiles()) {
     for (final match in _directive.allMatches(file.readAsStringSync())) {
-      final uri = match.group(1)!;
-      String target;
-      if (uri.startsWith('package:openplayx/')) {
-        target = uri.substring('package:openplayx/'.length);
-      } else if (uri.startsWith('dart:') || uri.startsWith('package:')) {
-        continue;
-      } else {
-        target = Uri.parse(from).resolve(uri).path;
+      final uris = [
+        match.group(1)!,
+        for (final condition in _conditionalUri.allMatches(match.group(2)!))
+          condition.group(1)!,
+      ];
+      for (final uri in uris) {
+        if (uri.startsWith('package:openplayx/')) {
+          yield (from, uri.substring('package:openplayx/'.length));
+        } else if (!Uri.parse(uri).hasScheme) {
+          yield (from, Uri.parse(from).resolve(uri).path);
+        }
       }
-      yield (from, target);
     }
   }
 }
@@ -152,6 +178,29 @@ void main() {
     }
   });
 
+  test('library views read listings through LibraryService', () {
+    final violations = <String>[];
+    final storageAccess = RegExp(r'\.\s*(repository|db)\b');
+    for (final (path, file) in _sourceFiles()) {
+      if (!path.startsWith('presentation/library/')) continue;
+      var source = file.readAsStringSync();
+      if (path == 'presentation/library/metadata_page.dart') {
+        // The existing metadata editor reads through MetadataService.repository.
+        source = source.replaceAll('_service.repository', '');
+      }
+      for (final match in storageAccess.allMatches(source)) {
+        final line =
+            '\n'.allMatches(source.substring(0, match.start)).length + 1;
+        violations.add('$path:$line: .${match.group(1)}');
+      }
+    }
+    expect(
+      violations,
+      isEmpty,
+      reason: 'Library views must use LibraryService to access listings.',
+    );
+  });
+
   test('foreground Space commands cannot call data transports or upload APIs', () {
     final local = File('lib/data/sync/sync_local_data.dart').readAsStringSync();
     expect(
@@ -175,7 +224,7 @@ void main() {
 
   test('every lib/ file belongs to a known layer', () {
     final unknown = {
-      for (final (from, _) in _imports())
+      for (final (from, _) in _sourceFiles())
         if (!_allowed.containsKey(from.split('/').first) &&
             from.split('/').first != 'app' &&
             from != 'main.dart')
@@ -184,9 +233,9 @@ void main() {
     expect(unknown, isEmpty);
   });
 
-  test('imports only point down the layers', () {
-    final violations = <String>{};
-    for (final (from, target) in _imports()) {
+  test('dependencies follow the layer rules', () {
+    final violations = <String, List<String>>{};
+    for (final (from, target) in _dependencies()) {
       final layer = from.split('/').first;
       final allowed = _allowed[layer];
       if (allowed == null) continue; // app/ and main.dart
@@ -204,18 +253,28 @@ void main() {
             !target.startsWith('presentation/shared/') &&
             !{'core', 'l10n'}.contains(targetLayer))
           'shared UI must not depend on screens, services or app composition',
+        if (from.startsWith('capabilities/library/') &&
+            target.startsWith('data/sources/') &&
+            !{
+              'data/sources/source_config.dart',
+              'data/sources/source_scan_paths.dart',
+            }.contains(target))
+          'library uses SourceManager for source access',
         for (final (prefix, forbidden, reason) in _forbidden)
           if (from.startsWith(prefix) && target.startsWith(forbidden)) reason,
       ];
-      if (reasons.isNotEmpty) violations.add('$from -> $target');
+      if (reasons.isNotEmpty) violations['$from -> $target'] = reasons;
     }
     expect(
-      violations.difference(_pending),
+      {
+        for (final entry in violations.entries)
+          if (!_pending.contains(entry.key)) entry.key: entry.value,
+      },
       isEmpty,
-      reason: 'new imports against the layering',
+      reason: 'new dependencies against the layering',
     );
     expect(
-      _pending.difference(violations),
+      _pending.difference(violations.keys.toSet()),
       isEmpty,
       reason: 'fixed: remove these from _pending',
     );

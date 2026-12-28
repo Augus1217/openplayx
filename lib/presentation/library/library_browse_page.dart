@@ -46,12 +46,10 @@ class _LibraryBrowseViewState extends State<LibraryBrowseView> {
   bool _failed = false, _loading = false, _stale = false;
   Timer? _refresh;
   StreamSubscription<void>? _changes;
-  late (String, int) _revision;
+  late (LibraryListingRevision, int) _revision;
 
-  (String, int) get _currentRevision => (
-    widget.service.repository.posterRevision,
-    widget.service.repository.progressRevision,
-  );
+  (LibraryListingRevision, int) get _currentRevision =>
+      (widget.service.listingRevision, widget.service.progressRevision);
 
   @override
   void initState() {

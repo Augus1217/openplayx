@@ -81,6 +81,39 @@ lib/
   选项；增减按钮也支持遥控确认键。信息行可获得焦点以滚动阅读；关闭面板后
   恢复到原控制栏按钮。触摸锁定、鼠标悬停等仍保留各端适配。
 
+## 来源与海报墙的边界
+
+按代码所属的目录和它承担的职责识别层级。类型名沿用项目里的名字，便于从界面追到实际实现。
+
+| 代码位置 | 代表类型 | 职责 |
+| --- | --- | --- |
+| `core/capabilities/` | `SourceCapability`、`SourceEntry` | 定义统一的浏览、播放解析和条目模型 |
+| `data/sources/` | `SmbPlugin`、`JellyfinPlugin`、适配器工厂 | 对接协议、网盘及媒体服务器 |
+| `capabilities/sources/` | `SourceManager` | 管理连接、选择适配器、分发浏览和播放请求 |
+| `capabilities/library/` | `LibraryService` | 扫描入库、查询列表、提供可见性和刷新状态 |
+| `data/library/` | `LibraryRepository`、`LibraryDatabase` | 实现媒体库查询、持久化和迁移 |
+| `presentation/library/` | `HomeController`、`LibraryBrowseView` | 通过媒体库服务读取列表并渲染海报墙 |
+
+扫描时，`LibraryService` 通过 `SourceManager` 取统一条目。海报墙通过
+`LibraryService` 读已入库内容。新增来源时，数据源类型和适配器在来源侧登记。
+
+### 自动检查
+
+在 App 仓库根目录运行：
+
+```sh
+flutter test test/architecture_test.dart --reporter expanded
+```
+
+[架构测试](../test/architecture_test.dart)会检查 `lib/` 下每个 Dart 文件的目录归属、
+包内依赖方向和海报墙界面直接取 Repository 的写法。失败信息会给出违规文件和行号，
+或具体的依赖方向和原因。CI 的全量 Flutter 测试会执行同一份检查。
+
+已登记的三处页面到 `app/` 的依赖涉及应用组装和截图。
+元数据编辑页现有的 `MetadataService.repository` 调用有单独例外。
+检查针对源码中的依赖声明和典型的直接调用。扫描结果、海报墙刷新及来源重新启用
+由相应的行为测试验证。
+
 ## 迁移对应
 
 | 原位置 | 新位置 |

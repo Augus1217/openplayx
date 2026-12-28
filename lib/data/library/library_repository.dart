@@ -136,15 +136,23 @@ class LibraryRepository {
       db.select('PRAGMA database_list').first['file'] != '' &&
       configuration.select('PRAGMA database_list').first['file'] != '';
 
-  String get posterRevision => jsonEncode([
-    db
-        .select("SELECT revision FROM library_revision WHERE domain='listing'")
-        .single['revision'],
+  int get listingRevision =>
+      db
+              .select(
+                "SELECT revision FROM library_revision WHERE domain='listing'",
+              )
+              .single['revision']
+          as int;
+
+  String get listingVisibility => jsonEncode([
     enabledFileSourceIds(),
     (sharedHidden?.call() ?? <String>{}).toList()..sort(),
     activeAccount,
     _sourceVisibility,
   ]);
+
+  int get configurationVersion =>
+      configuration.select('PRAGMA data_version').single.values.single as int;
 
   Future<List<Map<String, Object?>>> queryAsync({
     String? contentType,

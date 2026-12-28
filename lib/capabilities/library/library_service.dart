@@ -28,8 +28,13 @@ import '../sources/source_space_sync.dart';
 import 'file_source.dart';
 import 'media_models.dart';
 import '../../data/sources/source_config.dart';
-import '../../data/sources/android_saf_access.dart';
+import '../../data/sources/source_scan_paths.dart';
 import '../../l10n/l10n.dart';
+
+/// A change to visibility can invalidate the entire displayed list.
+typedef LibraryListingRevision = ({int content, String visibility});
+
+typedef FileSourceScanState = ({FileSource source, int count});
 
 /// Library business operations: identity, membership, source traversal and playback.
 /// [LibraryRepository] owns SQL and metadata storage; [LibraryDatabase] owns
@@ -418,6 +423,26 @@ class LibraryService {
   List<FileSource> fileSourceList() => [
     for (final row in fileSources()) FileSource.fromRow(row),
   ];
+
+  List<FileSourceScanState> fileSourceScanStates() => [
+    for (final source in fileSourceList().where((source) => source.enabled))
+      (
+        source: source,
+        count: source.scanning
+            ? scannedMediaCount(source.id)
+            : fileSourceMediaCount(source.id),
+      ),
+  ];
+
+  Future<List<FileSourceScanState>> fileSourceScanStatesAsync() async {
+    final rows = await repository.homeDataAsync('counts');
+    if (isClosing) return [];
+    final counts = {for (final row in rows) row['id']: row['count'] as int};
+    return [
+      for (final source in fileSourceList().where((source) => source.enabled))
+        (source: source, count: counts[source.id] ?? 0),
+    ];
+  }
 
   /// Detects exact duplicate, parent-covers-existing, and child-covered-by-
   /// existing overlaps for [root] against existing file sources on
@@ -810,6 +835,37 @@ class LibraryService {
     );
   }
 
+  bool get usesBackgroundQueries => repository.backgroundQueries;
+
+  String get databasePath => repository.databasePath;
+
+  LibraryListingRevision get listingRevision => (
+    content: repository.listingRevision,
+    visibility: repository.listingVisibility,
+  );
+
+  int get progressRevision => repository.progressRevision;
+
+  ({LibraryListingRevision listing, int overlay, int configuration})
+  get detailRevision => (
+    listing: listingRevision,
+    overlay: space.mediaRevision,
+    configuration: repository.configurationVersion,
+  );
+
+  ({bool structural, Set<String> ids}) listingChangesSince(int revision) =>
+      repository.listingChangesSince(revision);
+
+  Set<String> affectedListingIds(Set<String> ids) =>
+      repository.affectedListingIds(ids);
+
+  Set<String> listingGroupKeys(Set<String> ids) => repository.groupKeys(ids);
+
+  List<Map<String, Object?>> posterSnapshots(Set<String> ids) => [
+    for (final row in repository.tileSnapshots(ids))
+      Map<String, Object?>.of(row),
+  ];
+
   /// The choices for browsing the library without typing a search.
   Future<LibraryFacets> browseFacetsAsync() async =>
       LibraryFacets.fromRows(await repository.homeDataAsync('facets'));
@@ -965,12 +1021,7 @@ class LibraryService {
       if (!config.enabled || config.scanMode == ScanMode.disabled) {
         throw StateError(appStrings.errSourceScanDisabled);
       }
-      var scanRoot = config.rootPath;
-      if (config.kind == SourceKind.local && !isAndroidContentUri(scanRoot)) {
-        try {
-          scanRoot = await Directory(scanRoot).resolveSymbolicLinks();
-        } catch (_) {}
-      }
+      final scanRoot = await config.resolveScanRoot();
       final revision = config.revision;
       batch = await write(_beginScan, (
         fileSource,
@@ -1190,11 +1241,7 @@ class LibraryService {
         count++;
         final media = register(
           entry,
-          localPath:
-              config.kind == SourceKind.local &&
-                  !isAndroidContentUri(entry.ref.id)
-              ? entry.ref.id
-              : null,
+          localPath: config.nativeScanPath(entry.ref.id),
         );
         transaction(() {
           final resource =

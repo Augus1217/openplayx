@@ -1,11 +1,9 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../../../capabilities/library/library_service.dart';
-import '../../../capabilities/library/file_source.dart';
 import '../state/home_hero.dart';
 import '../state/home_shelves.dart';
 
@@ -13,10 +11,8 @@ import '../state/home_shelves.dart';
 /// visible, and prioritize shown items for metadata.
 class HomeController extends ChangeNotifier {
   HomeController(this.service) {
-    _shelves = service.repository.backgroundQueries
-        ? const HomeShelves()
-        : _load();
-    if (service.repository.backgroundQueries) unawaited(_loadAsync());
+    _shelves = service.usesBackgroundQueries ? const HomeShelves() : _load();
+    if (service.usesBackgroundQueries) unawaited(_loadAsync());
     _changes = service.changes.listen((_) => refresh());
   }
 
@@ -25,7 +21,7 @@ class HomeController extends ChangeNotifier {
   final LibraryService service;
   late HomeShelves _shelves;
   HomeShelves get shelves => _shelves;
-  List<({FileSource source, int count})> scanStates = [];
+  List<FileSourceScanState> scanStates = [];
   StreamSubscription<void>? _changes;
   bool _visible = true;
 
@@ -49,7 +45,7 @@ class HomeController extends ChangeNotifier {
       return;
     }
     _stale = false;
-    if (service.repository.backgroundQueries) {
+    if (service.usesBackgroundQueries) {
       unawaited(_loadAsync());
     } else {
       _shelves = _load();
@@ -61,7 +57,7 @@ class HomeController extends ChangeNotifier {
   /// selected again).
   void reload() {
     _stale = false;
-    if (service.repository.backgroundQueries) {
+    if (service.usesBackgroundQueries) {
       unawaited(_loadAsync());
     } else {
       _shelves = _load();
@@ -75,10 +71,10 @@ class HomeController extends ChangeNotifier {
   bool _outdated(int generation) =>
       _disposed || service.isClosing || generation != _generation;
 
-  String? _posterRevision, _loadingRevision;
+  LibraryListingRevision? _posterRevision, _loadingRevision;
   Future<void> _loadAsync() async {
     if (_disposed || service.isClosing) return;
-    final revision = service.repository.posterRevision;
+    final revision = service.listingRevision;
     if (_loadingRevision == revision) return;
     if (_posterRevision == revision && _loadingRevision == null) {
       final generation = ++_generation;
@@ -107,8 +103,7 @@ class HomeController extends ChangeNotifier {
       return;
     }
     if (_posterRevision != null &&
-        jsonEncode((jsonDecode(_posterRevision!) as List).skip(1).toList()) !=
-            jsonEncode((jsonDecode(revision) as List).skip(1).toList())) {
+        _posterRevision!.visibility != revision.visibility) {
       _shelves = const HomeShelves();
       // The cached revision describes the discarded shelves. In particular,
       // re-enabling a source must reload even if it restores that revision.
@@ -165,25 +160,9 @@ class HomeController extends ChangeNotifier {
   }
 
   Future<void> _loadScanStatesAsync() async {
-    final rows = await service.repository.homeDataAsync('counts');
+    final states = await service.fileSourceScanStatesAsync();
     if (_disposed || service.isClosing) return;
-    final counts = {for (final r in rows) r['id']: r['count'] as int};
-    scanStates = [
-      for (final source in service.fileSourceList().where((s) => s.enabled))
-        (source: source, count: counts[source.id] ?? 0),
-    ];
-  }
-
-  void _loadScanStates() {
-    scanStates = [
-      for (final source in service.fileSourceList().where((f) => f.enabled))
-        (
-          source: source,
-          count: source.scanning
-              ? service.scannedMediaCount(source.id)
-              : service.fileSourceMediaCount(source.id),
-        ),
-    ];
+    scanStates = states;
   }
 
   /// Queues on-screen items for metadata once, flushed after the frame.
@@ -200,7 +179,7 @@ class HomeController extends ChangeNotifier {
   }
 
   HomeShelves _load() {
-    _loadScanStates();
+    scanStates = service.fileSourceScanStates();
     List<dynamic> posters(String? contentType) =>
         service.query(contentType: contentType, limit: shelfLimit);
     final movies = posters('movie'), series = posters('series');

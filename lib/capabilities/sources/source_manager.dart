@@ -16,9 +16,6 @@ import '../../data/configuration/source_configuration_service.dart';
 import '../../data/configuration/source_credential_broker.dart';
 import '../../data/sources/cloud_oauth.dart';
 import '../../data/sources/cloud_file_source.dart';
-import '../../data/sources/onedrive_source.dart';
-import '../../data/sources/dropbox_source.dart';
-import '../../data/sources/google_drive_source.dart';
 import '../../data/library/library_database.dart';
 import '../../data/library/library_work_executor.dart';
 import '../../data/sources/source_state_store.dart';
@@ -27,9 +24,6 @@ import '../../data/sources/android_saf_access.dart';
 import '../../data/sources/video_cache_pool.dart';
 import '../../core/diagnostics/playback_startup.dart';
 import '../../data/sources/mp4_index_cache.dart';
-import '../../data/sources/dlna_source.dart';
-import '../../data/sources/media_server_sources.dart';
-import '../../data/sources/network_file_sources.dart';
 import '../../data/sources/source_config.dart';
 import '../../data/remote_access/remote_transport.dart';
 import '../../data/remote_access/remote_access_service.dart';
@@ -41,65 +35,9 @@ import '../../data/remote_access/remote_config.dart';
 
 import 'dart:convert';
 
+import '../../data/sources/source_provider_factory.dart';
 import '../../data/sources/source_schema.dart';
 import '../../l10n/l10n.dart';
-
-/// Builds the provider for one configuration snapshot and its secret.
-SourceCapability createSourceProvider(
-  SourceConfig config,
-  String secret, {
-  CloudTokenSession? cloudSession,
-  bool ownsCloudSession = true,
-  String cacheNamespace = 'local',
-  VideoCachePool? videoCache,
-}) => switch (config.kind) {
-  SourceKind.onedrive => OneDriveSource(
-    config,
-    cloudSession ??
-        CloudTokenSession(
-          config.kind,
-          CloudTokens.decode(secret),
-          persist: (_) async {},
-        ),
-    ownsSession: ownsCloudSession,
-  ),
-  SourceKind.dropbox => DropboxSource(
-    config,
-    cloudSession ??
-        CloudTokenSession(
-          config.kind,
-          CloudTokens.decode(secret),
-          persist: (_) async {},
-        ),
-    ownsSession: ownsCloudSession,
-  ),
-  SourceKind.googledrive => GoogleDriveSource(
-    config,
-    cloudSession ??
-        CloudTokenSession(
-          config.kind,
-          CloudTokens.decode(secret),
-          persist: (_) async {},
-        ),
-    ownsSession: ownsCloudSession,
-  ),
-  SourceKind.local => LocalFolderPlugin(config, background: true),
-  SourceKind.smb => SmbPlugin(
-    config,
-    secret,
-    background: true,
-    cacheNamespace: cacheNamespace,
-    cachePool: videoCache,
-  ),
-  SourceKind.webdav => WebDavPlugin(config, secret),
-  SourceKind.ftp => FtpPlugin(config, secret),
-  SourceKind.sftp => SftpPlugin(config, secret),
-  SourceKind.s3 => S3Plugin(config, secret),
-  SourceKind.plex => PlexPlugin(config, SourceHttp(config, secret)),
-  SourceKind.jellyfin ||
-  SourceKind.emby => JellyfinPlugin(config, SourceHttp(config, secret)),
-  SourceKind.dlna => DlnaPlugin(config),
-};
 
 class SourceSelection {
   const SourceSelection(
@@ -745,6 +683,21 @@ class SourceManager {
     }
     _configuration!.saveScanExtensions(extensions);
   }
+
+  /// Creates a temporary provider to browse a cloud connection before saving it.
+  /// The caller disposes the preview after reading its folders.
+  CloudFileSource createCloudPreview(
+    SourceConfig draft,
+    CloudTokenSession session, {
+    required bool ownsSession,
+  }) =>
+      createSourceProvider(
+            draft,
+            session.tokens.encode(),
+            cloudSession: session,
+            ownsCloudSession: ownsSession,
+          )
+          as CloudFileSource;
 
   Future<CloudTokenSession> cloudTokenSession(SourceConfig config) async {
     if (!_configs.any(

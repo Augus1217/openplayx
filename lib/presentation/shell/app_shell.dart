@@ -275,7 +275,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         _artwork = ArtworkService(
           _sources,
           retainedArtwork: () => library.metadata.retainedArtwork,
-          retainedLibraryPath: library.repository.databasePath,
+          retainedLibraryPath: library.databasePath,
         );
         // Before the first scrape, so it fetches in the UI language.
         _followUiLanguage(library);

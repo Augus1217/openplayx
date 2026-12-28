@@ -9,6 +9,7 @@ import 'package:openplayx/core/capabilities/metadata_capability.dart';
 import 'package:openplayx/data/analytics/analytics_service.dart';
 import 'package:openplayx/data/configuration/source_configuration_service.dart';
 import 'package:openplayx/data/sources/source_config.dart';
+import 'package:openplayx/data/sources/source_provider_factory.dart';
 import 'package:openplayx/data/sources/cloud_oauth.dart';
 import 'package:openplayx/data/sources/media_server_sources.dart';
 import 'package:sqlite3/sqlite3.dart';

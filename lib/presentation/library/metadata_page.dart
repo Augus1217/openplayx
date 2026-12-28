@@ -64,7 +64,7 @@ class _MetadataPageState extends State<MetadataPage> {
     _artwork = ArtworkService(
       widget.sources,
       retainedArtwork: () => widget.library.metadata.retainedArtwork,
-      retainedLibraryPath: widget.library.repository.databasePath,
+      retainedLibraryPath: widget.library.databasePath,
     );
     final evidence = _service.evidence(widget.media);
     _query.text = evidence.title;

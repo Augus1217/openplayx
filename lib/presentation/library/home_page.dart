@@ -90,7 +90,7 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
   late final ArtworkService _artwork = ArtworkService(
     widget.sources,
     retainedArtwork: () => widget.service.metadata.retainedArtwork,
-    retainedLibraryPath: widget.service.repository.databasePath,
+    retainedLibraryPath: widget.service.databasePath,
   );
   @override
   SourceManager get openerSources => widget.sources;

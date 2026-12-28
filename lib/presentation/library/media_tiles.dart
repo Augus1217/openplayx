@@ -296,7 +296,7 @@ class _LibraryGridPageState extends State<LibraryGridPage> {
   bool _fillScheduled = false;
 
   int _generation = 0;
-  late String _revision;
+  late LibraryListingRevision _revision;
   int _progressRevision = 0;
   StreamSubscription<void>? _changes;
 
@@ -382,13 +382,13 @@ class _LibraryGridPageState extends State<LibraryGridPage> {
     final generation = ++_generation;
     _loading = true;
     var target = math.max(_page, _rows.length);
-    ids = widget.service.repository.affectedListingIds(ids);
+    ids = widget.service.affectedListingIds(ids);
     if (ids.length > 200) {
       _loading = false;
       await _refresh();
       return;
     }
-    final groups = widget.service.repository.groupKeys(ids);
+    final groups = widget.service.listingGroupKeys(ids);
     for (final row in _rows) {
       if (ids.contains(row['id'])) groups.add(row['version_group'] as String);
     }
@@ -450,14 +450,13 @@ class _LibraryGridPageState extends State<LibraryGridPage> {
   @override
   void initState() {
     super.initState();
-    _revision = widget.service.repository.posterRevision;
-    _progressRevision = widget.service.repository.progressRevision;
+    _revision = widget.service.listingRevision;
+    _progressRevision = widget.service.progressRevision;
     unawaited(_loadNext());
     _changes = widget.service.changes.listen((_) {
       if (!mounted || widget.service.isClosing) return;
-      final repository = widget.service.repository;
-      final revision = repository.posterRevision;
-      final progressRevision = repository.progressRevision;
+      final revision = widget.service.listingRevision;
+      final progressRevision = widget.service.progressRevision;
       final progressChanged =
           (widget.landscape || widget.refreshOnProgress) &&
           progressRevision != _progressRevision;
@@ -468,17 +467,14 @@ class _LibraryGridPageState extends State<LibraryGridPage> {
         return;
       }
       if (revision == _revision) return;
-      final previous = jsonDecode(_revision) as List;
-      final current = jsonDecode(revision) as List;
+      final previous = _revision;
       _revision = revision;
-      final changes = repository.listingChangesSince(previous.first as int);
-      final sameContext =
-          jsonEncode(previous.skip(1).toList()) ==
-          jsonEncode(current.skip(1).toList());
+      final changes = widget.service.listingChangesSince(previous.content);
+      final sameContext = previous.visibility == revision.visibility;
       if (sameContext && !changes.structural && !_loading) {
         final loaded = _rows.map((r) => r['id'] as String).toSet();
         final snapshots = {
-          for (final row in repository.tileSnapshots(
+          for (final row in widget.service.posterSnapshots(
             changes.ids.intersection(loaded),
           ))
             row['id']: row,

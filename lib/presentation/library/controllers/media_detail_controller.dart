@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
@@ -37,20 +36,11 @@ class MediaDetailController extends ChangeNotifier {
   final _versionCache = <String, List<MediaVersion>>{};
   List<MediaItem>? _collection;
   void _ensureData() {
-    final revision =
-        service.db
-                .select(
-                  "SELECT revision FROM library_revision WHERE domain='listing'",
-                )
-                .single['revision']
-            as int;
-    final overlay = service.space.mediaRevision;
-    final external =
-        service.configuration.select('PRAGMA data_version').single.values.single
-            as int;
-    final scope = jsonEncode(
-      (jsonDecode(service.repository.posterRevision) as List).skip(1).toList(),
-    );
+    final current = service.detailRevision;
+    final revision = current.listing.content;
+    final overlay = current.overlay;
+    final external = current.configuration;
+    final scope = current.listing.visibility;
     if (_dataRevision == revision &&
         _overlayRevision == overlay &&
         _externalRevision == external &&
@@ -62,7 +52,7 @@ class MediaDetailController extends ChangeNotifier {
         _externalRevision != external ||
         _scope != scope;
     if (!invalidate) {
-      final changes = service.repository.listingChangesSince(_dataRevision);
+      final changes = service.listingChangesSince(_dataRevision);
       final related = {
         id,
         ..._childCache.keys,
