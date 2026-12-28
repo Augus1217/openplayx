@@ -241,4 +241,27 @@ void main() {
       ),
     );
   });
+
+  test('Plex TV link-code mode omits strong=true to request a 4-char PIN', () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    final origin = 'http://127.0.0.1:${server.port}';
+    final signIn = SourceSignIn(plexApi: Uri.parse('$origin/api/v2/'));
+    addTearDown(() async {
+      signIn.close();
+      await server.close(force: true);
+    });
+    server.listen((request) async {
+      request.response.headers.contentType = ContentType.json;
+      expect(request.uri.path, '/api/v2/pins');
+      expect(request.uri.queryParameters.containsKey('strong'), isFalse);
+      request.response.write(
+        jsonEncode({'id': 77, 'code': 'ABCD', 'expiresIn': 300}),
+      );
+      await request.response.close();
+    });
+    final pin = await signIn.startPlex('tv-inst', strong: false);
+    expect(pin.id, 77);
+    expect(pin.code, 'ABCD');
+    expect(pin.loginUri.toString(), contains('code=ABCD'));
+  });
 }

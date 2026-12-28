@@ -239,6 +239,8 @@ class SourceFormController extends ChangeNotifier {
   String? _plexToken;
   Uri? _loginUri;
   Uri? get loginUri => _loginUri;
+  String? _plexPinCode;
+  String? get plexPinCode => _plexPinCode;
   int _loginGeneration = 0;
   List<DlnaDevice>? _devices;
   List<DlnaDevice>? get devices => _devices;
@@ -304,6 +306,7 @@ class SourceFormController extends ChangeNotifier {
     _plexAccount = null;
     _plexToken = null;
     _loginUri = null;
+    _plexPinCode = null;
     _https = false;
     _devices = null;
     _device = null;
@@ -708,12 +711,13 @@ class SourceFormController extends ChangeNotifier {
     if (uri != null) await _open(uri);
   }
 
-  Future<void> loginPlex() async {
+  Future<void> loginPlex({bool linkCodeOnly = false}) async {
     _analytics.reached(SourceFormStep.signIn);
     final generation = ++_loginGeneration;
     _busy = true;
     _authorizing = true;
     _loginUri = null;
+    _plexPinCode = null;
     _servers = [];
     _server = null;
     _plexAccount = null;
@@ -721,11 +725,12 @@ class SourceFormController extends ChangeNotifier {
     _notify();
     bool current() => !_disposed && generation == _loginGeneration;
     try {
-      final pin = await signIn.startPlex(id);
+      final pin = await signIn.startPlex(id, strong: !linkCodeOnly);
       if (!current()) return;
       _loginUri = pin.loginUri;
+      _plexPinCode = linkCodeOnly ? pin.code : null;
       _notify();
-      if (!await _open(pin.loginUri)) {
+      if (!linkCodeOnly && !await _open(pin.loginUri)) {
         throw PluginException('unsupported', appStrings.openBrowserFailed);
       }
       String? token;
@@ -757,6 +762,7 @@ class SourceFormController extends ChangeNotifier {
       if (current()) {
         _busy = false;
         _authorizing = false;
+        _plexPinCode = null;
         _notify();
       }
     }

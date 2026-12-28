@@ -74,7 +74,7 @@ class _FakePlexSignIn extends SourceSignIn {
   final List<PlexServer> foundServers;
 
   @override
-  Future<PlexPin> startPlex(String instanceId) async => PlexPin(
+  Future<PlexPin> startPlex(String instanceId, {bool strong = true}) async => PlexPin(
     1,
     'ABCD',
     DateTime.now().add(const Duration(minutes: 5)),

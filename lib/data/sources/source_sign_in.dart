@@ -165,9 +165,12 @@ class SourceSignIn {
     return JellyfinSession(id, token);
   }
 
-  Future<PlexPin> startPlex(String instanceId) async {
+  Future<PlexPin> startPlex(String instanceId, {bool strong = true}) async {
+    final pinUri = strong
+        ? _plexApi.resolve('pins').replace(queryParameters: {'strong': 'true'})
+        : _plexApi.resolve('pins');
     final data = await _json(
-      _plexApi.resolve('pins').replace(queryParameters: {'strong': 'true'}),
+      pinUri,
       method: 'POST',
       headers: _plexHeaders(instanceId),
     ) as Map<String, dynamic>;

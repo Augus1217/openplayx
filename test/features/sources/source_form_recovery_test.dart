@@ -46,7 +46,7 @@ class _Manager extends SourceManager {
 class _SignIn extends SourceSignIn {
   bool empty = false;
   @override
-  Future<PlexPin> startPlex(String id) async => PlexPin(
+  Future<PlexPin> startPlex(String id, {bool strong = true}) async => PlexPin(
     1,
     'code',
     DateTime.now().add(const Duration(minutes: 5)),

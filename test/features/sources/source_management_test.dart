@@ -442,7 +442,7 @@ class _FakeSignIn extends SourceSignIn {
   }
 
   @override
-  Future<PlexPin> startPlex(String id) async => PlexPin(
+  Future<PlexPin> startPlex(String id, {bool strong = true}) async => PlexPin(
     1,
     'pin',
     DateTime.now().add(const Duration(minutes: 5)),

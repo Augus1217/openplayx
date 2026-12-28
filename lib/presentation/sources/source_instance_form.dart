@@ -2,9 +2,11 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../../platform/network/local_network_access.dart';
+import '../shared/adaptive/app_experience.dart';
 import 'widgets/source_kind_icon.dart';
 import 'widgets/source_voice_dialog.dart';
 
@@ -837,54 +839,97 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
     ),
   ];
 
-  List<Widget> _plexSections() => [
-    SettingsSection(
-      footer: l.plexBrowserHelp,
-      children: [
-        if (_c.initial != null && _c.servers.isEmpty)
-          SettingsRow(
-            icon: AppIcons.server,
-            title: _c.initial!.displayName,
-            description: Uri.parse(_c.initial!.address).host,
-          ),
-        if (_c.plexAccount != null && _c.plexAccount!.isNotEmpty)
-          SettingsRow(
-            key: const ValueKey('plex-account-row'),
-            icon: AppIcons.check,
-            title: l.plexSignedInAccount,
-            description: _c.plexAccount!,
-          ),
-        SettingsRow(
-          title: _c.authorizing
-              ? l.waitingPlex
-              : _c.initial == null
-              ? l.signInPlex
-              : l.signInPlexAgain,
-          icon: AppIcons.signIn,
-          accent: true,
-          onTap: _c.busy ? null : _c.loginPlex,
-        ),
-        if (_c.authorizing && _c.loginUri != null)
-          SettingsRow(
-            title: l.reopenSignIn,
-            accent: true,
-            onTap: _c.reopenSignIn,
-          ),
-      ],
-    ),
-    if (_c.servers.isNotEmpty)
+  List<Widget> _plexSections() {
+    final isTv = AppExperience.isTelevision(context);
+    final pinCode = _c.plexPinCode;
+    final loginUri = _c.loginUri;
+    final theme = ShadTheme.of(context);
+    return [
       SettingsSection(
-        title: l.server,
+        footer: isTv ? null : l.plexBrowserHelp,
         children: [
-          for (final server in _c.servers)
-            _pickRow(
-              server.name,
-              server.id == _c.server?.id,
-              () => _c.selectServer(server),
+          if (_c.initial != null && _c.servers.isEmpty)
+            SettingsRow(
+              icon: AppIcons.server,
+              title: _c.initial!.displayName,
+              description: Uri.parse(_c.initial!.address).host,
+            ),
+          if (_c.plexAccount != null && _c.plexAccount!.isNotEmpty)
+            SettingsRow(
+              key: const ValueKey('plex-account-row'),
+              icon: AppIcons.check,
+              title: l.plexSignedInAccount,
+              description: _c.plexAccount!,
+            ),
+          SettingsRow(
+            title: _c.authorizing
+                ? l.waitingPlex
+                : _c.initial == null
+                ? l.signInPlex
+                : l.signInPlexAgain,
+            icon: AppIcons.signIn,
+            accent: true,
+            onTap: _c.busy ? null : () => _c.loginPlex(linkCodeOnly: isTv),
+          ),
+          if (_c.authorizing && pinCode != null && loginUri != null)
+            Padding(
+              key: const ValueKey('plex-tv-link-card'),
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: QrImageView(
+                        data: loginUri.toString(),
+                        size: 176,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  Text(
+                    'plex.tv/link',
+                    style: theme.textTheme.muted,
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    pinCode,
+                    key: const ValueKey('plex-pin-code'),
+                    style: theme.textTheme.h3.copyWith(
+                      letterSpacing: 6,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else if (_c.authorizing && loginUri != null)
+            SettingsRow(
+              title: l.reopenSignIn,
+              accent: true,
+              onTap: _c.reopenSignIn,
             ),
         ],
       ),
-  ];
+      if (_c.servers.isNotEmpty)
+        SettingsSection(
+          title: l.server,
+          children: [
+            for (final server in _c.servers)
+              _pickRow(
+                server.name,
+                server.id == _c.server?.id,
+                () => _c.selectServer(server),
+              ),
+          ],
+        ),
+    ];
+  }
 
   String? get _plexConnectDisabledReason {
     if (_c.kind != SourceKind.plex ||
