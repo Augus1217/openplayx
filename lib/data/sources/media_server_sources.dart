@@ -8,6 +8,7 @@ import '../analytics/failure_reason.dart';
 import '../remote_access/remote_transport.dart';
 
 import '../../core/models/media_age_rating.dart';
+import '../../core/models/country_names.dart';
 import '../../core/capabilities/source_capability.dart';
 import '../../core/capabilities/media_chapter.dart';
 import '../../core/capabilities/media_preview_capability.dart';
@@ -624,17 +625,33 @@ class JellyfinPlugin
   }
 
   SourceEntry _entry(Map<String, dynamic> item) {
+    final sources = (item['MediaSources'] as List? ?? const [])
+        .cast<Map<String, dynamic>>();
     final versions =
-        (item['MediaSourceCount'] as int? ?? 0) > 1 ||
-        (item['MediaSources'] as List? ?? []).length > 1;
+        (item['MediaSourceCount'] as int? ?? 0) > 1 || sources.length > 1;
+    if (versions) {
+      return SourceEntry(
+        ResourceRef(config.id, 'versions:${item['Id']}'),
+        item['Name'] as String? ?? appStrings.untitled,
+        media: _remember(item),
+        isFolder: true,
+      );
+    }
+    // A single file keeps its real file name and size from the media source,
+    // so quality tags inside the name survive as they do on file sources.
+    final source = sources.length == 1 ? sources.single : null;
+    final path = source?['Path'] as String?;
+    final fileName = path
+        ?.replaceAll('\\', '/')
+        .split('/')
+        .where((segment) => segment.isNotEmpty)
+        .lastOrNull;
     return SourceEntry(
-      ResourceRef(
-        config.id,
-        versions ? 'versions:${item['Id']}' : item['Id'] as String,
-      ),
-      item['Name'] as String? ?? appStrings.untitled,
+      ResourceRef(config.id, item['Id'] as String),
+      fileName ?? item['Name'] as String? ?? appStrings.untitled,
       media: _remember(item),
-      isFolder: item['IsFolder'] == true || versions,
+      isFolder: item['IsFolder'] == true,
+      size: source?['Size'] is num ? (source?['Size'] as num).toInt() : null,
     );
   }
 
@@ -1171,6 +1188,9 @@ class JellyfinPlugin
                 source['Name'] as String? ?? '${source['Id']}',
                 isFolder: false,
                 media: _remember(item),
+                size: source['Size'] is num
+                    ? (source['Size'] as num).toInt()
+                    : null,
               ),
             )
             .toList(),
@@ -1750,7 +1770,9 @@ SourceMediaInfo? _jellyfinInfo(Map<String, dynamic> item, {String? sourceId}) {
       : null;
   final countries = [
     for (final c in item['ProductionLocations'] as List? ?? const [])
-      if (c is String && c.trim().isNotEmpty) c.trim(),
+      // Media servers report full country names; normalize them to the ISO
+      // codes the poster wall and detail view expect.
+      if (c is String && c.trim().isNotEmpty) countryCode(c),
   ];
   String? personProfile(Map p) {
     if (sourceId == null) return null;

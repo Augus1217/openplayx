@@ -10,6 +10,25 @@ String countryName(String code, String language) {
   };
 }
 
+/// ISO 3166-1 code for a country name that media servers report instead of a
+/// code, such as Jellyfin's ProductionLocations. Known English names resolve
+/// case-insensitively; unrecognized names fall back to the trimmed name.
+String countryCode(String name) {
+  final trimmed = name.trim();
+  return _codes[trimmed.toLowerCase()] ?? trimmed;
+}
+
+final _codes = <String, String>{
+  for (final entry in _names.entries) entry.value.$1.toLowerCase(): entry.key,
+  'united states of america': 'US',
+  'usa': 'US',
+  'u.s.a.': 'US',
+  'korea, republic of': 'KR',
+  'republic of korea': 'KR',
+  'korea': 'KR',
+  'czechia': 'CZ',
+};
+
 const _names = <String, (String, String, String)>{
   'US': ('United States', '美国', '美國'),
   'GB': ('United Kingdom', '英国', '英國'),

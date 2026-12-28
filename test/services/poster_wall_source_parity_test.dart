@@ -12,7 +12,7 @@ import 'package:openplayx/core/capabilities/source_capability.dart';
 import 'package:openplayx/data/sources/file_sources.dart';
 import 'package:openplayx/data/sources/media_server_sources.dart';
 import 'package:openplayx/data/sources/source_config.dart';
-import 'package:openplayx/presentation/library/country_names.dart';
+import 'package:openplayx/core/models/country_names.dart';
 import 'package:openplayx/presentation/library/media_tiles.dart';
 import 'package:openplayx/presentation/library/state/detail_summary.dart';
 import 'package:smb_connect/smb_connect.dart';
@@ -339,13 +339,18 @@ void main() {
         'artwork.backdrop.available': true,
         'artwork.logo.available': true,
         'artwork.poster.available': true,
+        'detail.countries.zh-Hans': ['美国'],
+        'detail.versionQuality': '1080p',
         'file.versions': 1,
+        'file.sizeBytes': _fileSize,
+        'file.displayName': _fileName,
         'identity.external': {'tmdb': '101', 'imdb': 'tt0101010'},
         'metadata.airDate': '2024-02-17',
         'metadata.cast': [
           {'name': 'Avery Lane', 'role': 'Sailor'},
         ],
         'metadata.certification': 'PG-13',
+        'metadata.countries': ['US'],
         'metadata.directors': ['Robin Shore'],
         'metadata.genres': ['Drama', 'Adventure'],
         'metadata.kind': 'movie',
@@ -364,19 +369,7 @@ void main() {
       }, equals(expectedShared));
 
       // Each pair is [SMB, Jellyfin]. Move repaired fields into expectedShared.
-      final knownGaps = {
-        'detail.countries.zh-Hans': [
-          ['美国'],
-          ['United States of America'],
-        ],
-        'detail.versionQuality': ['1080p', null],
-        'file.displayName': [_fileName, 'Harbor Lights'],
-        'file.sizeBytes': [_fileSize, null],
-        'metadata.countries': [
-          ['US'],
-          ['United States of America'],
-        ],
-      };
+      const knownGaps = <String, List<Object?>>{};
       // Keep source identity and fetchable asset references scoped to their
       // providers. The visible rating is already asserted above.
       final providerValues = {
