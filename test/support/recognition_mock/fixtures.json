@@ -850,6 +850,18 @@
     "extra": false,
     "episodeTitle": null
   },
+  "[\"parse\",[\"远山来信\",null,\"movie\",\"/preview-0.mkv\"]]": {
+    "original": "远山来信",
+    "title": "远山来信",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
   "[\"parse\",[\"進撃の巨人 Season 2\",null,\"season\",null]]": {
     "original": "進撃の巨人 Season 2",
     "title": "進撃の巨人 Season 2",
