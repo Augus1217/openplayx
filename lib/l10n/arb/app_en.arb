@@ -3200,7 +3200,7 @@
   "pairingDevicePrepare": "On the new device, choose Join an existing space and leave the QR code on screen.",
   "pairingDeviceReview": "Check the device name and choose its watch group. It joins only after you confirm.",
   "pairingConnectorHeading": "Connect your media services",
-  "pairingConnectorPrepare": "In the Connector manager, open Settings → Space binding → Create pairing code. Keep the code on screen.",
+  "pairingConnectorPrepare": "In the Connector manager, open Settings → Space and device → Create pairing code. Keep the code on screen.",
   "pairingConnectorReview": "Check the Connector name before confirming. Its published media services will then be available to this Space.",
   "pairingPrepare": "Prepare on the other device",
   "pairingConfirm": "Review before confirming",

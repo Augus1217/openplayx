@@ -12457,7 +12457,7 @@ abstract class AppLocalizations {
   /// No description provided for @pairingConnectorPrepare.
   ///
   /// In en, this message translates to:
-  /// **'In the Connector manager, open Settings → Space binding → Create pairing code. Keep the code on screen.'**
+  /// **'In the Connector manager, open Settings → Space and device → Create pairing code. Keep the code on screen.'**
   String get pairingConnectorPrepare;
 
   /// No description provided for @pairingConnectorReview.

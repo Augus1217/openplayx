@@ -7181,7 +7181,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get pairingConnectorPrepare =>
-      'No gerenciador do Connector, abra Configurações → Vinculação ao espaço → Criar código de pareamento. Mantenha o código na tela.';
+      'No gerenciador do Connector, abra Configurações → Space e dispositivo → Criar código de pareamento. Mantenha o código na tela.';
 
   @override
   String get pairingConnectorReview =>

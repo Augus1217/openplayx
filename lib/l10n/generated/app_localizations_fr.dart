@@ -7220,7 +7220,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get pairingConnectorPrepare =>
-      'Dans le gestionnaire Connector, ouvrez Réglages → Association à l’espace → Créer un code d’association. Laissez le code affiché.';
+      'Dans le gestionnaire Connector, ouvrez Réglages → Space et appareil → Créer un code d’association. Laissez le code affiché.';
 
   @override
   String get pairingConnectorReview =>

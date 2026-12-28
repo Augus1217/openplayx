@@ -6512,7 +6512,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get pairingConnectorPrepare =>
-      '在 Connector 管理页打开「设置 → 空间绑定 → 生成配对码」，并保持配对码显示。';
+      '在 Connector 管理页打开「设置 → Space 与设备 → 生成配对码」，并保持配对码显示。';
 
   @override
   String get pairingConnectorReview =>
@@ -14782,7 +14782,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get pairingConnectorPrepare =>
-      '在 Connector 管理页打开「设置 → 空间绑定 → 生成配对码」，并保持配对码显示。';
+      '在 Connector 管理页打开「设置 → Space 与设备 → 生成配对码」，并保持配对码显示。';
 
   @override
   String get pairingConnectorReview =>
@@ -23054,7 +23054,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get pairingConnectorPrepare =>
-      '在 Connector 管理頁開啟「設定 → 空間綁定 → 產生配對碼」，並保持配對碼顯示。';
+      '在 Connector 管理頁開啟「設定 → Space 與裝置 → 產生配對碼」，並保持配對碼顯示。';
 
   @override
   String get pairingConnectorReview =>

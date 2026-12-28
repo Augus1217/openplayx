@@ -2056,7 +2056,7 @@
   "pairingDevicePrepare": "Sur le nouvel appareil, choisissez Rejoindre un espace existant et laissez le code QR affiché à l’écran.",
   "pairingDeviceReview": "Vérifiez le nom de l’appareil et choisissez son groupe de visionnage. L’appareil rejoindra l’espace après votre confirmation.",
   "pairingConnectorHeading": "Connecter vos services multimédias",
-  "pairingConnectorPrepare": "Dans le gestionnaire Connector, ouvrez Réglages → Association à l’espace → Créer un code d’association. Laissez le code affiché.",
+  "pairingConnectorPrepare": "Dans le gestionnaire Connector, ouvrez Réglages → Space et appareil → Créer un code d’association. Laissez le code affiché.",
   "pairingConnectorReview": "Vérifiez le nom du Connector avant de confirmer. Cet espace pourra ensuite accéder aux services multimédias qu’il publie.",
   "pairingPrepare": "Préparez l’autre appareil",
   "pairingConfirm": "Vérifier avant de confirmer",

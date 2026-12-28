@@ -2056,7 +2056,7 @@
   "pairingDevicePrepare": "No novo dispositivo, escolha Entrar em um espaço existente e mantenha o código QR na tela.",
   "pairingDeviceReview": "Confira o nome do dispositivo e escolha o grupo de visualização. Ele só entra depois que você confirmar.",
   "pairingConnectorHeading": "Conecte seus serviços de mídia",
-  "pairingConnectorPrepare": "No gerenciador do Connector, abra Configurações → Vinculação ao espaço → Criar código de pareamento. Mantenha o código na tela.",
+  "pairingConnectorPrepare": "No gerenciador do Connector, abra Configurações → Space e dispositivo → Criar código de pareamento. Mantenha o código na tela.",
   "pairingConnectorReview": "Confira o nome do Connector antes de confirmar. Depois disso, os serviços de mídia publicados por ele ficarão disponíveis neste espaço.",
   "pairingPrepare": "Prepare o outro dispositivo",
   "pairingConfirm": "Revise antes de confirmar",

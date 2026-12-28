@@ -7210,7 +7210,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get pairingConnectorPrepare =>
-      'En el gestor de Connector, abra Ajustes → Vinculación con el espacio → Crear código de vinculación. Deje el código en pantalla.';
+      'En el gestor de Connector, abra Ajustes → Space y dispositivo → Crear código de vinculación. Deje el código en pantalla.';
 
   @override
   String get pairingConnectorReview =>

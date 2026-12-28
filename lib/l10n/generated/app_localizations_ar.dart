@@ -7146,7 +7146,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get pairingConnectorPrepare =>
-      'في صفحة إدارة Connector، افتح «الإعدادات»، ثم «ربط المساحة»، ثم «إنشاء رمز إقران». أبقِ الرمز ظاهرًا على الشاشة.';
+      'في صفحة إدارة Connector، افتح «الإعدادات»، ثم «Space والجهاز»، ثم «إنشاء رمز إقران». أبقِ الرمز ظاهرًا على الشاشة.';
 
   @override
   String get pairingConnectorReview =>

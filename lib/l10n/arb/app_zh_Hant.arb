@@ -2251,7 +2251,7 @@
   "pairingDevicePrepare": "在新裝置選擇「加入已有空間」，並保持 QR 碼頁面開啟。",
   "pairingDeviceReview": "掃描後核對裝置名稱，並選擇觀看組；確認後，新裝置才會加入目前空間。",
   "pairingConnectorHeading": "連接你的媒體服務",
-  "pairingConnectorPrepare": "在 Connector 管理頁開啟「設定 → 空間綁定 → 產生配對碼」，並保持配對碼顯示。",
+  "pairingConnectorPrepare": "在 Connector 管理頁開啟「設定 → Space 與裝置 → 產生配對碼」，並保持配對碼顯示。",
   "pairingConnectorReview": "掃描後核對 Connector 名稱；確認綁定後，目前空間即可存取它發布的媒體服務。",
   "pairingPrepare": "先在另一台裝置上準備",
   "pairingConfirm": "確認前會核對資訊",

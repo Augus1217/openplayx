@@ -7078,7 +7078,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pairingConnectorPrepare =>
-      'In the Connector manager, open Settings → Space binding → Create pairing code. Keep the code on screen.';
+      'In the Connector manager, open Settings → Space and device → Create pairing code. Keep the code on screen.';
 
   @override
   String get pairingConnectorReview =>
