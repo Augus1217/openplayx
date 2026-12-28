@@ -2973,18 +2973,22 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
             child: ImageFiltered(
               enabled: _canFilterVideoLayer && _invertCompositedVideo,
               imageFilter: _invertColorsFilter,
-              child: ValueListenableBuilder<double>(
-                valueListenable: _controlsHeight,
-                builder: (context, controls, child) => SubtitleStage(
-                  view: area,
-                  stretch: layout.scaleX,
-                  clearance: math.max(
-                    0,
-                    _subtitleClearance(screen, frame, controls),
+              // A native view brings a focus node of its own, as large as the
+              // screen: remotes and keyboards would get lost on it.
+              child: ExcludeFocus(
+                child: ValueListenableBuilder<double>(
+                  valueListenable: _controlsHeight,
+                  builder: (context, controls, child) => SubtitleStage(
+                    view: area,
+                    stretch: layout.scaleX,
+                    clearance: math.max(
+                      0,
+                      _subtitleClearance(screen, frame, controls),
+                    ),
+                    child: child!,
                   ),
-                  child: child!,
+                  child: PlayerVideoView(backend: _backend),
                 ),
-                child: PlayerVideoView(backend: _backend),
               ),
             ),
           ),

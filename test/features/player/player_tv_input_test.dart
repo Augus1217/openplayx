@@ -668,6 +668,85 @@ void main() {
       await tester.pump(const Duration(seconds: 3));
     });
 
+    /// A finger moving over the surface at its real rate of samples.
+    Future<void> finger(
+      WidgetTester tester,
+      List<double> ys, {
+      bool lifts = true,
+    }) async {
+      Future<void> send(String type, double y) =>
+          tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+            'flutter/tv_remote_touches',
+            const JSONMessageCodec().encodeMessage({
+              'type': type,
+              'x': 0.0,
+              'y': y,
+            }),
+            (_) {},
+          );
+      await send('started', ys.first);
+      for (var i = 1; i < ys.length; i++) {
+        for (var step = 1; step <= 20; step++) {
+          await send('move', ys[i - 1] + (ys[i] - ys[i - 1]) * step / 20);
+          await tester.pump(const Duration(milliseconds: 8));
+        }
+      }
+      if (lifts) await send('ended', ys.last);
+      await tester.pump();
+      await tester.pump();
+    }
+
+    for (final travel in [.4, .7, 1.0, 1.6]) {
+      testWidgets('a swipe of $travel up and one down is back on the buttons', (
+        tester,
+      ) async {
+        final h = await _viewing(tester);
+        await _touchInput(tester);
+        await finger(tester, [travel / 2, -travel / 2]);
+        expect(_focused(), 'tv-player-play', reason: 'only shows the controls');
+        await _swipe(tester, .3, 0);
+        expect(_focused(), 'tv-player-forward');
+        for (final (from, control) in [
+          (travel / 2, 'tv-player-back'),
+          (-travel / 2, 'tv-player-forward'),
+          (-travel / 2, 'tv-player-seek'),
+          (travel / 2, 'tv-player-forward'),
+        ]) {
+          await finger(tester, [from, -from]);
+          expect(_focused(), control);
+        }
+        expect(h.backend.seeks, isEmpty);
+        await tester.pump(const Duration(seconds: 3));
+      });
+    }
+
+    // The ring of the remote: from every button up to the top and back.
+    testWidgets('up and down never end on the video', (tester) async {
+      final h = await _viewing(tester);
+      await _press(h, _up);
+      expect(_focused(), 'tv-player-play');
+      for (var i = 0; i < 3; i++) {
+        await _press(h, _up);
+        expect(_focused(), 'tv-player-back');
+        await _press(h, _down);
+        expect(_focused(), 'tv-player-play');
+      }
+      await _press(h, _down);
+      expect(_focused(), 'tv-player-seek');
+      await _press(h, _up);
+      expect(_focused(), 'tv-player-play');
+      await tester.pump(const Duration(seconds: 3));
+    });
+
+    testWidgets('up and down again without lifting the finger', (tester) async {
+      final h = await _viewing(tester);
+      await _touchInput(tester);
+      await _press(h, _down);
+      await finger(tester, [.4, -.5, .5]);
+      expect(_focused(), 'tv-player-play');
+      await tester.pump(const Duration(seconds: 3));
+    });
+
     testWidgets('arrows of unknown origin only show the controls', (
       tester,
     ) async {

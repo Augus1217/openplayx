@@ -196,6 +196,15 @@ extension _TvPlayer on PlayerPageState {
     }
     if (direction != null) _tvNavigating = true;
     _scheduleHide();
+    // The controls are few lines: a swipe of usual length would pass the
+    // buttons in the middle. One swipe is one line up or down.
+    if (_panel == PlayerPanel.none &&
+        event is TouchDirectionEvent &&
+        event.continued &&
+        (direction == TraversalDirection.up ||
+            direction == TraversalDirection.down)) {
+      return KeyEventResult.handled;
+    }
     if (direction != null) {
       if (_panel == PlayerPanel.none &&
           _tvFocus['seek']!.hasFocus &&

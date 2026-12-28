@@ -48,6 +48,24 @@ void main() {
     expect(swipe.update('move', .6, 0), LogicalKeyboardKey.arrowLeft);
   });
 
+  test('tells further steps of a swipe from the first one', () {
+    final swipe = TvosSwipeNavigation()..update('started', 0, 0);
+    bool step(double x, double y) {
+      expect(swipe.update('move', x, y), isNotNull);
+      return swipe.continued;
+    }
+
+    expect(step(0, .35), isFalse);
+    expect(step(0, .70), isTrue);
+    expect(step(0, .35), isFalse, reason: 'the finger turned round');
+    expect(step(.3, .35), isFalse);
+    expect(step(.6, .35), isTrue);
+    swipe
+      ..update('ended', .6, .35)
+      ..update('started', 0, 0);
+    expect(step(.3, 0), isFalse);
+  });
+
   test('vertical travel and diagonal travel choose one direction', () {
     final swipe = TvosSwipeNavigation()..update('started', 0, 0);
     expect(swipe.update('move', .1, .29), isNull);

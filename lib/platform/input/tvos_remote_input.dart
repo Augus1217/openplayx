@@ -30,7 +30,11 @@ class TouchDirectionEvent extends KeyDownEvent {
     required super.physicalKey,
     required super.logicalKey,
     required super.timeStamp,
+    this.continued = false,
   });
+
+  /// A further step of one swipe in the same direction.
+  final bool continued;
 }
 
 /// Overrides whether this is tvOS for [remoteKeySource].
@@ -78,7 +82,7 @@ class TvosRemoteInput with WidgetsBindingObserver {
   TvosRemoteInput({
     ValueChanged<LogicalKeyboardKey>? onStep,
     @visibleForTesting TvosRemoteLog? log,
-  }) : _onStep = onStep ?? _dispatch,
+  }) : _onStep = onStep,
        _log = log ?? (TvosRemoteLog.enabled ? TvosRemoteLog() : null);
 
   static const _configuration = MethodChannel(
@@ -89,7 +93,7 @@ class TvosRemoteInput with WidgetsBindingObserver {
     'flutter/tv_remote_touches',
     JSONMessageCodec(),
   );
-  final ValueChanged<LogicalKeyboardKey> _onStep;
+  final ValueChanged<LogicalKeyboardKey>? _onStep;
   final TvosRemoteLog? _log;
   final _swipe = TvosSwipeNavigation();
   Future<void>? _starting;
@@ -143,7 +147,10 @@ class TvosRemoteInput with WidgetsBindingObserver {
     final phase = message['type'], x = message['x'], y = message['y'];
     if (phase is! String || x is! num || y is! num) return null;
     final key = _swipe.update(phase, x.toDouble(), y.toDouble());
-    if (key != null) _onStep(key);
+    if (key != null) {
+      final onStep = _onStep;
+      onStep == null ? _dispatch(key, _swipe.continued) : onStep(key);
+    }
     return null;
   }
 
@@ -163,7 +170,7 @@ class TvosRemoteInput with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
   }
 
-  static void _dispatch(LogicalKeyboardKey key) {
+  static void _dispatch(LogicalKeyboardKey key, bool continued) {
     final physical = switch (key) {
       LogicalKeyboardKey.arrowLeft => PhysicalKeyboardKey.arrowLeft,
       LogicalKeyboardKey.arrowRight => PhysicalKeyboardKey.arrowRight,
@@ -180,6 +187,7 @@ class TvosRemoteInput with WidgetsBindingObserver {
         logicalKey: key,
         physicalKey: physical,
         timeStamp: Duration.zero,
+        continued: continued,
       ),
       KeyUpEvent(
         logicalKey: key,

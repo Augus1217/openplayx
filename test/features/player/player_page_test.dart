@@ -84,8 +84,11 @@ class FakeBackend extends PlayerBackend {
 
   bool released = false;
   bool fail = false;
+
+  /// Like the native views of the real backends, which are focusable and as
+  /// large as the video.
   @override
-  Widget buildVideo() => const SizedBox();
+  Widget buildVideo() => const Focus(child: SizedBox.expand());
   @override
   Future<void> open(Uri uri) async {
     if (fail) throw StateError('test failure');

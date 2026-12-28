@@ -6,8 +6,17 @@ class TvosSwipeNavigation {
   static const horizontalStep = .24;
   static const verticalStep = .30;
   double? _x, _y;
+  LogicalKeyboardKey? _last;
 
-  void reset() => _x = _y = null;
+  /// Whether the latest step went on in the direction of the one before it,
+  /// with the finger never lifted.
+  bool get continued => _continued;
+  bool _continued = false;
+
+  void reset() {
+    _x = _y = _last = null;
+    _continued = false;
+  }
 
   LogicalKeyboardKey? update(String phase, double x, double y) {
     if (!x.isFinite || !y.isFinite) {
@@ -16,6 +25,7 @@ class TvosSwipeNavigation {
     }
     switch (phase) {
       case 'started':
+        reset();
         _x = x;
         _y = y;
       case 'move':
@@ -29,13 +39,15 @@ class TvosSwipeNavigation {
         // samples must not leave a backlog that advances after the finger stops.
         _x = x;
         _y = y;
-        return horizontal > vertical
+        final key = horizontal > vertical
             ? (dx > 0
                   ? LogicalKeyboardKey.arrowRight
                   : LogicalKeyboardKey.arrowLeft)
             : (dy > 0
                   ? LogicalKeyboardKey.arrowDown
                   : LogicalKeyboardKey.arrowUp);
+        _continued = key == _last;
+        return _last = key;
       case 'ended':
       case 'cancelled':
       case 'click_s':
