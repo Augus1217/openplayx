@@ -692,7 +692,10 @@ extension _TvPlayer on PlayerPageState {
                       alignment: Alignment.centerRight,
                       child: _skipPrompt(),
                     ),
-                    const SizedBox(height: 12),
+                    ControlsTopMarker(
+                      onChanged: _controlsTopChanged,
+                      child: const SizedBox(height: 12),
+                    ),
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [

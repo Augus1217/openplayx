@@ -211,8 +211,10 @@ class SmartTvPlayerBackend extends PlayerBackend {
           if (_subtitles != null)
             ValueListenableBuilder<VideoPlayerValue>(
               valueListenable: controller,
-              builder: (context, video, child) =>
-                  ClosedCaption(text: video.caption.text),
+              builder: (context, video, child) => SubtitleOverlay(
+                text: video.caption.text,
+                videoSize: snapshot.videoSize,
+              ),
             ),
         ],
       );

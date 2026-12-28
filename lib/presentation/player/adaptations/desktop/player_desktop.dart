@@ -708,103 +708,106 @@ extension _DesktopPlayer on PlayerPageState {
           colors: [Colors.transparent, Color(0xB8000000)],
         ),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (_advancedTools)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Row(
-                key: const Key('advanced-tools'),
-                mainAxisSize: MainAxisSize.min,
+      child: ControlsTopMarker(
+        onChanged: _controlsTopChanged,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (_advancedTools)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Row(
+                  key: const Key('advanced-tools'),
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    PlayerIconButton(
+                      tooltip: l.plSnapshot,
+                      icon: AppIcons.snapshot,
+                      onPressed: _enabled && _backend.supportsSnapshot
+                          ? () => _perform(PlayerAction.snapshot)
+                          : null,
+                      size: 36,
+                      iconSize: 18,
+                    ),
+                    PlayerIconButton(
+                      tooltip: _abTooltip,
+                      icon: AppIcons.repeatOne,
+                      active: _ab.phase != AbPhase.off,
+                      onPressed: _seekable ? _advanceAb : null,
+                      size: 36,
+                      iconSize: 18,
+                    ),
+                  ],
+                ),
+              ),
+            LayoutBuilder(
+              builder: (context, box) {
+                final heading = _discNeedsPicture
+                    ? const SizedBox.shrink()
+                    : _playbackHeading(
+                        fontSize: box.maxWidth >= 720 ? 26 : 20,
+                        facts: !low,
+                      );
+                // Keeps its focus where the title makes room for it.
+                final buttons = Row(
+                  key: _desktopChrome.buttons,
+                  mainAxisSize: MainAxisSize.min,
+                  children: _desktopButtons(value, box.maxWidth),
+                );
+                if (box.maxWidth < _narrowBar) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      heading,
+                      const SizedBox(height: 4),
+                      Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: buttons,
+                      ),
+                    ],
+                  );
+                }
+                return Row(
+                  children: [
+                    Expanded(child: heading),
+                    const SizedBox(width: 12),
+                    buttons,
+                  ],
+                );
+              },
+            ),
+            if (!_discNeedsPicture) ...[
+              if (transportLine) _barTransport(value),
+              SizedBox(height: transportLine ? 4 : 12),
+              Row(
                 children: [
-                  PlayerIconButton(
-                    tooltip: l.plSnapshot,
-                    icon: AppIcons.snapshot,
-                    onPressed: _enabled && _backend.supportsSnapshot
-                        ? () => _perform(PlayerAction.snapshot)
-                        : null,
-                    size: 36,
-                    iconSize: 18,
-                  ),
-                  PlayerIconButton(
-                    tooltip: _abTooltip,
-                    icon: AppIcons.repeatOne,
-                    active: _ab.phase != AbPhase.off,
-                    onPressed: _seekable ? _advanceAb : null,
-                    size: 36,
-                    iconSize: 18,
+                  if (!_prefs.centerButtons && !transportLine) ...[
+                    _barTransport(value),
+                    const SizedBox(width: 8),
+                  ],
+                  Expanded(
+                    // Everything scrolled here seeks, like Shift and the wheel
+                    // do.
+                    child: _scrollRegion(
+                      horizontal: true,
+                      precise: true,
+                      onStep: (_, steps) => _scrollSeek(steps),
+                      child: PlayerControlSurface(
+                        // The seek bar shows the hovered time above the pill.
+                        clipChild: false,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 4,
+                        ),
+                        child: _timelineRow(value),
+                      ),
+                    ),
                   ),
                 ],
               ),
-            ),
-          LayoutBuilder(
-            builder: (context, box) {
-              final heading = _discNeedsPicture
-                  ? const SizedBox.shrink()
-                  : _playbackHeading(
-                      fontSize: box.maxWidth >= 720 ? 26 : 20,
-                      facts: !low,
-                    );
-              // Keeps its focus where the title makes room for it.
-              final buttons = Row(
-                key: _desktopChrome.buttons,
-                mainAxisSize: MainAxisSize.min,
-                children: _desktopButtons(value, box.maxWidth),
-              );
-              if (box.maxWidth < _narrowBar) {
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    heading,
-                    const SizedBox(height: 4),
-                    Align(
-                      alignment: AlignmentDirectional.centerEnd,
-                      child: buttons,
-                    ),
-                  ],
-                );
-              }
-              return Row(
-                children: [
-                  Expanded(child: heading),
-                  const SizedBox(width: 12),
-                  buttons,
-                ],
-              );
-            },
-          ),
-          if (!_discNeedsPicture) ...[
-            if (transportLine) _barTransport(value),
-            SizedBox(height: transportLine ? 4 : 12),
-            Row(
-              children: [
-                if (!_prefs.centerButtons && !transportLine) ...[
-                  _barTransport(value),
-                  const SizedBox(width: 8),
-                ],
-                Expanded(
-                  // Everything scrolled here seeks, like Shift and the wheel
-                  // do.
-                  child: _scrollRegion(
-                    horizontal: true,
-                    precise: true,
-                    onStep: (_, steps) => _scrollSeek(steps),
-                    child: PlayerControlSurface(
-                      // The seek bar shows the hovered time above the pill.
-                      clipChild: false,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 4,
-                      ),
-                      child: _timelineRow(value),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

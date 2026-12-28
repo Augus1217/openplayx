@@ -533,7 +533,7 @@ void main() {
     // Letterboxed: the picture is 400 high in the middle.
     expect(
       area(const Size(800, 900), video: const Size(2, 1)).bottom,
-      closeTo(650 - 80, .01),
+      closeTo(650 - 90, .01),
     );
     // Subtitles turn with the picture: to the left, the top and the right.
     expect(area(wide, turns: 1).left, greaterThan(500));

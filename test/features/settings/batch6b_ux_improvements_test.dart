@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:openplayx_media/openplayx_media.dart' show SubtitleText;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -217,20 +218,20 @@ void main() {
     expect(find.textContaining('与 App 界面语言相互独立'), findsOneWidget);
     expect(find.byKey(const ValueKey('settings-subtitle-preview')), findsOneWidget);
 
-    final initialText = tester.widget<Text>(
+    final initialText = tester.widget<SubtitleText>(
       find.byKey(const ValueKey('settings-subtitle-preview-text')),
     );
-    expect(initialText.style?.fontSize, 16.0);
+    expect(initialText.fontSize, 16.0);
 
     await tester.tap(find.byKey(const ValueKey('settings-subtitle-size')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('150%').last);
     await tester.pumpAndSettle();
 
-    final updatedText = tester.widget<Text>(
+    final updatedText = tester.widget<SubtitleText>(
       find.byKey(const ValueKey('settings-subtitle-preview-text')),
     );
-    expect(updatedText.style?.fontSize, 24.0);
+    expect(updatedText.fontSize, 24.0);
   });
 
   testWidgets('[补-10A-06] about update row avoids duplicate check-update labels', (

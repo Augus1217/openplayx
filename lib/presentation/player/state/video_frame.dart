@@ -171,9 +171,10 @@ double nextZoomStep(double zoom, {bool reverse = false}) {
 /// Clamps a pinch zoom to a useful range.
 double clampPinchZoom(double zoom) => math.min(4, math.max(0.25, zoom));
 
-/// Share of the picture kept free for subtitles, at their normal size and
-/// at most. The players draw them and report no position, so this allows for
-/// two lines and their margin at the bottom of the picture.
+/// Share of the height kept free for subtitles, at their normal size and at
+/// most, of the largest 16:9 picture that fits: their size follows it. The
+/// players report no position, so this allows for two lines and their margin
+/// at the bottom of the picture.
 const _subtitleShare = 0.2, _maxSubtitleShare = 0.4;
 
 /// Where short messages may be drawn over a [screen] that shows the video in
@@ -200,7 +201,9 @@ Rect osdArea({
     _maxSubtitleShare,
   );
   // From the subtitles to the edge of the frame they sit at.
-  final strip = (area.height - picture) / 2 + picture * share;
+  final strip =
+      (area.height - picture) / 2 +
+      math.min(area.height, area.width * 9 / 16) * share;
 
   var left = insets.left + 16, right = screen.width - insets.right - 16;
   var top = insets.top + 64, bottom = screen.height - insets.bottom - 16;

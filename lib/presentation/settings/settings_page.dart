@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:openplayx_media/openplayx_media.dart' show SubtitleText;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -1008,22 +1009,10 @@ class _SubtitleSizeRow extends StatelessWidget {
                   ),
                 ),
                 alignment: Alignment.center,
-                child: Text(
+                child: SubtitleText(
                   l.subtitleSizePreviewSample,
                   key: const ValueKey('settings-subtitle-preview-text'),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 16 * scale,
-                    height: 1.3,
-                    shadows: const [
-                      Shadow(
-                        color: Colors.black,
-                        blurRadius: 4,
-                        offset: Offset(0, 1),
-                      ),
-                    ],
-                  ),
+                  fontSize: 16 * scale,
                 ),
               ),
             ],

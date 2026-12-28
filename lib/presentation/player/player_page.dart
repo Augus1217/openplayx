@@ -47,6 +47,7 @@ import 'input/player_keymap.dart';
 import 'input/remote_hold.dart';
 import 'input/scroll_region.dart';
 import 'input/tap_burst.dart';
+import 'widgets/controls_top_marker.dart';
 import 'widgets/player_theme.dart';
 import 'widgets/player_picture_probe.dart';
 import 'widgets/player_widgets.dart';
@@ -76,7 +77,7 @@ import '../shared/foundations/icons/app_icons.dart';
 
 import 'package:flutter/services.dart';
 import 'package:openplayx_media/openplayx_media.dart'
-    show MacOSMpvBackend, MpvBackend, RoutedPlayerBackend;
+    show MacOSMpvBackend, MpvBackend, RoutedPlayerBackend, SubtitleStage;
 import 'package:openplayx_playback/playback.dart';
 
 import '../../data/analytics/analytics_service.dart';
@@ -2198,6 +2199,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     for (final node in _tvFocus.values) {
       node.dispose();
     }
+    _controlsHeight.dispose();
     if (widget.controlsVisibility == null) controlsVisibility.dispose();
     _player.dispose();
     _hideTimer?.cancel();
@@ -2906,6 +2908,41 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     0, 0, 0, 1, 0, // Alpha
   ]);
 
+  /// Height of the lower controls above the bottom of the video area; 0 while
+  /// they are not in the layout. They may be faded out.
+  final _controlsHeight = ValueNotifier<double>(0);
+  final _videoAreaKey = GlobalKey();
+
+  void _controlsTopChanged(Offset? top) {
+    if (!mounted) return;
+    final area = _videoAreaKey.currentContext?.findRenderObject();
+    _controlsHeight.value = top == null || area is! RenderBox || !area.hasSize
+        ? 0
+        : math.max(0, area.size.height - area.globalToLocal(top).dy);
+  }
+
+  bool get _lowerControlsVisible =>
+      !_locked &&
+      !_pipVideoOnly &&
+      (_desktop
+          ? _desktopLayers.contains(ChromeLayer.bottom)
+          : _controlsVisible);
+
+  /// What the subtitles keep clear of at their edge of the [frame], which
+  /// turns with the video. The controls are at the bottom of the [screen].
+  double _subtitleClearance(Size screen, Rect frame, double controls) =>
+      switch (_videoQuarterTurns % 4) {
+        1 => _insets.left - frame.left,
+        2 => _insets.top - frame.top,
+        3 => _insets.right - (screen.width - frame.right),
+        _ =>
+          math.max(
+                _insets.bottom,
+                _lowerControlsVisible && controls > 0 ? controls + 8 : 0,
+              ) -
+              (screen.height - frame.bottom),
+      };
+
   Widget _video() => LayoutBuilder(
     builder: (context, box) {
       final screen = Size(box.maxWidth, box.maxHeight);
@@ -2936,7 +2973,19 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
             child: ImageFiltered(
               enabled: _canFilterVideoLayer && _invertCompositedVideo,
               imageFilter: _invertColorsFilter,
-              child: PlayerVideoView(backend: _backend),
+              child: ValueListenableBuilder<double>(
+                valueListenable: _controlsHeight,
+                builder: (context, controls, child) => SubtitleStage(
+                  view: area,
+                  stretch: layout.scaleX,
+                  clearance: math.max(
+                    0,
+                    _subtitleClearance(screen, frame, controls),
+                  ),
+                  child: child!,
+                ),
+                child: PlayerVideoView(backend: _backend),
+              ),
             ),
           ),
         ),
@@ -2963,6 +3012,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   );
 
   Widget _videoLayer() => Stack(
+    key: _videoAreaKey,
     fit: StackFit.expand,
     children: [
       IgnorePointer(

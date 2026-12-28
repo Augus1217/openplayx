@@ -688,66 +688,69 @@ extension _MobilePlayer on PlayerPageState {
             ),
           )
         : null,
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: _discNeedsPicture
-                  ? const SizedBox.shrink()
-                  : _playbackHeading(fontSize: 20, facts: !low),
-            ),
-            const SizedBox(width: 12),
-            PlayerControlSurface(
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  PlayerIconButton(
-                    key: const ValueKey('player-audio'),
-                    tooltip: l.audioTrack,
-                    icon: AppIcons.audio,
-                    size: 44,
-                    onPressed: _enabled
-                        ? () => _openPanel(PlayerPanel.audio)
-                        : null,
-                  ),
-                  PlayerIconButton(
-                    key: const ValueKey('player-subtitles'),
-                    tooltip: l.subtitleTrack,
-                    icon: AppIcons.captions,
-                    active: !_subtitleState.isOff,
-                    size: 44,
-                    onPressed: _enabled
-                        ? () => _openPanel(PlayerPanel.subtitles)
-                        : null,
-                  ),
-                  if (_backend.supportsEnhancement && _roomForEnhancement)
+    child: ControlsTopMarker(
+      onChanged: _controlsTopChanged,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: _discNeedsPicture
+                    ? const SizedBox.shrink()
+                    : _playbackHeading(fontSize: 20, facts: !low),
+              ),
+              const SizedBox(width: 12),
+              PlayerControlSurface(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
                     PlayerIconButton(
-                      key: const ValueKey('player-enhancement'),
-                      tooltip: l.plEnhancement,
-                      icon: AppIcons.enhancement,
-                      active: _enhanced,
+                      key: const ValueKey('player-audio'),
+                      tooltip: l.audioTrack,
+                      icon: AppIcons.audio,
                       size: 44,
                       onPressed: _enabled
-                          ? () => _openPanel(PlayerPanel.enhancement)
+                          ? () => _openPanel(PlayerPanel.audio)
                           : null,
                     ),
-                  if (_canPictureInPicture) _pictureInPictureButton(size: 44),
-                  _rotationButton(),
-                ],
+                    PlayerIconButton(
+                      key: const ValueKey('player-subtitles'),
+                      tooltip: l.subtitleTrack,
+                      icon: AppIcons.captions,
+                      active: !_subtitleState.isOff,
+                      size: 44,
+                      onPressed: _enabled
+                          ? () => _openPanel(PlayerPanel.subtitles)
+                          : null,
+                    ),
+                    if (_backend.supportsEnhancement && _roomForEnhancement)
+                      PlayerIconButton(
+                        key: const ValueKey('player-enhancement'),
+                        tooltip: l.plEnhancement,
+                        icon: AppIcons.enhancement,
+                        active: _enhanced,
+                        size: 44,
+                        onPressed: _enabled
+                            ? () => _openPanel(PlayerPanel.enhancement)
+                            : null,
+                      ),
+                    if (_canPictureInPicture) _pictureInPictureButton(size: 44),
+                    _rotationButton(),
+                  ],
+                ),
               ),
+            ],
+          ),
+          if (!_discNeedsPicture) ...[
+            const SizedBox(height: 10),
+            PlayerControlSurface(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: _timelineRow(value),
             ),
           ],
-        ),
-        if (!_discNeedsPicture) ...[
-          const SizedBox(height: 10),
-          PlayerControlSurface(
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: _timelineRow(value),
-          ),
         ],
-      ],
+      ),
     ),
   );
 
