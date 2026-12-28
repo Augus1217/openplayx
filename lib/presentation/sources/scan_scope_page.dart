@@ -82,7 +82,9 @@ class _ScanScopePageState extends State<ScanScopePage> {
         setState(() {
           _folders = [
             ...(more ? _folders : <SourceEntry>[]),
-            ...page.entries.where((e) => e.isFolder),
+            ...page.entries.where(
+              (e) => e.isFolder && !e.ref.id.startsWith('versions:'),
+            ),
           ];
           _files = [
             ...(more ? _files : <SourceEntry>[]),

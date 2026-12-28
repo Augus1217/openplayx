@@ -1063,17 +1063,20 @@ class MetadataQueueRunner {
         if (tmdbRef != null) break;
       }
 
+      final fields = library.metadata.fields(media);
+      final unscrapedByServer =
+          fields['overview'] == null &&
+          fields['genres'] == null &&
+          fields['cast'] == null;
       if (tmdbRef == null) {
-        final fields = library.metadata.fields(media);
-        final unscraped =
-            fields['overview'] == null &&
-            library.metadata.artworkCandidates(media).isEmpty;
-        if (!unscraped) return;
+        if (!unscrapedByServer) return;
         final rawTitle = (fields['title'] as String? ?? '').trim();
         if (rawTitle.isEmpty) return;
         final parsed = const MediaNameParser().parse(rawTitle);
         final query = parsed.title.trim().isNotEmpty ? parsed.title : rawTitle;
-        final year = (fields['year'] as int?) ?? parsed.year;
+        // Prefer the year parsed from the filename (e.g. Yojimbo.1961...) over
+        // server file-mtime year (e.g. 2013) when the server didn't scrape it.
+        final year = parsed.year ?? (fields['year'] as int?);
         final searchRes = await service.registry.lookup(
           'tmdb',
           MetadataRequest(
@@ -1092,10 +1095,9 @@ class MetadataQueueRunner {
           final exact = searchRes.records
               .where((r) => r.title.toLowerCase() == norm)
               .firstOrNull;
-          tmdbRef = exact?.ref;
+          tmdbRef = exact?.ref ?? searchRes.records.first.ref;
         }
       }
-      if (tmdbRef == null) return;
 
       final detailRes = await service.registry.lookup(
         'tmdb',
@@ -1123,7 +1125,14 @@ class MetadataQueueRunner {
         warnings: detail.warnings,
         contentRevision: detail.contentRevision,
       );
-      await library.write(_applyServerEnrichment, (media, tagged));
+      // When the server left the item completely unscraped (raw filename +
+      // video-frame thumb), let TMDB win at authority 350 while keeping
+      // select=false so server ItemId & playback sync remain intact.
+      await library.write(_applyServerEnrichment, (
+        media,
+        tagged,
+        unscrapedByServer ? 350 : 100,
+      ));
     } catch (_) {
       // Best-effort enrichment: server metadata remains intact on TMDB errors.
     }
@@ -1131,15 +1140,15 @@ class MetadataQueueRunner {
 
   static void _applyServerEnrichment(
     LibraryWriteScope scope,
-    (String media, MetadataRecord record) a,
+    (String media, MetadataRecord record, int authority) a,
   ) {
-    final (media, record) = a;
+    final (media, record, authority) = a;
     final repo = scope.get<LibraryService>().metadata;
     repo.apply(
       media,
       record,
       sourceKey: 'tmdb',
-      authority: 100,
+      authority: authority,
       expectedRevision: repo.revision(media),
       operationId: 'enrich-tmdb-${DateTime.now().microsecondsSinceEpoch}',
       select: false,
