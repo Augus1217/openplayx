@@ -23,6 +23,10 @@ disabling security analysis for a directory or language.
   reproducible synthetic poster pixels for performance comparisons. It never
   generates credentials, identifiers or cryptographic material. Replacing it
   with secure randomness would make the fixture nondeterministic.
+- `dart:S2245` in `test/ui/tv_focus_rules_test.dart`: `Random(seed)` with fixed
+  seeds lays out rows and picks arrow presses for the TV focus test. It never
+  generates credentials, identifiers or cryptographic material, and secure
+  randomness would make a failure impossible to repeat.
 - `python:S5332` in `tool/source_services/bootstrap.py`: this helper initializes
   disposable Jellyfin, Plex and Emby Compose fixtures, which expose HTTP ports
   without TLS. Its credentials are test-only; it must only be run against the
