@@ -300,6 +300,37 @@ class _PlexCatalog extends SourceHttp {
             'totalSize': 2,
           },
         };
+      case '/library/sections/9/all':
+        return {
+          'MediaContainer': {
+            'Metadata': [
+              {
+                'ratingKey': '901',
+                'key': '/library/metadata/901',
+                'guid': 'com.plexapp.agents.none://abc123?lang=xn',
+                'type': 'movie',
+                'title': '2001.A.Space.Odyssey.1968.1080p.BluRay.x264-[YTS.AM]',
+                'summary': 'Embedded container description tag.',
+                'year': 2026,
+                'originallyAvailableAt': '2026-12-28',
+                'thumb': '/library/metadata/901/thumb/1',
+                'art': '/library/metadata/901/art/1',
+                'Media': [
+                  {
+                    'Part': [
+                      {
+                        'key': '/library/parts/901/file.mkv',
+                        'file': '/movies/2001.A.Space.Odyssey.1968.1080p.BluRay.x264-[YTS.AM].mkv',
+                        'size': 2200000000,
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+            'totalSize': 1,
+          },
+        };
       default:
         throw StateError('Unexpected Plex request: $path ($query)');
     }
@@ -510,5 +541,38 @@ void main() {
     );
     expect(seasons.entries, hasLength(1));
     expect(seasons.entries.single.name, 'Season 1');
+  });
+
+  test('unscraped Plex items leave metadata unassociated for app TMDB scraping', () async {
+    final catalog = _PlexCatalog();
+    final plugin = PlexPlugin(_plex, catalog);
+    final library = LibraryService(sqlite3.openInMemory(), startSync: false);
+    final sources = _Sources(plugin);
+    addTearDown(plugin.dispose);
+    addTearDown(sources.dispose);
+    addTearDown(library.close);
+
+    final scope = library.addFileSource(
+      _plex.id,
+      root: '/library/sections/9/all',
+    );
+    await library.scan(scope, sources);
+
+    final wall = await library.queryAsync(topLevel: true);
+    expect(wall, hasLength(1));
+    final id = wall.single['id'] as String;
+    // Must not lock server association or fake file-mtime year/airDate/frame thumb.
+    expect(library.metadata.association(id), isNull);
+    expect(library.metadata.observations(id), isEmpty);
+    expect(library.metadata.artworkCandidates(id), isEmpty);
+    expect(library.metadata.fields(id)['year'], isNull);
+    expect(library.metadata.fields(id)['airDate'], isNull);
+    // Real filename & size are still preserved for MediaNameParser + playback.
+    final version = library.versionList(id).single;
+    expect(
+      version.name,
+      '2001.A.Space.Odyssey.1968.1080p.BluRay.x264-[YTS.AM].mkv',
+    );
+    expect(version.size, 2200000000);
   });
 }

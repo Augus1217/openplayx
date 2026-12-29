@@ -647,7 +647,10 @@ class LibraryService {
     }
     if (info != null) _validateSourceParent(entry.ref.instanceId, info);
     final media = _id();
-    repository.insertMedia(media, info?.title ?? entry.name);
+    repository.insertMedia(
+      media,
+      info != null && info.hasMetadata ? info.title : entry.name,
+    );
     if (info != null) {
       repository.insertSourceMedia(
         entry.ref.instanceId,
@@ -679,7 +682,7 @@ class LibraryService {
 
   void _serverMetadata(String media, SourceEntry entry) {
     final info = entry.media;
-    if (info == null) return;
+    if (info == null || !info.hasMetadata) return;
     final kind = MediaKind.values.where((k) => k.name == info.kind).firstOrNull;
     if (kind == null) return;
     final record = metadataFromSource(info, entry.ref.instanceId);

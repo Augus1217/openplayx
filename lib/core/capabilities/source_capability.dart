@@ -83,6 +83,7 @@ class SourceMediaInfo {
     this.metadata = const {},
     this.externalIds = const {},
     this.artworkTypes = const [],
+    this.hasMetadata = true,
   });
   final String id;
   final String title;
@@ -96,6 +97,11 @@ class SourceMediaInfo {
   final Map<String, dynamic> metadata;
   final Map<String, String> externalIds;
   final List<String> artworkTypes;
+
+  /// False when the server knows the item's structure/playback identity but did
+  /// not scrape authoritative metadata (e.g. Plex Personal Media / local agent),
+  /// so OpenPlayX should scrape it through the same pipeline as file sources.
+  final bool hasMetadata;
 }
 
 class BrowseRequest {

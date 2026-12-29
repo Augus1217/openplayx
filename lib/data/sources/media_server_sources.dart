@@ -2447,9 +2447,53 @@ String? _plexPersonProfile(Map person, {String? sourceId}) {
   return null;
 }
 
+bool _isUnscrapedPlexItem(Map<String, dynamic> item) {
+  final guid = (item['guid'] as String? ?? '').trim().toLowerCase();
+  final isNoneAgent = guid.startsWith('com.plexapp.agents.none://');
+  final isLocalAgent = guid.startsWith('local://');
+  if (!isNoneAgent && !isLocalAgent) {
+    return false;
+  }
+  final hasExternal = (item['Guid'] as List? ?? const []).isNotEmpty;
+  if (hasExternal) return false;
+  // `com.plexapp.agents.none` explicitly means Plex used no metadata agent;
+  // embedded container comment tags (summary) must not lock raw filenames.
+  if (isNoneAgent) return true;
+  final hasOverview =
+      item['summary'] is String &&
+      (item['summary'] as String).trim().isNotEmpty;
+  final hasRating =
+      (item['audienceRating'] is num && (item['audienceRating'] as num) > 0) ||
+      (item['rating'] is num && (item['rating'] as num) > 0);
+  final hasGenres = (item['Genre'] as List? ?? const []).isNotEmpty;
+  final hasPeople =
+      (item['Role'] as List? ?? const []).isNotEmpty ||
+      (item['Director'] as List? ?? const []).isNotEmpty;
+  return !hasOverview && !hasRating && !hasGenres && !hasPeople;
+}
+
 SourceMediaInfo? _plexInfo(Map<String, dynamic> item, {String? sourceId}) {
   final id = item['ratingKey']?.toString();
   if (id == null) return null;
+  final kind = switch (item['type']) {
+    'movie' => 'movie',
+    'show' => 'series',
+    'season' => 'season',
+    'episode' => 'episode',
+    'track' => 'audio',
+    _ => 'video',
+  };
+  if (_isUnscrapedPlexItem(item)) {
+    return SourceMediaInfo(
+      id: id,
+      title: item['title'] as String? ?? appStrings.untitled,
+      kind: kind,
+      parentId: item['parentRatingKey']?.toString(),
+      season: item['parentIndex'] as int?,
+      episode: item['index'] as int?,
+      hasMetadata: false,
+    );
+  }
   final air = item['originallyAvailableAt'];
   final airDate = air is String && air.length >= 10
       ? air.substring(0, 10)
@@ -2520,14 +2564,7 @@ SourceMediaInfo? _plexInfo(Map<String, dynamic> item, {String? sourceId}) {
   return SourceMediaInfo(
     id: id,
     title: item['title'] as String? ?? appStrings.untitled,
-    kind: switch (item['type']) {
-      'movie' => 'movie',
-      'show' => 'series',
-      'season' => 'season',
-      'episode' => 'episode',
-      'track' => 'audio',
-      _ => 'video',
-    },
+    kind: kind,
     parentId: item['parentRatingKey']?.toString(),
     artworkTypes: [
       if (item['thumb'] != null)
