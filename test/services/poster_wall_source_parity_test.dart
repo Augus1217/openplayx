@@ -85,6 +85,9 @@ class _JellyfinCatalog extends SourceHttp {
     Map<String, String> query = const {},
   ]) async {
     expect(path, 'Users/fixture-user/Items');
+    // The live server only returns media sources (file name and size) when
+    // the browse query asks for them, so the plugin must request them too.
+    expect(query['Fields'], contains('MediaSources'));
     return {
       'Items': [
         {

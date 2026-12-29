@@ -587,7 +587,8 @@ class JellyfinPlugin
   @override
   Future<void> coolDown() => http.coolDown();
   static const _fields =
-      'MediaSourceCount,ParentId,Overview,Genres,ProviderIds,OriginalTitle,'
+      'MediaSourceCount,MediaSources,ParentId,Overview,Genres,ProviderIds,'
+      'OriginalTitle,'
       'OfficialRating,PremiereDate,RunTimeTicks,CommunityRating,CriticRating,'
       'ProductionLocations,People';
   final _metadata = <String, ({SourceMediaInfo info, DateTime at})>{};
