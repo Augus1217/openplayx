@@ -17,6 +17,7 @@ import '../../core/capabilities/source_capability.dart';
 import '../../core/capabilities/metadata_capability.dart';
 import '../../data/configuration/configuration_database.dart';
 import '../../data/metadata/metadata_repository.dart';
+import '../metadata/media_name_parser.dart';
 import '../metadata/server_metadata_prefs.dart';
 import '../../data/library/library_database.dart';
 import '../../data/library/library_work_executor.dart';
@@ -1249,9 +1250,48 @@ class LibraryService {
           repository.observeResource(fileSource, resource as String, batch);
           _observe(fileSource, media);
         });
+        _attachScanExtra(source, media, normalized, entry.name);
       }
     });
     return count;
+  }
+
+  /// Bonus material (`Show/Featurettes/Making Of.mkv`) joins the title that
+  /// owns its folder right away, so the wall shows one card per title even
+  /// before metadata runs. When the owner is not registered yet, the metadata
+  /// queue attaches the clip later via [MetadataService.extraHost].
+  void _attachScanExtra(
+    String source,
+    String media,
+    String path,
+    String name,
+  ) {
+    const parser = MediaNameParser();
+    if (!parser.parse(name, path: path).extra) return;
+    final folder = MediaNameParser.hostFolder(path);
+    if (folder == null) return;
+    final rows = repository.db.select(
+      '''SELECT r.media_id,r.item,r.name FROM resources r
+      WHERE r.source=? AND substr(r.item,1,?)=? AND r.media_id<>? LIMIT 3001''',
+      [source, folder.length + 1, '$folder/', media],
+    );
+    if (rows.isEmpty || rows.length > 3000) return;
+    String? host;
+    for (final row in rows) {
+      final item = row['item'] as String;
+      // Only the files directly in the owning folder name the title.
+      if (item.substring(folder.length + 1).contains('/')) continue;
+      final fileName = row['name'] as String;
+      if (fileName.startsWith('.')) continue;
+      if (parser.parse(fileName, path: item).extra) continue;
+      host ??= row['media_id'] as String;
+    }
+    if (host == null) return;
+    repository.db.execute(
+      'INSERT INTO metadata_relations VALUES (?,?) '
+      'ON CONFLICT(child_id) DO UPDATE SET parent_id=excluded.parent_id',
+      [host, media],
+    );
   }
 
   /// Valid media files the running scan of [fileSource] has found so far.

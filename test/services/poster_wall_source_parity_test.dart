@@ -32,25 +32,36 @@ const _jellyfin = SourceConfig(
   userId: 'fixture-user',
 );
 const _fileName = 'Harbor Lights (2024).1080p.mkv';
+const _movieFolder = 'Harbor Lights (2024)';
+const _movieFolderPath = '/torrents/$_movieFolder';
+const _extraFolder = 'Featurettes';
+const _extraFileName = 'Harbor Lights (2024) - Making Of.mkv';
+const _extraSize = 55500000;
 const _smbDirectoryAttribute = 0x10;
 const _fileSize = 123456789;
 const _tmdbRef = MetadataRef('tmdb', MediaKind.movie, '101');
 
-class _SmbFiles implements SmbConnect {
-  @override
-  Future<SmbFile> file(String path) async {
-    expect(path, '/torrents');
-    return SmbFile(
+SmbFile _smbFile(String path, {int size = 0, bool directory = false}) =>
+    SmbFile(
       path,
       path,
       'torrents',
       0,
       0,
       0,
-      _smbDirectoryAttribute,
-      0,
+      directory ? _smbDirectoryAttribute : 0,
+      size,
       true,
     );
+
+class _SmbFiles implements SmbConnect {
+  @override
+  Future<SmbFile> file(String path) async {
+    expect(
+      path,
+      anyOf('/torrents', _movieFolderPath, '$_movieFolderPath/$_extraFolder'),
+    );
+    return _smbFile(path, directory: path != '$_movieFolderPath/$_fileName');
   }
 
   @override
@@ -58,8 +69,21 @@ class _SmbFiles implements SmbConnect {
     SmbFile folder, [
     String wildcard = '*',
   ]) async {
-    final path = '${folder.path}/$_fileName';
-    return [SmbFile(path, path, 'torrents', 0, 0, 0, 0, _fileSize, true)];
+    switch (folder.path) {
+      case '/torrents':
+        return [_smbFile(_movieFolderPath, directory: true)];
+      case _movieFolderPath:
+        return [
+          _smbFile('$_movieFolderPath/$_fileName', size: _fileSize),
+          _smbFile('$_movieFolderPath/$_extraFolder', directory: true),
+        ];
+      case '$_movieFolderPath/$_extraFolder':
+        return [
+          _smbFile('$_movieFolderPath/$_extraFolder/$_extraFileName', size: _extraSize),
+        ];
+      default:
+        throw StateError('Unexpected SMB folder: ${folder.path}');
+    }
   }
 
   @override
@@ -284,7 +308,13 @@ Future<Map<String, Object?>> _scan(
         image?.remote?.toString() ?? image?.source?.id;
   }
   final resources = library.resources(id);
+  final extras = library.db.select(
+    'SELECT m.title FROM metadata_relations mr JOIN media m ON m.id=mr.child_id '
+    'WHERE mr.parent_id=? ORDER BY m.title',
+    [id],
+  ).map((row) => row['title'] as String).toList();
   return {
+    'file.extras': extras,
     for (final field in fields.entries)
       if (field.key != 'cast') 'metadata.${field.key}': field.value,
     'metadata.cast': [
@@ -405,6 +435,12 @@ void main() {
           {
             'server': {'value': 8.2, 'max': 10},
           },
+        ],
+        // The Jellyfin library does not expose its bonus clips, so only the
+        // SMB side files the featurette under the movie.
+        'file.extras': [
+          ['$_extraFileName'],
+          <String>[],
         ],
       };
       expect(
