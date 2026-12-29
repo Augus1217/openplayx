@@ -7,7 +7,6 @@ import 'package:openplayx/capabilities/sources/source_manager.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
 import 'package:openplayx/data/configuration/source_credential_broker.dart';
 import 'package:openplayx/data/sources/source_config.dart';
-import 'package:openplayx/presentation/shared/components/feedback/app_feedback.dart';
 import 'package:openplayx/presentation/shared/foundations/icons/app_icons.dart';
 import 'package:openplayx/presentation/sources/add_video_page.dart';
 import 'package:openplayx/presentation/sources/controllers/source_form_controller.dart';

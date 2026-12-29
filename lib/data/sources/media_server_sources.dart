@@ -650,7 +650,7 @@ class JellyfinPlugin
               name is String &&
               name.trim().isNotEmpty) {
             String? tmdbId;
-            if (item['ProviderIds'] case final Map providers) {
+            if (item['ProviderIds'] case final Map<dynamic, dynamic> providers) {
               for (final entry in providers.entries) {
                 if (entry.key.toString().toLowerCase() == 'tmdb') {
                   final candidate = entry.value?.toString().trim();
@@ -1662,7 +1662,8 @@ class PlexPlugin
       }
     }
     for (final key in const ['Role', 'Director']) {
-      for (final p in (item[key] as List? ?? const []).whereType<Map>()) {
+      for (final p
+          in (item[key] as List? ?? const []).whereType<Map<dynamic, dynamic>>()) {
         final pid = _plexPersonId(p);
         final thumb = p['thumb'];
         if (pid != null && thumb is String && thumb.trim().startsWith('/')) {
@@ -2318,7 +2319,7 @@ SourceMediaInfo? _jellyfinInfo(
       // codes the poster wall and detail view expect.
       if (c is String && c.trim().isNotEmpty) countryCode(c),
   ];
-  String? personProfile(Map p) {
+  String? personProfile(Map<dynamic, dynamic> p) {
     if (sourceId == null) return null;
     final pid = p['Id'];
     final tag = p['PrimaryImageTag'];
@@ -2328,7 +2329,8 @@ SourceMediaInfo? _jellyfinInfo(
     return null;
   }
 
-  final people = (item['People'] as List? ?? const []).whereType<Map>();
+  final people = (item['People'] as List? ?? const [])
+      .whereType<Map<dynamic, dynamic>>();
   final cast = <Map<String, dynamic>>[
     for (final p in people)
       if (p['Type'] == 'Actor' &&
@@ -2412,7 +2414,8 @@ SourceMediaInfo? _jellyfinInfo(
 }
 
 String? _plexClearLogo(Map<String, dynamic> item) {
-  for (final image in (item['Image'] as List? ?? const []).whereType<Map>()) {
+  for (final image
+      in (item['Image'] as List? ?? const []).whereType<Map<dynamic, dynamic>>()) {
     if (image['type'] == 'clearLogo' &&
         image['url'] is String &&
         (image['url'] as String).trim().isNotEmpty) {
@@ -2541,7 +2544,7 @@ SourceMediaInfo? _plexInfo(Map<String, dynamic> item, {String? sourceId}) {
     }
   }
   final collections = (item['Collection'] as List? ?? const [])
-      .whereType<Map>();
+      .whereType<Map<dynamic, dynamic>>();
   final firstCollection = collections
       .where(
         (c) => c['tag'] is String && (c['tag'] as String).trim().isNotEmpty,

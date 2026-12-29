@@ -87,7 +87,9 @@ abstract final class LibraryVersionGroups {
               as List?
         : null;
     final ids = <String, String>{
-      for (final id in external?.whereType<Map>() ?? const <Map>[])
+      for (final id
+          in external?.whereType<Map<dynamic, dynamic>>() ??
+              const <Map<dynamic, dynamic>>[])
         if (id['kind'] == 'movie' &&
             id['provider'] is String &&
             id['id'] is String)
