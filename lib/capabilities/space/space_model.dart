@@ -52,6 +52,8 @@ class SpaceModel extends ChangeNotifier {
       _shown('spaceKeyMissing', _service.spaceKeyMissing);
   String? get linkedEmail => _shown('linkedEmail', _service.linkedEmail);
   String? get email => _service.emailAccount.email;
+  String? get accountDisplayName => _service.emailAccount.displayName;
+  bool get hasAccountSession => _service.emailAccount.signedIn;
   String? get localDeviceId => _service.localDeviceId;
   String get watchGroupId => _service.watchGroupId;
   static String newWatchGroupId() => SyncStore.newId();

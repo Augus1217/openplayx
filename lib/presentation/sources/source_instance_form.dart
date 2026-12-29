@@ -581,14 +581,6 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
               ? l.webdavPresetUrlExample(_c.preset!.exampleAddress)
               : null,
         ),
-        if (_c.kind == SourceKind.smb && _c.hasUnsupportedSmbPort)
-          Text(
-            l.smbUnsupportedPortInline,
-            key: const ValueKey('smb-port-restriction-error'),
-            style: ShadTheme.of(context).textTheme.small.copyWith(
-              color: ShadTheme.of(context).colorScheme.destructive,
-            ),
-          ),
         if (_c.kind != SourceKind.s3 ||
             _c.s3AccessMode == S3AccessMode.credentials) ...[
           _field(
@@ -981,9 +973,7 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
         ] else if (_c.kind != SourceKind.local &&
             _c.kind != SourceKind.dlna &&
             !_c.kind.oauth) ...[
-          if (_c.kind == SourceKind.smb)
-            SettingsRow(title: l.port, control: const Text('445'))
-          else if (!_c.kind.isHttp)
+          if (!_c.kind.isHttp)
             _field(
               _c.port,
               l.port,

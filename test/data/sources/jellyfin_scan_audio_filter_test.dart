@@ -238,7 +238,7 @@ class _EmbyParityCatalog extends SourceHttp {
       };
     }
     if (query['IncludeItemTypes'] == 'BoxSet') {
-      return {'Items': const []};
+      return {'Items': const <dynamic>[]};
     }
     final parent = query['ParentId'];
     if (parent != null) visitedParents.add(parent);
@@ -291,7 +291,7 @@ class _EmbyParityCatalog extends SourceHttp {
         ],
       };
     }
-    return {'Items': const []};
+    return {'Items': const <dynamic>[]};
   }
 
   @override

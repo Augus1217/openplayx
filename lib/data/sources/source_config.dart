@@ -480,9 +480,6 @@ class SourceConfig {
         uri.pathSegments.contains('..')) {
       throw FormatException(appStrings.errInvalidServerAddress);
     }
-    if (kind == SourceKind.smb && uri.hasPort && uri.port != 445) {
-      throw FormatException(appStrings.errSmbAddressFormat);
-    }
     if (kind.mediaBrowser && userId.trim().isEmpty) {
       throw FormatException(appStrings.errUserIdRequired(kind.label));
     }

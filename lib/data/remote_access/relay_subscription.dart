@@ -94,6 +94,7 @@ class RelaySubscription {
   }
 
   String? get email => _session?['email'] as String?;
+  String? get displayName => _session?['displayName'] as String?;
   bool get signedIn => _session != null;
   void load() {
     final saved = ConfigurationDatabase.readSetting(db, namespace, 'session');
@@ -308,10 +309,13 @@ class RelaySubscription {
       '/v1/auth/accounts/current',
       token: tokens['accessToken'] as String,
     );
+    final displayName = (profile['displayName'] as String?)?.trim();
     _session = {
       ...tokens,
       'userId': profile['userId'],
       'email': email ?? profile['email'] as String?,
+      if (displayName != null && displayName.isNotEmpty)
+        'displayName': displayName,
       'expiresAt': DateTime.now()
           .add(Duration(seconds: tokens['expiresIn'] as int))
           .toIso8601String(),
@@ -442,6 +446,7 @@ class RelaySubscription {
           ...tokens,
           if (syncSpaceId != null) 'syncSpaceId': syncSpaceId,
           'email': email,
+          if (displayName != null) 'displayName': displayName,
           if (userId != null) 'userId': userId,
           'expiresAt': DateTime.now()
               .add(Duration(seconds: tokens['expiresIn'] as int))

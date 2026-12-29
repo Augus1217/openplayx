@@ -24,8 +24,8 @@ import 'widgets/scan_progress_sheet.dart';
 import 'widgets/source_kind_icon.dart';
 import 'widgets/source_voice_dialog.dart';
 
-/// The one add entry, shared by Home and Sources: common sources, Connector
-/// sources, saved connections, and expanded protocol groups (media servers,
+/// The one add entry, shared by Home and Sources: Connector sources, saved
+/// connections, and expanded protocol groups (local storage, media servers,
 /// network storage, cloud storage).
 ///
 /// Without a [library] (no media library yet) it only adds connections.
@@ -218,12 +218,8 @@ class _AddVideoPageState extends State<AddVideoPage> {
       kind == SourceKind.local ? l.localFolder : kind.label;
 
   /// Notes the type the remote or keyboard rests on, without taking focus.
-  Widget _trackFocus(SourceKind kind, Widget child) => Focus(
-    canRequestFocus: false,
-    skipTraversal: true,
-    onFocusChange: (focused) {
-      if (focused) _analytics.focused(kind.name);
-    },
+  Widget _trackFocus(SourceKind kind, Widget child) => _FocusTrackedRow(
+    onFocused: () => _analytics.focused(kind.name),
     child: child,
   );
 
@@ -235,51 +231,6 @@ class _AddVideoPageState extends State<AddVideoPage> {
       );
     }
     return false;
-  }
-
-  Widget _quickSourceCard(BuildContext context, SourceKind kind, {Key? key}) {
-    final l = AppLocalizations.of(context);
-    final theme = ShadTheme.of(context);
-    final colors = theme.colorScheme;
-    return Expanded(
-      child: _trackFocus(
-        kind,
-        Material(
-          color: Colors.transparent,
-          child: InkWell(
-            key: key,
-            borderRadius: BorderRadius.circular(12),
-            onTap: _busy ? null : () => _selectKind(kind),
-            child: Ink(
-              decoration: BoxDecoration(
-                color: colors.muted.withValues(alpha: 0.4),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: colors.border),
-              ),
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.sm,
-                vertical: AppSpacing.md,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SourceKindIcon(kind, size: 32),
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(
-                    _kindLabel(l, kind),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.small.copyWith(
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
   }
 
   @override
@@ -330,39 +281,6 @@ class _AddVideoPageState extends State<AddVideoPage> {
                           title: l.sourceVoiceChooseType,
                         ),
                       ),
-                    SettingsSection(
-                      key: const ValueKey('source-common-section'),
-                      title: l.sourceCommonSection,
-                      footer: widget.library == null
-                          ? null
-                          : l.sourcePickerHelp,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.all(AppSpacing.md),
-                          child: Row(
-                            children: [
-                              _quickSourceCard(
-                                context,
-                                SourceKind.local,
-                                key: const ValueKey('add-video-local'),
-                              ),
-                              const SizedBox(width: AppSpacing.sm),
-                              _quickSourceCard(
-                                context,
-                                SourceKind.jellyfin,
-                                key: const ValueKey('add-video-quick-jellyfin'),
-                              ),
-                              const SizedBox(width: AppSpacing.sm),
-                              _quickSourceCard(
-                                context,
-                                SourceKind.smb,
-                                key: const ValueKey('add-video-quick-smb'),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
                     if (widget.sources.pendingDiscoveredSources.isNotEmpty)
                       SettingsSection(
                         title: l.connectorSources,
@@ -398,7 +316,6 @@ class _AddVideoPageState extends State<AddVideoPage> {
                         widget.sources.visibleConfigs.any((c) => c.enabled))
                       SettingsSection(
                         title: l.homeSavedConnections,
-                        footer: l.savedConnectionIndexOnlyHelp,
                         children: [
                           for (final config
                               in widget.sources.visibleConfigs.where(
@@ -425,7 +342,7 @@ class _AddVideoPageState extends State<AddVideoPage> {
                               SettingsRow(
                                 key: ValueKey('add-video-${kind.name}'),
                                 snapshotPage: 'add-source-${kind.name}',
-                                title: kind.label,
+                                title: _kindLabel(l, kind),
                                 description: widget.canSignIn(kind)
                                     ? null
                                     : l.cloudNotConfigured,
@@ -446,7 +363,24 @@ class _AddVideoPageState extends State<AddVideoPage> {
   }
 }
 
+class _FocusTrackedRow extends StatelessWidget with SettingsRowContent {
+  const _FocusTrackedRow({required this.onFocused, required this.child});
+  final VoidCallback onFocused;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Focus(
+    canRequestFocus: false,
+    skipTraversal: true,
+    onFocusChange: (focused) {
+      if (focused) onFocused();
+    },
+    child: child,
+  );
+}
+
 enum _SourceProtocolGroup {
+  local([SourceKind.local]),
   mediaServer([
     SourceKind.jellyfin,
     SourceKind.plex,
@@ -466,6 +400,7 @@ enum _SourceProtocolGroup {
   final List<SourceKind> kinds;
 
   String title(AppLocalizations l) => switch (this) {
+    local => l.sourceCategoryLocal,
     mediaServer => l.sourceCategoryMediaServer,
     network => l.catLocationNetwork,
     cloud => l.sourceCategoryCloud,

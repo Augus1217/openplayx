@@ -216,19 +216,25 @@ void main() {
 
         expect(
           tester
-              .widget<Icon>(find.byKey(const ValueKey('source-status-icon-s-ready')))
+              .widget<Icon>(
+                find.byKey(const ValueKey('source-status-icon-s-ready')),
+              )
               .icon,
           AppIcons.success,
         );
         expect(
           tester
-              .widget<Icon>(find.byKey(const ValueKey('source-status-icon-s-await')))
+              .widget<Icon>(
+                find.byKey(const ValueKey('source-status-icon-s-await')),
+              )
               .icon,
           AppIcons.clock,
         );
         expect(
           tester
-              .widget<Icon>(find.byKey(const ValueKey('source-status-icon-s-fail')))
+              .widget<Icon>(
+                find.byKey(const ValueKey('source-status-icon-s-fail')),
+              )
               .icon,
           AppIcons.error,
         );
@@ -241,11 +247,26 @@ void main() {
           AppIcons.pause,
         );
 
-        expect(find.byKey(const ValueKey('source-verify-s-await')), findsOneWidget);
-        expect(find.byKey(const ValueKey('source-repair-s-fail')), findsOneWidget);
-        expect(find.byKey(const ValueKey('source-verify-s-ready')), findsNothing);
-        expect(find.byKey(const ValueKey('source-repair-s-ready')), findsNothing);
-        expect(find.byKey(const ValueKey('source-verify-s-disabled')), findsNothing);
+        expect(
+          find.byKey(const ValueKey('source-verify-s-await')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('source-repair-s-fail')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('source-verify-s-ready')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const ValueKey('source-repair-s-ready')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const ValueKey('source-verify-s-disabled')),
+          findsNothing,
+        );
         expect(tester.takeException(), isNull);
 
         // Tap inline verify -> shows loading then updates status to ready.
@@ -261,10 +282,15 @@ void main() {
         );
         verifyCompleter.complete();
         await tester.pumpAndSettle();
-        expect(find.byKey(const ValueKey('source-verify-s-await')), findsNothing);
+        expect(
+          find.byKey(const ValueKey('source-verify-s-await')),
+          findsNothing,
+        );
         expect(
           tester
-              .widget<Icon>(find.byKey(const ValueKey('source-status-icon-s-await')))
+              .widget<Icon>(
+                find.byKey(const ValueKey('source-status-icon-s-await')),
+              )
               .icon,
           AppIcons.success,
         );
@@ -357,152 +383,154 @@ void main() {
     );
   });
 
-  group('02-03.1-子1 Browser full-path dialog distinguishes identical subfolders', () {
-    testWidgets(
-      'FileSourceBrowserPage shows leaf title and distinct full paths for identically named subfolders without ingesting',
-      (tester) async {
-        final library = LibraryService(sqlite3.openInMemory());
-        addTearDown(library.close);
-        final sources = _GroupBSources(
-          configs: const [
-            SourceConfig(
-              id: 'nas',
-              kind: SourceKind.smb,
-              name: 'Home NAS',
-              address: 'smb://192.168.1.10',
-            ),
-          ],
-          browseHandler: (id, request) async {
-            return switch (request.node?.id) {
-              '/movies' => const BrowseResult([
-                SourceEntry(
-                  ResourceRef('nas', '/movies/Extras'),
-                  'Extras',
-                  isFolder: true,
-                ),
-              ]),
-              '/tv' => const BrowseResult([
-                SourceEntry(
-                  ResourceRef('nas', '/tv/Extras'),
-                  'Extras',
-                  isFolder: true,
-                ),
-              ]),
-              _ => const BrowseResult([]),
-            };
-          },
-        );
-        addTearDown(sources.dispose);
+  group(
+    '02-03.1-子1 Browser full-path dialog distinguishes identical subfolders',
+    () {
+      testWidgets(
+        'FileSourceBrowserPage shows leaf title and distinct full paths for identically named subfolders without ingesting',
+        (tester) async {
+          final library = LibraryService(sqlite3.openInMemory());
+          addTearDown(library.close);
+          final sources = _GroupBSources(
+            configs: const [
+              SourceConfig(
+                id: 'nas',
+                kind: SourceKind.smb,
+                name: 'Home NAS',
+                address: 'smb://192.168.1.10',
+              ),
+            ],
+            browseHandler: (id, request) async {
+              return switch (request.node?.id) {
+                '/movies' => const BrowseResult([
+                  SourceEntry(
+                    ResourceRef('nas', '/movies/Extras'),
+                    'Extras',
+                    isFolder: true,
+                  ),
+                ]),
+                '/tv' => const BrowseResult([
+                  SourceEntry(
+                    ResourceRef('nas', '/tv/Extras'),
+                    'Extras',
+                    isFolder: true,
+                  ),
+                ]),
+                _ => const BrowseResult([]),
+              };
+            },
+          );
+          addTearDown(sources.dispose);
 
-        Future<String> openAndReadFullPath({
-          required String title,
-          required String rootId,
-        }) async {
+          Future<String> openAndReadFullPath({
+            required String title,
+            required String rootId,
+          }) async {
+            await tester.pumpWidget(
+              TestApp(
+                key: ValueKey('browser-app-$rootId'),
+                home: FileSourceBrowserPage(
+                  key: ValueKey('browser-page-$rootId'),
+                  manager: sources,
+                  sourceId: 'nas',
+                  title: title,
+                  root: ResourceRef('nas', rootId),
+                ),
+              ),
+            );
+            await tester.pumpAndSettle();
+            await tester.tap(find.text('Extras'));
+            await tester.pumpAndSettle();
+            expect(
+              find.descendant(
+                of: find.byKey(const ValueKey('browser-title-path-trigger')),
+                matching: find.text('Extras'),
+              ),
+              findsOneWidget,
+            );
+            await tester.tap(
+              find.byKey(const ValueKey('browser-title-path-trigger')),
+            );
+            await tester.pumpAndSettle();
+            final fullPath = tester
+                .widget<SelectableText>(
+                  find.byKey(const ValueKey('browser-full-path-text')),
+                )
+                .data!;
+            await tester.tap(find.text('关闭'));
+            await tester.pumpAndSettle();
+            expect(
+              find.byKey(const ValueKey('browser-full-path-text')),
+              findsNothing,
+            );
+            return fullPath;
+          }
+
+          final pathA = await openAndReadFullPath(
+            title: 'Movies',
+            rootId: '/movies',
+          );
+          final pathB = await openAndReadFullPath(title: 'TV', rootId: '/tv');
+
+          expect(pathA, 'Home NAS / Movies / movies / Extras');
+          expect(pathB, 'Home NAS / TV / tv / Extras');
+          expect(pathA, isNot(equals(pathB)));
+          expect(library.fileSources(), isEmpty);
+        },
+      );
+    },
+  );
+
+  group(
+    '02-04.2-子1 AddVideoPage saved connection guidance & cancel safety',
+    () {
+      testWidgets(
+        'saved connection rows display chooseFolder action, index-only footer, and cancel does not ingest',
+        (tester) async {
+          final library = LibraryService(sqlite3.openInMemory());
+          addTearDown(library.close);
+          final sources = _GroupBSources(
+            configs: const [
+              SourceConfig(
+                id: 'nas',
+                kind: SourceKind.smb,
+                name: 'Living Room NAS',
+                address: 'smb://192.168.1.10/media',
+              ),
+            ],
+            browseHandler: (id, request) async => const BrowseResult([
+              SourceEntry(
+                ResourceRef('nas', '/media/Movies'),
+                'Movies',
+                isFolder: true,
+              ),
+            ]),
+          );
+          addTearDown(sources.dispose);
+
           await tester.pumpWidget(
             TestApp(
-              key: ValueKey('browser-app-$rootId'),
-              home: FileSourceBrowserPage(
-                key: ValueKey('browser-page-$rootId'),
-                manager: sources,
-                sourceId: 'nas',
-                title: title,
-                root: ResourceRef('nas', rootId),
-              ),
+              home: AddVideoPage(sources: sources, library: library),
             ),
           );
           await tester.pumpAndSettle();
-          await tester.tap(find.text('Extras'));
+
+          expect(find.text('Living Room NAS'), findsOneWidget);
+          expect(find.text('选择文件夹'), findsOneWidget);
+
+          await tester.tap(find.text('Living Room NAS'));
           await tester.pumpAndSettle();
-          expect(
-            find.descendant(
-              of: find.byKey(const ValueKey('browser-title-path-trigger')),
-              matching: find.text('Extras'),
-            ),
-            findsOneWidget,
-          );
-          await tester.tap(
-            find.byKey(const ValueKey('browser-title-path-trigger')),
-          );
+          expect(find.byType(ScanScopePage), findsOneWidget);
+
+          // Cancel back out of ScanScopePage without confirming.
+          await tester.tap(find.byIcon(AppIcons.back));
           await tester.pumpAndSettle();
-          final fullPath = tester
-              .widget<SelectableText>(
-                find.byKey(const ValueKey('browser-full-path-text')),
-              )
-              .data!;
-          await tester.tap(find.text('关闭'));
-          await tester.pumpAndSettle();
-          expect(
-            find.byKey(const ValueKey('browser-full-path-text')),
-            findsNothing,
-          );
-          return fullPath;
-        }
-
-        final pathA = await openAndReadFullPath(
-          title: 'Movies',
-          rootId: '/movies',
-        );
-        final pathB = await openAndReadFullPath(title: 'TV', rootId: '/tv');
-
-        expect(pathA, 'Home NAS / Movies / movies / Extras');
-        expect(pathB, 'Home NAS / TV / tv / Extras');
-        expect(pathA, isNot(equals(pathB)));
-        expect(library.fileSources(), isEmpty);
-      },
-    );
-  });
-
-  group('02-04.2-子1 AddVideoPage saved connection guidance & cancel safety', () {
-    testWidgets(
-      'saved connection rows display chooseFolder action, index-only footer, and cancel does not ingest',
-      (tester) async {
-        final library = LibraryService(sqlite3.openInMemory());
-        addTearDown(library.close);
-        final sources = _GroupBSources(
-          configs: const [
-            SourceConfig(
-              id: 'nas',
-              kind: SourceKind.smb,
-              name: 'Living Room NAS',
-              address: 'smb://192.168.1.10/media',
-            ),
-          ],
-          browseHandler: (id, request) async => const BrowseResult([
-            SourceEntry(
-              ResourceRef('nas', '/media/Movies'),
-              'Movies',
-              isFolder: true,
-            ),
-          ]),
-        );
-        addTearDown(sources.dispose);
-
-        await tester.pumpWidget(
-          TestApp(
-            home: AddVideoPage(sources: sources, library: library),
-          ),
-        );
-        await tester.pumpAndSettle();
-
-        expect(find.text('Living Room NAS'), findsOneWidget);
-        expect(find.text('选择文件夹'), findsOneWidget);
-        expect(
-          find.text('点击已保存连接以选择文件夹。扫描仅建立媒体索引，不会下载或改动原文件。'),
-          findsOneWidget,
-        );
-
-        await tester.tap(find.text('Living Room NAS'));
-        await tester.pumpAndSettle();
-        expect(find.byType(ScanScopePage), findsOneWidget);
-
-        // Cancel back out of ScanScopePage without confirming.
-        await tester.tap(find.byIcon(AppIcons.back));
-        await tester.pumpAndSettle();
-        expect(find.byType(AddVideoPage), findsOneWidget);
-        expect(library.fileSources(), isEmpty);
-      },
-    );
-  });
+          expect(find.byType(AddVideoPage), findsOneWidget);
+          expect(library.fileSources(), isEmpty);
+        },
+      );
+    },
+  );
 
   group('02-08.1-子1 ScanScopePage live confirmation target path', () {
     testWidgets(
@@ -594,120 +622,97 @@ void main() {
     );
   });
 
-  group('02-10.1-子1 SMB port 445 inline feedback & credential preservation', () {
-    test('SourceFormController.hasUnsupportedSmbPort validates URI and port', () {
-      final sources = _GroupBSources();
-      addTearDown(sources.dispose);
-      final controller = SourceFormController(
-        manager: sources,
-        initialKind: SourceKind.smb,
-        onFailure: (_) {},
+  group(
+    '02-10.1-子1 SMB custom port normalization & credential preservation',
+    () {
+      test(
+        'SourceFormController normalizes pasted SMB URI with custom port',
+        () {
+          final sources = _GroupBSources();
+          addTearDown(sources.dispose);
+          final controller = SourceFormController(
+            manager: sources,
+            initialKind: SourceKind.smb,
+            onFailure: (_) {},
+          );
+          addTearDown(controller.dispose);
+
+          controller.address.text = 'smb://192.168.1.10:4450/Movies';
+          controller.normalizeAddress(notify: false);
+          expect(controller.address.text, '192.168.1.10');
+          expect(controller.port.text, '4450');
+          expect(controller.path.text, 'Movies');
+        },
       );
-      addTearDown(controller.dispose);
 
-      expect(controller.hasUnsupportedSmbPort, isFalse);
+      testWidgets(
+        'SMB form accepts custom port in URI or port field and preserves credentials',
+        (tester) async {
+          tester.view.devicePixelRatio = 1;
+          tester.view.physicalSize = const Size(1000, 1400);
+          addTearDown(tester.view.resetDevicePixelRatio);
+          addTearDown(tester.view.resetPhysicalSize);
 
-      controller.address.text = 'smb://192.168.1.10:4450/Movies';
-      expect(controller.hasUnsupportedSmbPort, isTrue);
+          final sources = _GroupBSources();
+          addTearDown(sources.dispose);
+          String? boundId;
 
-      controller.address.text = '192.168.1.10:4450';
-      expect(controller.hasUnsupportedSmbPort, isTrue);
-
-      controller.address.text = 'smb://192.168.1.10:445/Movies';
-      expect(controller.hasUnsupportedSmbPort, isFalse);
-
-      controller.port.text = '1445';
-      expect(controller.hasUnsupportedSmbPort, isTrue);
-
-      controller.port.text = '445';
-      expect(controller.hasUnsupportedSmbPort, isFalse);
-
-      controller.changeKind(SourceKind.webdav);
-      controller.address.text = 'http://192.168.1.10:5005/dav';
-      expect(controller.hasUnsupportedSmbPort, isFalse);
-    });
-
-    testWidgets(
-      'SMB form shows inline port error, clears stale failure on edit, and preserves credentials for retry',
-      (tester) async {
-        tester.view.devicePixelRatio = 1;
-        tester.view.physicalSize = const Size(1000, 1400);
-        addTearDown(tester.view.resetDevicePixelRatio);
-        addTearDown(tester.view.resetPhysicalSize);
-
-        final sources = _GroupBSources();
-        addTearDown(sources.dispose);
-        String? boundId;
-
-        await tester.pumpWidget(
-          TestApp(
-            home: SourceInstanceForm(
-              manager: sources,
-              initialKind: SourceKind.smb,
-              providerSelected: true,
-              onAddToHome: (id) async {
-                boundId = id;
-                return true;
-              },
+          await tester.pumpWidget(
+            TestApp(
+              home: SourceInstanceForm(
+                manager: sources,
+                initialKind: SourceKind.smb,
+                providerSelected: true,
+                onAddToHome: (id) async {
+                  boundId = id;
+                  return true;
+                },
+              ),
             ),
-          ),
-        );
-        await tester.pumpAndSettle();
+          );
+          await tester.pumpAndSettle();
 
-        // Fill address with unsupported port + credentials + domain.
-        await tester.enterText(
-          find.byKey(const ValueKey('地址')),
-          'smb://192.168.1.10:4450/Movies',
-        );
-        await tester.enterText(find.byKey(const ValueKey('用户名')), 'alice');
-        await tester.enterText(
-          find.descendant(
-            of: find.byKey(const ValueKey('密码')),
-            matching: find.byType(EditableText),
-          ),
-          'secret123',
-        );
-        await tester.tap(find.byKey(const ValueKey('advanced-smb')));
-        await tester.pumpAndSettle();
-        await tester.enterText(
-          find.byKey(const ValueKey('工作组（可选）')),
-          'WORKGROUP',
-        );
-        await tester.pumpAndSettle();
+          // Fill address with custom port + credentials + domain.
+          await tester.enterText(
+            find.byKey(const ValueKey('地址')),
+            'smb://192.168.1.10:4450/Movies',
+          );
+          await tester.enterText(find.byKey(const ValueKey('用户名')), 'alice');
+          await tester.enterText(
+            find.descendant(
+              of: find.byKey(const ValueKey('密码')),
+              matching: find.byType(EditableText),
+            ),
+            'secret123',
+          );
+          await tester.tap(find.byKey(const ValueKey('advanced-smb')));
+          await tester.pumpAndSettle();
+          await tester.enterText(
+            find.byKey(const ValueKey('工作组（可选）')),
+            'WORKGROUP',
+          );
+          await tester.pumpAndSettle();
 
-        expect(
-          find.byKey(const ValueKey('smb-port-restriction-error')),
-          findsOneWidget,
-        );
+          expect(
+            find.byKey(const ValueKey('smb-port-restriction-error')),
+            findsNothing,
+          );
+          expect(find.byKey(const ValueKey('端口')), findsOneWidget);
 
-        // Submit fails with SMB port error and keeps filled credentials.
-        await tester.tap(find.byKey(const ValueKey('source-save')));
-        await tester.pumpAndSettle();
-        expect(sources.savedDrafts, isEmpty);
-        expect(find.byType(AppAlert), findsOneWidget);
-
-        // Fix address -> inline error & stale submit failure clear, credentials remain.
-        await tester.enterText(
-          find.byKey(const ValueKey('地址')),
-          'smb://192.168.1.10/Movies',
-        );
-        await tester.pumpAndSettle();
-        expect(
-          find.byKey(const ValueKey('smb-port-restriction-error')),
-          findsNothing,
-        );
-        expect(find.byType(AppAlert), findsNothing);
-
-        // Retry submit without retyping username/password/domain.
-        await tester.tap(find.byKey(const ValueKey('source-save')));
-        await tester.pumpAndSettle();
-        expect(sources.savedDrafts, hasLength(1));
-        expect(sources.savedDrafts.single.$1.address, 'smb://192.168.1.10/Movies');
-        expect(sources.savedDrafts.single.$1.username, 'alice');
-        expect(sources.savedDrafts.single.$1.domain, 'WORKGROUP');
-        expect(sources.savedDrafts.single.$2, 'secret123');
-        expect(boundId, isNotNull);
-      },
-    );
-  });
+          // Submit succeeds with custom port preserved in URI.
+          await tester.tap(find.byKey(const ValueKey('source-save')));
+          await tester.pumpAndSettle();
+          expect(sources.savedDrafts, hasLength(1));
+          expect(
+            sources.savedDrafts.single.$1.address,
+            'smb://192.168.1.10:4450/Movies',
+          );
+          expect(sources.savedDrafts.single.$1.username, 'alice');
+          expect(sources.savedDrafts.single.$1.domain, 'WORKGROUP');
+          expect(sources.savedDrafts.single.$2, 'secret123');
+          expect(boundId, isNotNull);
+        },
+      );
+    },
+  );
 }

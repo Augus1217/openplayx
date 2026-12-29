@@ -565,7 +565,9 @@ class _AccountSyncPageState extends State<AccountSyncPage>
     final showEmailAccount = sync.accountId != null && !sync.usesSpaceSession;
     final canDeleteAccount =
         showEmailAccount ||
-        (sync.usesSpaceSession && sync.hasLinkedAccount && sync.email != null);
+        (sync.usesSpaceSession &&
+            sync.hasLinkedAccount &&
+            sync.hasAccountSession);
     return [
       SelectionArea(
         child: SettingsSection(
@@ -585,7 +587,11 @@ class _AccountSyncPageState extends State<AccountSyncPage>
             ),
             if (showEmailAccount)
               SettingsRow(
-                title: sync.email ?? sync.linkedEmail ?? l.remotePlatformEmail,
+                title:
+                    sync.email ??
+                    sync.linkedEmail ??
+                    sync.accountDisplayName ??
+                    l.remotePlatformEmail,
                 control: TextButton(
                   key: const ValueKey('space-email-logout'),
                   onPressed: _busy ? null : () => _run(sync.logoutEmail),

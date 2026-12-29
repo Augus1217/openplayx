@@ -447,7 +447,6 @@ class SourceFormController extends ChangeNotifier {
         !_kind.schemes.contains(uri.scheme)) {
       return;
     }
-    if (_kind == SourceKind.smb && uri.hasPort && uri.port != 445) return;
     _https = uri.scheme == 'https';
     port.text = uri.hasPort || _kind.standardPort == null
         ? '${uri.port}'
@@ -515,16 +514,6 @@ class SourceFormController extends ChangeNotifier {
       if (_remoteProxy != null && !proxies.any((p) => p.name == _remoteProxy))
         _remoteProxy!: null,
     };
-  }
-
-  bool get hasUnsupportedSmbPort {
-    if (_kind != SourceKind.smb) return false;
-    final portText = port.text.trim();
-    if (portText.isNotEmpty && portText != '445') return true;
-    final raw = address.text.trim();
-    if (raw.isEmpty) return false;
-    final uri = Uri.tryParse(raw.contains('://') ? raw : 'smb://$raw');
-    return uri != null && uri.hasPort && uri.port != 445;
   }
 
   bool get canSave =>

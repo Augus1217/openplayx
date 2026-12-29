@@ -68,7 +68,15 @@ void main() {
       'smb://nas.local/media',
     );
     expect(
-      () => SourceConnection.address(SourceKind.smb, 'host', port: '1445'),
+      SourceConnection.address(SourceKind.smb, 'host', port: '1445'),
+      'smb://host:1445',
+    );
+    expect(
+      SourceConnection.address(SourceKind.smb, 'host', port: '445'),
+      'smb://host',
+    );
+    expect(
+      () => SourceConnection.address(SourceKind.smb, 'host', port: '99999'),
       throwsFormatException,
     );
     expect(

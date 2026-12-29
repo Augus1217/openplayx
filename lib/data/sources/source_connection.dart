@@ -62,10 +62,6 @@ class SourceConnection {
         (number == null || number < 1 || number > 65535)) {
       throw FormatException(appStrings.errPortRange);
     }
-    if (kind == SourceKind.smb &&
-        (number != null && number != 445 || uri.hasPort && uri.port != 445)) {
-      throw FormatException(appStrings.errSmbPort);
-    }
     final selectedPath = path.trim().isEmpty
         ? uri.path
         : '/${path.trim().replaceFirst(RegExp(r'^/+'), '')}';
@@ -81,9 +77,7 @@ class SourceConnection {
     if (!kind.isHttp) {
       // smb/ftp/sftp: keep the URL clean when the standard port is used.
       final value = number ?? (uri.hasPort ? uri.port : null);
-      selectedPort = kind == SourceKind.smb || value == kind.standardPort
-          ? null
-          : value;
+      selectedPort = value == kind.standardPort ? null : value;
     } else {
       selectedPort =
           number ??

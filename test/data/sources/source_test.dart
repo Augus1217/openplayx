@@ -300,11 +300,10 @@ void main() {
   });
 
   test(
-    'source configuration rejects embedded secrets and unsupported SMB ports',
+    'source configuration rejects embedded secrets and path traversal while allowing custom SMB ports',
     () {
       for (final address in [
         'smb://user:pass@host/share',
-        'smb://host:1445/share',
         'smb://host/share/../secret',
       ]) {
         expect(
@@ -317,6 +316,15 @@ void main() {
           throwsFormatException,
         );
       }
+      expect(
+        () => SourceConfig(
+          id: '1',
+          kind: SourceKind.smb,
+          name: 'SMB',
+          address: 'smb://host:1445/share',
+        ).validate(),
+        returnsNormally,
+      );
     },
   );
 }

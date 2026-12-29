@@ -72,7 +72,9 @@ void main() {
         library.addFileSource('nas', name: 'Movies');
 
         await tester.pumpWidget(
-          TestApp(home: SourcePage(manager: sources, library: library)),
+          TestApp(
+            home: SourcePage(manager: sources, library: library),
+          ),
         );
         await tester.pumpAndSettle();
 
@@ -116,80 +118,83 @@ void main() {
     );
   });
 
-  group('[02-03.2] Source file browser remembers folder stack & scroll offset', () {
-    testWidgets(
-      'FileSourceBrowserPage restores folder stack and scroll offset on re-entry and falls back to root on missing folder',
-      (tester) async {
-        final sources = _DeepScrollSources();
-        addTearDown(sources.dispose);
+  group(
+    '[02-03.2] Source file browser remembers folder stack & scroll offset',
+    () {
+      testWidgets(
+        'FileSourceBrowserPage restores folder stack and scroll offset on re-entry and falls back to root on missing folder',
+        (tester) async {
+          final sources = _DeepScrollSources();
+          addTearDown(sources.dispose);
 
-        await tester.pumpWidget(
-          TestApp(
-            home: FileSourceBrowserPage(
-              manager: sources,
-              sourceId: 's1',
-              title: 'NAS',
+          await tester.pumpWidget(
+            TestApp(
+              home: FileSourceBrowserPage(
+                manager: sources,
+                sourceId: 's1',
+                title: 'NAS',
+              ),
             ),
-          ),
-        );
-        await tester.pumpAndSettle();
+          );
+          await tester.pumpAndSettle();
 
-        // Enter subfolder and scroll down.
-        await tester.tap(find.text('Season 1'));
-        await tester.pumpAndSettle();
-        expect(find.text('Episode 0.mp4'), findsOneWidget);
+          // Enter subfolder and scroll down.
+          await tester.tap(find.text('Season 1'));
+          await tester.pumpAndSettle();
+          expect(find.text('Episode 0.mp4'), findsOneWidget);
 
-        final scrollable = find.byType(Scrollable);
-        await tester.drag(scrollable, const Offset(0, -400));
-        await tester.pumpAndSettle();
-        final scrolledOffset = tester
-            .state<ScrollableState>(scrollable)
-            .position
-            .pixels;
-        expect(scrolledOffset, greaterThan(100));
+          final scrollable = find.byType(Scrollable);
+          await tester.drag(scrollable, const Offset(0, -400));
+          await tester.pumpAndSettle();
+          final scrolledOffset = tester
+              .state<ScrollableState>(scrollable)
+              .position
+              .pixels;
+          expect(scrolledOffset, greaterThan(100));
 
-        // Leave page (unmount) and re-enter.
-        await tester.pumpWidget(TestApp(home: const SizedBox()));
-        await tester.pumpAndSettle();
+          // Leave page (unmount) and re-enter.
+          await tester.pumpWidget(TestApp(home: const SizedBox()));
+          await tester.pumpAndSettle();
 
-        await tester.pumpWidget(
-          TestApp(
-            home: FileSourceBrowserPage(
-              manager: sources,
-              sourceId: 's1',
-              title: 'NAS',
+          await tester.pumpWidget(
+            TestApp(
+              home: FileSourceBrowserPage(
+                manager: sources,
+                sourceId: 's1',
+                title: 'NAS',
+              ),
             ),
-          ),
-        );
-        await tester.pumpAndSettle();
+          );
+          await tester.pumpAndSettle();
 
-        // Subfolder title and scroll position are restored.
-        expect(find.text('Season 1'), findsOneWidget);
-        final restoredOffset = tester
-            .state<ScrollableState>(find.byType(Scrollable))
-            .position
-            .pixels;
-        expect(restoredOffset, closeTo(scrolledOffset, 2.0));
+          // Subfolder title and scroll position are restored.
+          expect(find.text('Season 1'), findsOneWidget);
+          final restoredOffset = tester
+              .state<ScrollableState>(find.byType(Scrollable))
+              .position
+              .pixels;
+          expect(restoredOffset, closeTo(scrolledOffset, 2.0));
 
-        // Leave again, make subfolder fail, and verify graceful fallback to root.
-        await tester.pumpWidget(TestApp(home: const SizedBox()));
-        await tester.pumpAndSettle();
-        sources.failSubfolder = true;
+          // Leave again, make subfolder fail, and verify graceful fallback to root.
+          await tester.pumpWidget(TestApp(home: const SizedBox()));
+          await tester.pumpAndSettle();
+          sources.failSubfolder = true;
 
-        await tester.pumpWidget(
-          TestApp(
-            home: FileSourceBrowserPage(
-              manager: sources,
-              sourceId: 's1',
-              title: 'NAS',
+          await tester.pumpWidget(
+            TestApp(
+              home: FileSourceBrowserPage(
+                manager: sources,
+                sourceId: 's1',
+                title: 'NAS',
+              ),
             ),
-          ),
-        );
-        await tester.pumpAndSettle();
-        expect(find.text('Root 0.mp4'), findsOneWidget);
-      },
-    );
-  });
+          );
+          await tester.pumpAndSettle();
+          expect(find.text('Root 0.mp4'), findsOneWidget);
+        },
+      );
+    },
+  );
 
   group('[02-04.1 / 02-05.1 / 02-06.1] AddVideoPage flattened layout', () {
     testWidgets(
@@ -209,27 +214,25 @@ void main() {
         addTearDown(sources.dispose);
 
         await tester.pumpWidget(
-          TestApp(home: AddVideoPage(sources: sources, library: library)),
+          TestApp(
+            home: AddVideoPage(sources: sources, library: library),
+          ),
         );
         await tester.pumpAndSettle();
 
-        // Common sources & saved connections visible on first screen.
+        // Saved connections visible, common quick-card section removed.
         expect(
           find.byKey(const ValueKey('source-common-section')),
-          findsOneWidget,
-        );
-        expect(find.byKey(const ValueKey('add-video-local')), findsOneWidget);
-        expect(
-          find.byKey(const ValueKey('add-video-quick-jellyfin')),
-          findsOneWidget,
-        );
-        expect(
-          find.byKey(const ValueKey('add-video-quick-smb')),
-          findsOneWidget,
+          findsNothing,
         );
         expect(find.text('My Jellyfin'), findsOneWidget);
 
-        // Expanded protocol groups with direct protocol rows and brand logos.
+        // Expanded protocol groups starting with local storage, with direct
+        // protocol rows (no double padding from Focus wrapper).
+        expect(
+          find.byKey(const ValueKey('source-category-local')),
+          findsOneWidget,
+        );
         expect(
           find.byKey(const ValueKey('source-category-mediaServer')),
           findsOneWidget,
@@ -243,6 +246,7 @@ void main() {
           findsOneWidget,
         );
         for (final kind in [
+          SourceKind.local,
           SourceKind.jellyfin,
           SourceKind.plex,
           SourceKind.emby,
@@ -256,8 +260,18 @@ void main() {
           SourceKind.dropbox,
           SourceKind.s3,
         ]) {
-          expect(find.byKey(ValueKey('add-video-${kind.name}')), findsOneWidget);
+          expect(
+            find.byKey(ValueKey('add-video-${kind.name}')),
+            findsOneWidget,
+          );
         }
+        // Standard SettingsRow height (not double-padded by SettingsSection).
+        expect(
+          tester
+              .getSize(find.byKey(const ValueKey('add-video-jellyfin')))
+              .height,
+          lessThanOrEqualTo(60),
+        );
         expect(find.byType(SourceKindIcon), findsWidgets);
 
         // Tapping a protocol goes directly to SourceInstanceForm.
@@ -273,50 +287,41 @@ void main() {
   });
 
   group('[补-02-05] Scope overlap detection', () {
-    test(
-      'detectScopeOverlaps identifies exact, coveredByExisting, coversExisting, and ignores disjoint/sync rows',
-      () {
-        final library = LibraryService(sqlite3.openInMemory());
-        addTearDown(library.close);
+    test('detectScopeOverlaps identifies exact, coveredByExisting, coversExisting, and ignores disjoint/sync rows', () {
+      final library = LibraryService(sqlite3.openInMemory());
+      addTearDown(library.close);
 
-        library.addFileSource('nas', root: '/Movies/Action', name: 'Action');
-        library.addFileSource('other', root: '/Movies', name: 'Other NAS');
+      library.addFileSource('nas', root: '/Movies/Action', name: 'Action');
+      library.addFileSource('other', root: '/Movies', name: 'Other NAS');
 
-        // Exact duplicate (normalized slashes)
-        final exact = library.detectScopeOverlaps('nas', 'Movies/Action/');
-        expect(exact, hasLength(1));
-        expect(exact.single.kind, ScopeOverlapKind.exact);
+      // Exact duplicate (normalized slashes)
+      final exact = library.detectScopeOverlaps('nas', 'Movies/Action/');
+      expect(exact, hasLength(1));
+      expect(exact.single.kind, ScopeOverlapKind.exact);
 
-        // Child covered by existing parent
-        final child = library.detectScopeOverlaps(
-          'nas',
-          '/Movies/Action/2025',
-        );
-        expect(child, hasLength(1));
-        expect(child.single.kind, ScopeOverlapKind.coveredByExisting);
+      // Child covered by existing parent
+      final child = library.detectScopeOverlaps('nas', '/Movies/Action/2025');
+      expect(child, hasLength(1));
+      expect(child.single.kind, ScopeOverlapKind.coveredByExisting);
 
-        // Parent covers existing child
-        final parent = library.detectScopeOverlaps('nas', '/Movies');
-        expect(parent, hasLength(1));
-        expect(parent.single.kind, ScopeOverlapKind.coversExisting);
+      // Parent covers existing child
+      final parent = library.detectScopeOverlaps('nas', '/Movies');
+      expect(parent, hasLength(1));
+      expect(parent.single.kind, ScopeOverlapKind.coversExisting);
 
-        // Empty root covers existing subfolder
-        final rootOverlap = library.detectScopeOverlaps('nas', '');
-        expect(rootOverlap, hasLength(1));
-        expect(rootOverlap.single.kind, ScopeOverlapKind.coversExisting);
+      // Empty root covers existing subfolder
+      final rootOverlap = library.detectScopeOverlaps('nas', '');
+      expect(rootOverlap, hasLength(1));
+      expect(rootOverlap.single.kind, ScopeOverlapKind.coversExisting);
 
-        // Disjoint sibling
-        final sibling = library.detectScopeOverlaps('nas', '/Movies/Drama');
-        expect(sibling, isEmpty);
+      // Disjoint sibling
+      final sibling = library.detectScopeOverlaps('nas', '/Movies/Drama');
+      expect(sibling, isEmpty);
 
-        // Prefix lookalike (/Movies/Action2 is NOT inside /Movies/Action)
-        final lookalike = library.detectScopeOverlaps(
-          'nas',
-          '/Movies/Action2',
-        );
-        expect(lookalike, isEmpty);
-      },
-    );
+      // Prefix lookalike (/Movies/Action2 is NOT inside /Movies/Action)
+      final lookalike = library.detectScopeOverlaps('nas', '/Movies/Action2');
+      expect(lookalike, isEmpty);
+    });
 
     testWidgets(
       'ScanScopePage warns on overlap and lets user adjust, reuse existing, or import anyway',
@@ -460,10 +465,7 @@ void main() {
         // Retry triggers a scan that completes and finds Demo.mp4.
         await tester.tap(find.byKey(const ValueKey('scan-progress-retry')));
         await tester.pumpAndSettle();
-        expect(
-          library.fileSourceList().single.status,
-          ScanStatus.done,
-        );
+        expect(library.fileSourceList().single.status, ScanStatus.done);
         expect(find.text('入库扫描完成'), findsOneWidget);
         expect(find.text('已发现 1 个媒体文件'), findsOneWidget);
         expect(find.text('开始浏览'), findsOneWidget);

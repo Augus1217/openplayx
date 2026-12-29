@@ -2422,7 +2422,7 @@ String? _plexClearLogo(Map<String, dynamic> item) {
   return null;
 }
 
-String? _plexPersonId(Map person) {
+String? _plexPersonId(Map<dynamic, dynamic> person) {
   final raw = person['id']?.toString().trim();
   if (raw != null && RegExp(r'^[A-Za-z0-9_-]{1,100}$').hasMatch(raw)) {
     return raw;
@@ -2430,7 +2430,7 @@ String? _plexPersonId(Map person) {
   return null;
 }
 
-String? _plexPersonProfile(Map person, {String? sourceId}) {
+String? _plexPersonProfile(Map<dynamic, dynamic> person, {String? sourceId}) {
   final thumb = person['thumb'];
   if (thumb is String) {
     final trimmed = thumb.trim();
@@ -2504,7 +2504,7 @@ SourceMediaInfo? _plexInfo(Map<String, dynamic> item, {String? sourceId}) {
       : null;
   final genres = [
     for (final g in item['Genre'] as List? ?? const [])
-      if (g is Map &&
+      if (g is Map<dynamic, dynamic> &&
           g['tag'] is String &&
           (g['tag'] as String).trim().isNotEmpty)
         (g['tag'] as String).trim(),

@@ -1233,11 +1233,14 @@ class SmbAccess {
     final path = config.remoteAccess == null
         ? null
         : await RemoteTransport.acquire(config);
-    final host = Uri.parse(config.address).host;
+    final uri = Uri.parse(config.address);
+    final host = uri.host;
+    final port = uri.hasPort ? uri.port : SourceKind.smb.standardPort!;
     Future<SmbConnect> connect() =>
         connector?.call(_discard) ??
         SmbConnect.connectAuth(
           host: host,
+          port: port,
           username: config.username,
           password: _password,
           domain: config.domain,
@@ -1246,7 +1249,7 @@ class SmbAccess {
     try {
       final connection = path == null
           ? await connect()
-          : await path.runWithTcp(connect, logicalHost: host, logicalPort: 445);
+          : await path.runWithTcp(connect, logicalHost: host, logicalPort: port);
       if (_closed) {
         await connection.close();
         path?.close();
