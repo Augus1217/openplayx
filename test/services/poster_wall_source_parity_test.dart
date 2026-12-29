@@ -13,6 +13,7 @@ import 'package:openplayx/data/sources/file_sources.dart';
 import 'package:openplayx/data/sources/media_server_sources.dart';
 import 'package:openplayx/data/sources/source_config.dart';
 import 'package:openplayx/core/models/country_names.dart';
+import 'package:openplayx/presentation/library/controllers/media_detail_controller.dart';
 import 'package:openplayx/presentation/library/media_tiles.dart';
 import 'package:openplayx/presentation/library/state/detail_summary.dart';
 import 'package:smb_connect/smb_connect.dart';
@@ -79,7 +80,10 @@ class _SmbFiles implements SmbConnect {
         ];
       case '$_movieFolderPath/$_extraFolder':
         return [
-          _smbFile('$_movieFolderPath/$_extraFolder/$_extraFileName', size: _extraSize),
+          _smbFile(
+            '$_movieFolderPath/$_extraFolder/$_extraFileName',
+            size: _extraSize,
+          ),
         ];
       default:
         throw StateError('Unexpected SMB folder: ${folder.path}');
@@ -103,6 +107,10 @@ class _SmbAccess extends SmbAccess {
 class _JellyfinCatalog extends SourceHttp {
   _JellyfinCatalog() : super(_jellyfin, 'fixture-token');
 
+  bool hasExtra = true;
+  bool failExtras = false;
+  int extraRequests = 0;
+
   @override
   Future<Map<String, dynamic>> json(
     String path, [
@@ -120,6 +128,8 @@ class _JellyfinCatalog extends SourceHttp {
           'OriginalTitle': 'Les lumières du port',
           'Type': 'Movie',
           'MediaType': 'Video',
+          if (query['Fields']!.contains('SpecialFeatureCount'))
+            'SpecialFeatureCount': hasExtra ? 1 : 0,
           'Overview': 'A sailor returns home.',
           'ProductionYear': 2024,
           'PremiereDate': '2024-02-17T00:00:00Z',
@@ -157,6 +167,21 @@ class _JellyfinCatalog extends SourceHttp {
         },
       ],
     };
+  }
+
+  @override
+  Future<List<dynamic>> jsonList(
+    String path, [
+    Map<String, String> query = const {},
+  ]) async {
+    expect(path, 'Users/fixture-user/Items/movie-fixture/SpecialFeatures');
+    extraRequests++;
+    if (failExtras) throw const PluginException('offline', 'offline');
+    return [
+      {'Id': 'extra-fixture', 'Name': _extraFileName, 'MediaType': 'Video'},
+      {'Id': 'folder', 'IsFolder': true, 'MediaType': 'Video'},
+      {'Id': 'movie-fixture', 'Type': 'Movie', 'MediaType': 'Video'},
+    ];
   }
 }
 
@@ -308,13 +333,10 @@ Future<Map<String, Object?>> _scan(
         image?.remote?.toString() ?? image?.source?.id;
   }
   final resources = library.resources(id);
-  final extras = library.db.select(
-    'SELECT m.title FROM metadata_relations mr JOIN media m ON m.id=mr.child_id '
-    'WHERE mr.parent_id=? ORDER BY m.title',
-    [id],
-  ).map((row) => row['title'] as String).toList();
+  final detail = MediaDetailController(service: library, media: row);
+  addTearDown(detail.dispose);
   return {
-    'file.extras': extras,
+    'file.extras': detail.extras.map((item) => item.title).toList(),
     for (final field in fields.entries)
       if (field.key != 'cast') 'metadata.${field.key}': field.value,
     'metadata.cast': [
@@ -374,6 +396,7 @@ void main() {
         'artwork.poster.available': true,
         'detail.countries.zh-Hans': ['美国'],
         'detail.versionQuality': '1080p',
+        'file.extras': [_extraFileName],
         'file.versions': 1,
         'file.sizeBytes': _fileSize,
         'file.displayName': _fileName,
@@ -436,12 +459,6 @@ void main() {
             'server': {'value': 8.2, 'max': 10},
           },
         ],
-        // The Jellyfin library does not expose its bonus clips, so only the
-        // SMB side files the featurette under the movie.
-        'file.extras': [
-          ['$_extraFileName'],
-          <String>[],
-        ],
       };
       expect(
         allKeys,
@@ -454,4 +471,263 @@ void main() {
       expect(differences, equals({...knownGaps, ...providerValues}));
     });
   });
+
+  test('Jellyfin refreshes movie extras through the library scan', () async {
+    final catalog = _JellyfinCatalog();
+    final jellyfin = JellyfinPlugin(_jellyfin, catalog);
+    final library = LibraryService(sqlite3.openInMemory(), startSync: false);
+    final sources = _Sources(_jellyfin, jellyfin);
+    addTearDown(jellyfin.dispose);
+    addTearDown(library.close);
+    addTearDown(sources.dispose);
+    final browsing = await sources.browse(_jellyfin.id, const BrowseRequest());
+    expect(browsing.entries.single.relatedScanNodes, isEmpty);
+    expect(catalog.extraRequests, 0);
+
+    final scope = library.addFileSource(_jellyfin.id);
+    await library.scan(scope, sources);
+    final movie = (await library.queryAsync(topLevel: true)).single;
+    final detail = MediaDetailController(service: library, media: movie);
+    addTearDown(detail.dispose);
+    final extra = detail.extras.single;
+    expect(detail.versions(extra.id).single.ref.id, 'extra-fixture');
+    expect(catalog.extraRequests, 1);
+
+    catalog.failExtras = true;
+    await expectLater(
+      library.scan(scope, sources),
+      throwsA(isA<PluginException>()),
+    );
+    expect(detail.extras.single.id, extra.id);
+
+    catalog.failExtras = false;
+    await library.scan(scope, sources);
+    expect(detail.extras.single.id, extra.id);
+    expect(catalog.extraRequests, 3);
+
+    catalog.hasExtra = false;
+    await library.scan(scope, sources);
+    expect(detail.extras, isEmpty);
+    expect(catalog.extraRequests, 3);
+    expect(
+      (await library.queryAsync(topLevel: true)).single['id'],
+      movie['id'],
+    );
+  });
+
+  group('metadata parity edge cases', () {
+    test('cast items with empty or null role omit role key and trim names on both TMDB and Jellyfin', () async {
+      final tmdb = TmdbMetadataPlugin((path, query) async {
+        if (path == '/configuration') {
+          return _tmdbCatalog(path, query);
+        }
+        expect(path, '/movie/202');
+        return {
+          'id': 202,
+          'title': 'Cast Parity',
+          'credits': {
+            'cast': [
+              {'name': '  Avery Lane  ', 'character': '  Sailor  '},
+              {'name': 'Jordan Lee', 'character': ''},
+              {'name': 'Sam Rivera', 'character': '   '},
+              {'name': 'Taylor Kim', 'character': null},
+            ],
+            'crew': [
+              {'name': '  Robin Shore  ', 'job': 'Director'},
+            ],
+          },
+        };
+      });
+      final tmdbRecord = (await tmdb.lookup(
+        MetadataRequest(
+          action: MetadataAction.details,
+          kind: MediaKind.movie,
+          ref: MetadataRef('tmdb', MediaKind.movie, '202'),
+        ),
+        CallContext.forInstance('tmdb'),
+      )).records.single;
+
+      final jfHttp = _EdgeCaseJellyfinHttp({
+        'Id': 'jf-202',
+        'Name': 'Cast Parity',
+        'Type': 'Movie',
+        'People': [
+          {'Name': '  Avery Lane  ', 'Type': 'Actor', 'Role': '  Sailor  '},
+          {'Name': 'Jordan Lee', 'Type': 'Actor', 'Role': ''},
+          {'Name': 'Sam Rivera', 'Type': 'Actor', 'Role': '   '},
+          {'Name': 'Taylor Kim', 'Type': 'Actor', 'Role': null},
+          {'Name': '  Robin Shore  ', 'Type': 'Director'},
+        ],
+      });
+      final jf = JellyfinPlugin(_jellyfin, jfHttp);
+      addTearDown(jf.dispose);
+      final jfRecord = (await jf.lookup(
+        MetadataRequest(
+          action: MetadataAction.details,
+          kind: MediaKind.movie,
+          ref: MetadataRef('server:jf-parity', MediaKind.movie, 'jf-202'),
+        ),
+        CallContext.forInstance(_jellyfin.id),
+      )).records.single;
+
+      const expectedCast = [
+        {'name': 'Avery Lane', 'role': 'Sailor'},
+        {'name': 'Jordan Lee'},
+        {'name': 'Sam Rivera'},
+        {'name': 'Taylor Kim'},
+      ];
+      expect(tmdbRecord.fields['cast'], expectedCast);
+      expect(jfRecord.fields['cast'], expectedCast);
+      expect(tmdbRecord.fields['directors'], ['Robin Shore']);
+      expect(jfRecord.fields['directors'], ['Robin Shore']);
+    });
+
+    test('empty overview, originalTitle, genres, cast, and directors are omitted symmetrically', () async {
+      final tmdb = TmdbMetadataPlugin((path, query) async {
+        if (path == '/configuration') {
+          return _tmdbCatalog(path, query);
+        }
+        expect(path, '/movie/203');
+        return {
+          'id': 203,
+          'title': 'Sparse Movie',
+          'original_title': '',
+          'overview': '',
+          'genres': const <Map<String, Object?>>[],
+          'credits': {
+            'cast': const <Map<String, Object?>>[],
+            'crew': const <Map<String, Object?>>[],
+          },
+        };
+      });
+      final tmdbRecord = (await tmdb.lookup(
+        MetadataRequest(
+          action: MetadataAction.details,
+          kind: MediaKind.movie,
+          ref: MetadataRef('tmdb', MediaKind.movie, '203'),
+        ),
+        CallContext.forInstance('tmdb'),
+      )).records.single;
+
+      final jfHttp = _EdgeCaseJellyfinHttp({
+        'Id': 'jf-203',
+        'Name': 'Sparse Movie',
+        'Type': 'Movie',
+        'OriginalTitle': '   ',
+        'Overview': '',
+        'Genres': const <String>[],
+        'People': const <Map<String, Object?>>[],
+      });
+      final jf = JellyfinPlugin(_jellyfin, jfHttp);
+      addTearDown(jf.dispose);
+      final jfRecord = (await jf.lookup(
+        MetadataRequest(
+          action: MetadataAction.details,
+          kind: MediaKind.movie,
+          ref: MetadataRef('server:jf-parity', MediaKind.movie, 'jf-203'),
+        ),
+        CallContext.forInstance(_jellyfin.id),
+      )).records.single;
+
+      for (final field in [
+        'overview',
+        'originalTitle',
+        'genres',
+        'cast',
+        'directors',
+      ]) {
+        expect(tmdbRecord.fields.containsKey(field), isFalse, reason: field);
+        expect(jfRecord.fields.containsKey(field), isFalse, reason: field);
+      }
+    });
+
+    test('Jellyfin Episode maps Primary image tag to thumbnail and resolves attachment URL', () async {
+      final jfHttp = _EdgeCaseJellyfinHttp({
+        'Id': 'ep-101',
+        'Name': 'Pilot',
+        'Type': 'Episode',
+        'ParentIndexNumber': 1,
+        'IndexNumber': 1,
+        'ImageTags': {'Primary': 'ep-thumb-tag'},
+      });
+      final jf = JellyfinPlugin(_jellyfin, jfHttp);
+      addTearDown(jf.dispose);
+
+      final record = (await jf.lookup(
+        MetadataRequest(
+          action: MetadataAction.details,
+          kind: MediaKind.episode,
+          ref: MetadataRef('server:jf-parity', MediaKind.episode, 'ep-101'),
+        ),
+        CallContext.forInstance(_jellyfin.id),
+      )).records.single;
+
+      expect(record.artwork.map((a) => a.type).toList(), ['thumbnail']);
+      final thumb = record.artwork.single;
+      expect(thumb.source?.id, 'artwork:thumbnail:ep-101');
+
+      final bytes = await jf.readAttachment(
+        thumb.source!,
+        CallContext.forInstance(_jellyfin.id),
+        maxBytes: 1024 * 1024,
+      );
+      expect(bytes, [1, 2, 3]);
+      expect(jfHttp.lastAttachmentPath, 'Items/ep-101/Images/Primary/0');
+      expect(jfHttp.lastAttachmentQuery, {'MaxWidth': '780', 'Quality': '85'});
+    });
+
+    test('Jellyfin RunTimeTicks rounds to nearest minute', () async {
+      Future<Object?> runtimeFor(int ticks) async {
+        final jfHttp = _EdgeCaseJellyfinHttp({
+          'Id': 'jf-rt',
+          'Name': 'Runtime Test',
+          'Type': 'Movie',
+          'RunTimeTicks': ticks,
+        });
+        final jf = JellyfinPlugin(_jellyfin, jfHttp);
+        addTearDown(jf.dispose);
+        final record = (await jf.lookup(
+          MetadataRequest(
+            action: MetadataAction.details,
+            kind: MediaKind.movie,
+            ref: MetadataRef('server:jf-parity', MediaKind.movie, 'jf-rt'),
+          ),
+          CallContext.forInstance(_jellyfin.id),
+        )).records.single;
+        return record.fields['runtime'];
+      }
+
+      // 102.5 min -> rounds up to 103 (previously truncated to 102)
+      expect(await runtimeFor(61500000000), 103);
+      // 102 min 29.9s -> rounds down to 102
+      expect(await runtimeFor(61499999999), 102);
+      // < 1 min -> omitted
+      expect(await runtimeFor(599999999), isNull);
+    });
+  });
+}
+
+class _EdgeCaseJellyfinHttp extends SourceHttp {
+  _EdgeCaseJellyfinHttp(this.item) : super(_jellyfin, 'fixture-token');
+
+  final Map<String, dynamic> item;
+  String? lastAttachmentPath;
+  Map<String, String>? lastAttachmentQuery;
+
+  @override
+  Future<Map<String, dynamic>> json(
+    String path, [
+    Map<String, String> query = const {},
+  ]) async => item;
+
+  @override
+  Future<List<int>> attachment(
+    String path, {
+    required int maxBytes,
+    Map<String, String> query = const {},
+  }) async {
+    lastAttachmentPath = path;
+    lastAttachmentQuery = query;
+    return [1, 2, 3];
+  }
 }

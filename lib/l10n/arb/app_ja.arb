@@ -558,6 +558,8 @@
   "homeHeroDetails": "詳細",
   "detailResume": "続きから再生",
   "detailResumeEpisode": "シーズン{season} · 第{episode}話の続きを再生",
+  "detailMovieParts": "映画のパート",
+  "moviePartNumber": "パート {number}",
   "detailPlayEpisode": "シーズン{season} · 第{episode}話を再生",
   "detailMinutesLeft": "残り{n}分",
   "detailVersionTag": "バージョン · {tag}",

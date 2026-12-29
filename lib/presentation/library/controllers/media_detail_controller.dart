@@ -93,6 +93,7 @@ class MediaDetailController extends ChangeNotifier {
     final kind = service.metadata.fields(id)['kind'];
     if (kind == 'series' || kind == 'season') return true;
     if (kind == 'movie' || kind == 'episode') return false;
+    if (service.movieParts(id).isNotEmpty) return false;
     return service.children(id, limit: 1).isNotEmpty;
   }
 
@@ -100,6 +101,7 @@ class MediaDetailController extends ChangeNotifier {
     final kind = fields['kind'];
     if (kind == 'series' || kind == 'season') return true;
     if (kind == 'movie' || kind == 'episode') return false;
+    if (movieParts.isNotEmpty) return false;
     return _children.isNotEmpty;
   }
 
@@ -160,6 +162,42 @@ class MediaDetailController extends ChangeNotifier {
       if (c.isExtra) c,
   ];
 
+  List<MediaItem> get movieParts {
+    final additional = _children.where((item) => item.isMoviePart).toList();
+    return additional.isEmpty ? const [] : [item, ...additional];
+  }
+
+  MediaVersion? moviePartResumeVersion(String media) {
+    if (movieParts.isEmpty) return null;
+    final last = _latestPlayback(media);
+    return last != null && last.$2.inProgress ? last.$1 : null;
+  }
+
+  String? _nextMoviePart() {
+    final parts = movieParts.where((part) => versions(part.id).isNotEmpty);
+    String? active;
+    var updatedAt = -1;
+    for (final part in parts) {
+      final progress = latestProgress(part.id);
+      if (progress != null &&
+          progress.inProgress &&
+          progress.updatedAt > updatedAt) {
+        active = part.id;
+        updatedAt = progress.updatedAt;
+      }
+    }
+    return active ??
+        parts
+            .where(
+              (part) => !versions(part.id).any(
+                (version) => service.progressOf(version.id)?.completed == true,
+              ),
+            )
+            .firstOrNull
+            ?.id ??
+        parts.firstOrNull?.id;
+  }
+
   /// "Show - S01 Extra - Making Of.mkv" shows as "Making Of".
   static String extraTitle(String name) {
     final stem = name.replaceFirst(
@@ -206,7 +244,9 @@ class MediaDetailController extends ChangeNotifier {
   /// The primary action and facts every layout shows; [sourceName] names
   /// the connection a version plays from.
   DetailSummary summary({String Function(MediaVersion version)? sourceName}) {
-    final target = series ? nextEpisode() : (playable ? id : null);
+    final target = series
+        ? nextEpisode()
+        : (_nextMoviePart() ?? (playable ? id : null));
     MediaItem? episode;
     if (series && target != null) {
       for (final g in playableEpisodes()) {
@@ -243,12 +283,14 @@ class MediaDetailController extends ChangeNotifier {
   }
 
   /// The most recent progress over [media]'s versions.
-  WatchProgress? latestProgress(String media) {
-    WatchProgress? latest;
+  WatchProgress? latestProgress(String media) => _latestPlayback(media)?.$2;
+
+  (MediaVersion, WatchProgress)? _latestPlayback(String media) {
+    (MediaVersion, WatchProgress)? latest;
     for (final v in versions(media)) {
       final p = service.progressOf(v.id);
-      if (p != null && (latest == null || p.updatedAt > latest.updatedAt)) {
-        latest = p;
+      if (p != null && (latest == null || p.updatedAt > latest.$2.updatedAt)) {
+        latest = (v, p);
       }
     }
     return latest;

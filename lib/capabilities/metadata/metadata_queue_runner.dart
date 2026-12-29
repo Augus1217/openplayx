@@ -630,6 +630,10 @@ class MetadataQueueRunner {
     );
     final resources = library.resources(media);
     if (member.isEmpty) return;
+    if (library.isMoviePart(media)) {
+      await _finish(media, owner, 'skipped', error: 'moviePart');
+      return;
+    }
     if (resources.isNotEmpty &&
         resources.every(
           (r) => RegExp(
@@ -799,10 +803,7 @@ class MetadataQueueRunner {
         [MediaKind.episode, MediaKind.season].contains(evidence.kind)
         ? MediaKind.series
         : evidence.kind;
-    final providers = [
-      if (hasTmdb) 'tmdb',
-      if (hasBangumi) 'bangumi',
-    ];
+    final providers = [if (hasTmdb) 'tmdb', if (hasBangumi) 'bangumi'];
     ({String state, String job, String error})? fallbackOutcome;
     for (final provider in providers) {
       final outcome = await _matchWithProvider(
@@ -933,11 +934,7 @@ class MetadataQueueRunner {
           .where((c) => c.ref.season == evidence.season)
           .firstOrNull;
       if (season == null) {
-        return (
-          state: 'awaitingSelection',
-          job: job,
-          error: 'seasonUnclear',
-        );
+        return (state: 'awaitingSelection', job: job, error: 'seasonUnclear');
       }
       match = season;
       if (evidence.kind == MediaKind.episode) {

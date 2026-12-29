@@ -705,7 +705,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     if (_opening) return;
     // Continue the exact recorded resource, rather than selecting another version.
     final resources = _library!
-        .resources(media['id'] as String)
+        .resources((media['resource_media_id'] ?? media['id']) as String)
         .where((r) => r['id'] == media['resource_id']);
     if (resources.isEmpty) {
       _message(l.historyUnavailable);

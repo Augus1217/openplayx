@@ -890,6 +890,9 @@ class _SourcePageState extends State<SourcePage> {
 
   Widget _buildPage(BuildContext context) {
     final browsingSource = _source;
+    final extensions = browsingSource == null
+        ? defaultScanExtensions
+        : widget.manager.scanExtensionsFor(browsingSource.id);
     final leafTitle = _state.path.isNotEmpty
         ? _state.path.last.name
         : browsingSource?.displayName ?? l.sources;
@@ -1047,10 +1050,7 @@ class _SourcePageState extends State<SourcePage> {
                           ContentRow(title: Text(l.folderEmpty)),
                         for (final entry in _state.entries)
                           if (entry.isFolder ||
-                              matchesScanExtension(
-                                entry.name,
-                                widget.manager.scanExtensions,
-                              ))
+                              matchesScanExtension(entry.name, extensions))
                             ContentRow(
                               leading: Icon(
                                 entry.isFolder

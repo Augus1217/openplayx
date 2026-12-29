@@ -557,6 +557,8 @@ homeFeatured	a6c271668	a3abd4075	a4add61a5	a566e894e	aa83ad90e	a07ddc943	acb1c0a
 homeHeroDetails	a40e7b5c7	a2f25fb01	adb95785c	ab2df2ee5	a275afef8	a181c6779	a2d90f5c7	a7f30bef4	a4871ceb3
 detailResume	a76cfe3bb	a702e1950	a5de55257	a37fcb5c0	aa628c5da	aa628c5da	a94ba2740	afd3cd61c	a23c77531
 detailResumeEpisode	a67d6dfff	ae8e847ed	a0dd1f635	abba25123	ad5b14742	ad5b14742	a8a3926ca	a8c86a7e8	a7471435d
+detailMovieParts	a8c65dbe1	a7c442ac4	a2586125f	a3bfed933	a39551b11	a0f71ed69	a11af1797	a8518b896	affa920dd
+moviePartNumber	acef7d336	a648d3f15	a9eca633d	a1694d5e5	a88e9a06c	a88e9a06c	a680e21c4	a55a5f4b7	a6f01ab08
 detailPlayEpisode	a325bb8f7	a9358b34b	aedff7eb9	ade7badf8	aebf1227b	a7c52a652	a3fda313e	a60d34f94	a2772305f
 detailMinutesLeft	aa8b5c9e5	a3afba3ab	a2ca7890a	a8a8daff0	aaa2cd598	ad6c764d3	adc0b1102	a896edba1	ae8df3c55
 detailVersionTag	a0509871c	aba536e53	a2d4df952	a2d4df952	a083103f6	a72c383d3	a7c319887	a561bb79b	a03c6b854

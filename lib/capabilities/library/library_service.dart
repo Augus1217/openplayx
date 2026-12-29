@@ -24,6 +24,7 @@ import '../../data/library/library_work_executor.dart';
 import 'library_work_executor.dart';
 import '../../data/library/scan_status.dart';
 import '../../data/library/library_repository.dart';
+import '../../data/library/library_version_groups.dart';
 import '../sources/source_manager.dart';
 import '../sources/source_space_sync.dart';
 import 'file_source.dart';
@@ -644,20 +645,7 @@ class LibraryService {
         return media;
       }
     }
-    if (info != null && info.parentId != null) {
-      final visited = <String>{info.id};
-      String? parent = info.parentId;
-      while (parent != null) {
-        if (!visited.add(parent)) {
-          throw PluginException('invalidInput', appStrings.errSeasonCycle);
-        }
-        parent =
-            repository
-                    .sourceParent(entry.ref.instanceId, parent)
-                    .firstOrNull?['parent_key']
-                as String?;
-      }
-    }
+    if (info != null) _validateSourceParent(entry.ref.instanceId, info);
     final media = _id();
     repository.insertMedia(media, info?.title ?? entry.name);
     if (info != null) {
@@ -674,6 +662,19 @@ class LibraryService {
     }
     _serverMetadata(media, entry);
     return media;
+  }
+
+  void _validateSourceParent(String source, SourceMediaInfo info) {
+    final visited = <String>{info.id};
+    var parent = info.parentId;
+    while (parent != null) {
+      if (!visited.add(parent)) {
+        throw PluginException('invalidInput', appStrings.errSeasonCycle);
+      }
+      parent =
+          repository.sourceParent(source, parent).firstOrNull?['parent_key']
+              as String?;
+    }
   }
 
   void _serverMetadata(String media, SourceEntry entry) {
@@ -717,6 +718,11 @@ class LibraryService {
 
   String register(SourceEntry entry, {String? localPath}) => transaction(() {
     final media = _register(entry, localPath: localPath);
+    final info = entry.media;
+    if (info != null && info.kind == SourceMediaInfo.moviePartKind) {
+      _validateSourceParent(entry.ref.instanceId, info);
+      repository.updateMoviePart(entry.ref.instanceId, info, media);
+    }
     final size = entry.size;
     if (size != null && !entry.isFolder) {
       repository.setResourceSize(entry.ref.instanceId, entry.ref.id, size);
@@ -887,6 +893,24 @@ class LibraryService {
     for (final row in children(media, limit: limit)) MediaItem.fromRow(row),
   ];
 
+  bool isMoviePart(String media) => repository.isMoviePart(media);
+
+  /// Movie files in order, including the main file as the first part.
+  /// Accepts the movie itself or one of its additional parts.
+  List<MediaItem> movieParts(String media) {
+    final first = repository.moviePartParent(media) ?? media;
+    if (!repository.hasMovieParts(first)) return const [];
+    final additional = childItems(
+      first,
+      limit: 500,
+    ).where((item) => item.isMoviePart).toList();
+    if (additional.isEmpty) return const [];
+    return [
+      MediaItem(id: first, title: mediaTitle(first) ?? '', kind: 'movie'),
+      ...additional,
+    ];
+  }
+
   /// Other parts of [media]'s collection as models.
   List<MediaItem> collectionItems(String media) => [
     for (final row in collection(media)) MediaItem.fromRow(row),
@@ -909,6 +933,13 @@ class LibraryService {
 
   /// The playable resources of a movie, or of every episode under a series.
   List<String> playableResources(String media) {
+    final parts = movieParts(media);
+    if (parts.isNotEmpty && parts.first.id == media) {
+      return {
+        for (final part in parts)
+          for (final version in versionList(part.id)) version.id,
+      }.toList();
+    }
     final result = <String>[];
     final seen = <String>{};
     void visit(String id, int depth) {
@@ -926,6 +957,14 @@ class LibraryService {
 
   /// Every playable resource has been watched to the end.
   bool isWatched(String media) {
+    final parts = movieParts(media);
+    if (parts.isNotEmpty && parts.first.id == media) {
+      return parts.every(
+        (part) =>
+            versionList(part.id)
+                .any((version) => progressOf(version.id)?.completed == true),
+      );
+    }
     final all = playableResources(media);
     return all.isNotEmpty && all.every((r) => checkpoint(r)?['completed'] == 1);
   }
@@ -1041,7 +1080,7 @@ class LibraryService {
         if (++requests % 100 == 0) await Future<void>.delayed(Duration.zero);
         final page = await sources.browse(
           source,
-          BrowseRequest(node: node, offset: offset),
+          BrowseRequest(node: node, offset: offset, forLibraryScan: true),
         );
         await sources.reload();
         if (!sources.configs.any(
@@ -1060,6 +1099,7 @@ class LibraryService {
           }
           final end = min(start + 200, page.entries.length);
           final entries = page.entries.sublist(start, end);
+          final extensions = sources.scanExtensionsFor(source).toList();
           final executor = repository.workExecutor;
           if (executor == null) {
             analyticsCount += await write(_ingestScanBatch, (
@@ -1068,7 +1108,7 @@ class LibraryService {
               scanRoot,
               fileSource,
               batch,
-              sources.scanExtensions.toList(),
+              extensions,
             ));
           } else {
             analyticsCount += await executor.request('scanBatch', {
@@ -1077,7 +1117,7 @@ class LibraryService {
               'root': scanRoot,
               'scope': fileSource,
               'batch': batch,
-              'extensions': sources.scanExtensions.toList(),
+              'extensions': extensions,
             }) as int;
             notifyChanged();
           }
@@ -1226,6 +1266,9 @@ class LibraryService {
         if (!_sync.scanAllows(source, entry.ref.id, folder: entry.isFolder)) {
           continue;
         }
+        for (final node in entry.relatedScanNodes) {
+          repository.enqueueScanNode(fileSource, node);
+        }
         if (entry.isFolder) {
           if (entry.media != null) {
             final container = register(entry);
@@ -1260,12 +1303,7 @@ class LibraryService {
   /// owns its folder right away, so the wall shows one card per title even
   /// before metadata runs. When the owner is not registered yet, the metadata
   /// queue attaches the clip later via [MetadataService.extraHost].
-  void _attachScanExtra(
-    String source,
-    String media,
-    String path,
-    String name,
-  ) {
+  void _attachScanExtra(String source, String media, String path, String name) {
     const parser = MediaNameParser();
     if (!parser.parse(name, path: path).extra) return;
     final folder = MediaNameParser.hostFolder(path);
@@ -1292,6 +1330,7 @@ class LibraryService {
       'ON CONFLICT(child_id) DO UPDATE SET parent_id=excluded.parent_id',
       [host, media],
     );
+    LibraryVersionGroups.refresh(repository.db, media);
   }
 
   /// Valid media files the running scan of [fileSource] has found so far.

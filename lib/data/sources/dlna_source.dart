@@ -218,8 +218,12 @@ class DlnaPlugin implements Plugin, SourceCapability {
     );
   }
 
-  Uri? _media(XmlElement item) {
-    Uri? fallback;
+  ({Uri uri, int? size, String protocolInfo})? _mediaResource(
+    XmlElement item, {
+    bool videoOnly = false,
+  }) {
+    ({Uri uri, int? size, String protocolInfo})? audioFallback;
+    ({Uri uri, int? size, String protocolInfo})? genericFallback;
     for (final res in xmlElements(item, 'res')) {
       final uri = Uri.tryParse(res.innerText.trim());
       if (uri == null ||
@@ -227,12 +231,41 @@ class DlnaPlugin implements Plugin, SourceCapability {
           uri.host != _location.host) {
         continue;
       }
-      final info = res.getAttribute('protocolInfo') ?? '';
-      if (info.contains(':video/') || info.contains(':audio/')) return uri;
-      fallback ??= uri;
+      final info = (res.getAttribute('protocolInfo') ?? '').toLowerCase();
+      final rawSize = res.getAttribute('size');
+      final parsedSize = rawSize == null ? null : int.tryParse(rawSize.trim());
+      final size = parsedSize != null && parsedSize >= 0 ? parsedSize : null;
+      final candidate = (uri: uri, size: size, protocolInfo: info);
+      if (info.contains(':video/')) return candidate;
+      if (info.contains(':audio/')) {
+        if (!videoOnly) audioFallback ??= candidate;
+        continue;
+      }
+      if (info.contains(':image/')) continue;
+      genericFallback ??= candidate;
     }
-    return fallback;
+    return audioFallback ?? genericFallback;
   }
+
+  static bool _isNonVideoClass(
+    XmlElement element, {
+    required bool isContainer,
+  }) {
+    final upnpClass = (xmlText(element, 'class') ?? '').trim().toLowerCase();
+    if (upnpClass.isEmpty) return false;
+    if (isContainer) {
+      return upnpClass.startsWith('object.container.album.musicalbum') ||
+          upnpClass.startsWith('object.container.album.photoalbum') ||
+          upnpClass.startsWith('object.container.person.musicartist') ||
+          upnpClass.startsWith('object.container.genre.musicgenre');
+    }
+    return upnpClass.startsWith('object.item.audioitem') ||
+        upnpClass.startsWith('object.item.imageitem') ||
+        upnpClass.startsWith('object.item.playlistitem') ||
+        upnpClass.startsWith('object.item.textitem');
+  }
+
+  Uri? _media(XmlElement item) => _mediaResource(item)?.uri;
 
   @override
   Future<BrowseResult> browse(
@@ -256,12 +289,30 @@ class DlnaPlugin implements Plugin, SourceCapability {
       final title = xmlText(element, 'title') ?? appStrings.untitled;
       if (id == null) continue;
       if (element.name.local == 'container') {
+        if (request.forLibraryScan &&
+            _isNonVideoClass(element, isContainer: true)) {
+          continue;
+        }
         entries.add(
           SourceEntry(ResourceRef(config.id, 'c:$id'), title, isFolder: true),
         );
-      } else if (element.name.local == 'item' && _media(element) != null) {
+      } else if (element.name.local == 'item') {
+        if (request.forLibraryScan &&
+            _isNonVideoClass(element, isContainer: false)) {
+          continue;
+        }
+        final media = _mediaResource(
+          element,
+          videoOnly: request.forLibraryScan,
+        );
+        if (media == null) continue;
         entries.add(
-          SourceEntry(ResourceRef(config.id, 'i:$id'), title, isFolder: false),
+          SourceEntry(
+            ResourceRef(config.id, 'i:$id'),
+            title,
+            isFolder: false,
+            size: media.size,
+          ),
         );
       }
     }

@@ -855,7 +855,7 @@ extension _DesktopPlayer on PlayerPageState {
           key: _episodesButtonKey,
           child: PlayerIconButton(
             key: const Key('player-episodes'),
-            tooltip: l.plEpisodes,
+            tooltip: _episodesLabel,
             icon: AppIcons.playlist,
             active: _panel == PlayerPanel.episodes,
             onPressed: _enabled ? () => _openPanel(PlayerPanel.episodes) : null,
@@ -1286,7 +1286,7 @@ extension _DesktopPlayer on PlayerPageState {
       ),
       if (!_episodes.isEmpty)
         item(
-          l.plEpisodes,
+          _episodesLabel,
           null,
           icon: AppIcons.playlist,
           items: [

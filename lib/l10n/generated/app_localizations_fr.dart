@@ -1916,6 +1916,14 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get detailMovieParts => 'Parties du film';
+
+  @override
+  String moviePartNumber(int number) {
+    return 'Partie $number';
+  }
+
+  @override
   String detailPlayEpisode(int season, int episode) {
     return 'Lire S$season · É$episode';
   }

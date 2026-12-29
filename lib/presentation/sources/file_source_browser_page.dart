@@ -261,6 +261,7 @@ class _FileSourceBrowserPageState extends State<FileSourceBrowserPage> {
           }))
         : _entries;
     final showParentRow = !windows && _folders.isNotEmpty;
+    final extensions = widget.manager.scanExtensionsFor(widget.sourceId);
     final rootName =
         widget.manager.configs
             .where((source) => source.id == widget.sourceId)
@@ -405,10 +406,7 @@ class _FileSourceBrowserPageState extends State<FileSourceBrowserPage> {
                   final playable =
                       entry.isFolder ||
                       !isFileSource ||
-                      matchesScanExtension(
-                        entry.name,
-                        widget.manager.scanExtensions,
-                      );
+                      matchesScanExtension(entry.name, extensions);
                   final row = ContentRow(
                     leading: Icon(
                       entry.isFolder

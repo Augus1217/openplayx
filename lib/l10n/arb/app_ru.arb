@@ -557,6 +557,8 @@
   "homeHeroDetails": "Подробности",
   "detailResume": "Продолжить",
   "detailResumeEpisode": "Продолжить: сезон {season} · серия {episode}",
+  "detailMovieParts": "Части фильма",
+  "moviePartNumber": "Часть {number}",
   "detailPlayEpisode": "Смотреть: сезон {season} · серия {episode}",
   "detailMinutesLeft": "Осталось {n} мин.",
   "detailVersionTag": "Версия · {tag}",

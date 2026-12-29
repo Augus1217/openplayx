@@ -32,7 +32,7 @@ bool _same(ResourceRef a, ResourceRef b) =>
 /// always known.
 @immutable
 class EpisodeQueue {
-  const EpisodeQueue(this.episodes, this.index);
+  const EpisodeQueue(this.episodes, this.index, {this.movieParts = false});
   static const empty = EpisodeQueue([], -1);
 
   /// More than this is not loaded for a player.
@@ -43,6 +43,7 @@ class EpisodeQueue {
 
   /// Of the playing one.
   final int index;
+  final bool movieParts;
 
   /// Whether there is nothing to switch to.
   bool get isEmpty => current == null || episodes.length < 2;
@@ -66,7 +67,9 @@ class EpisodeQueue {
     final index = ref == null
         ? -1
         : episodes.indexWhere((e) => _same(e.ref, ref));
-    return index < 0 ? empty : EpisodeQueue(episodes, index);
+    return index < 0
+        ? empty
+        : EpisodeQueue(episodes, index, movieParts: movieParts);
   }
 
   /// The queue around the file [ref]; [empty] for anything but a numbered
@@ -74,6 +77,35 @@ class EpisodeQueue {
   static EpisodeQueue load(LibraryService library, ResourceRef ref) {
     final media = library.resourceFor(ref)?['media_id'] as String?;
     if (media == null) return empty;
+    final parts = library.movieParts(media);
+    if (parts.isNotEmpty) {
+      final queue = <QueueEpisode>[];
+      var index = -1;
+      for (final (position, part) in parts.indexed) {
+        final current = part.id == media;
+        final file = library
+            .versionList(part.id)
+            .where(
+              (file) => current
+                  ? _same(file.ref, ref)
+                  : file.ref.instanceId == ref.instanceId,
+            )
+            .firstOrNull;
+        if (file == null) continue;
+        if (current) index = queue.length;
+        queue.add(
+          QueueEpisode(
+            mediaId: part.id,
+            ref: file.ref,
+            name: file.name,
+            episode: part.episode ?? position + 1,
+          ),
+        );
+      }
+      if (index >= 0 && queue.length == parts.length) {
+        return EpisodeQueue(List.unmodifiable(queue), index, movieParts: true);
+      }
+    }
     final versions = library.repository.versionGroup(media).toSet();
     for (final parent in library.repository.parents(media)) {
       final children = [

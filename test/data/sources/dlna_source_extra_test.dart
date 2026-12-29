@@ -71,7 +71,8 @@ void main() {
     final escaped = const HtmlEscape().convert(
       didl.replaceAll('PORT', '${server.port}'),
     );
-    browseXml = '''
+    browseXml =
+        '''
 <s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/">
   <s:Body><u:BrowseResponse xmlns:u="urn:schemas-upnp-org:service:ContentDirectory:1">
     <Result>$escaped</Result>
@@ -149,7 +150,8 @@ void main() {
     );
 
     // Not a media server (no ContentDirectory).
-    descriptionXml = '<root><device><serviceList></serviceList></device></root>';
+    descriptionXml =
+        '<root><device><serviceList></serviceList></device></root>';
     final p2 = DlnaPlugin(config());
     addTearDown(p2.dispose);
     await expectLater(
@@ -165,5 +167,73 @@ void main() {
       p3.browse(const BrowseRequest(), ctx),
       throwsA(isA<PluginException>()),
     );
+  });
+
+  test('DlnaPlugin parses res size and filters non-video items during library scan', () async {
+    final plugin = DlnaPlugin(config());
+    addTearDown(plugin.dispose);
+
+    const didl = '''
+<DIDL-Lite xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:upnp="urn:schemas-upnp-org:metadata-1-0/upnp/">
+  <container id="movies">
+    <dc:title>Movies</dc:title>
+    <upnp:class>object.container.storageFolder</upnp:class>
+  </container>
+  <container id="music">
+    <dc:title>Music</dc:title>
+    <upnp:class>object.container.album.musicAlbum</upnp:class>
+  </container>
+  <container id="photos">
+    <dc:title>Photos</dc:title>
+    <upnp:class>object.container.album.photoAlbum</upnp:class>
+  </container>
+  <item id="vid1">
+    <dc:title>Harbor Lights (2024).1080p.mkv</dc:title>
+    <upnp:class>object.item.videoItem.movie</upnp:class>
+    <res protocolInfo="http-get:*:image/jpeg:*" size="12000">http://127.0.0.1:PORT/thumb.jpg</res>
+    <res protocolInfo="http-get:*:video/x-matroska:*" size="123456789">http://127.0.0.1:PORT/movie.mkv</res>
+  </item>
+  <item id="aud1">
+    <dc:title>Track 01.flac</dc:title>
+    <upnp:class>object.item.audioItem.musicTrack</upnp:class>
+    <res protocolInfo="http-get:*:audio/flac:*" size="50000">http://127.0.0.1:PORT/01.flac</res>
+  </item>
+  <item id="img1">
+    <dc:title>IMG_0001.jpg</dc:title>
+    <upnp:class>object.item.imageItem.photo</upnp:class>
+    <res protocolInfo="http-get:*:image/jpeg:*" size="40000">http://127.0.0.1:PORT/photo.jpg</res>
+  </item>
+</DIDL-Lite>''';
+    final escaped = const HtmlEscape().convert(
+      didl.replaceAll('PORT', '${server.port}'),
+    );
+    browseXml =
+        '''
+<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/">
+  <s:Body><u:BrowseResponse xmlns:u="urn:schemas-upnp-org:service:ContentDirectory:1">
+    <Result>$escaped</Result>
+    <NumberReturned>6</NumberReturned>
+    <TotalMatches>6</TotalMatches>
+  </u:BrowseResponse></s:Body>
+</s:Envelope>''';
+
+    final ctx = CallContext.forInstance('dlna-1');
+    final scanPage = await plugin.browse(
+      const BrowseRequest(forLibraryScan: true),
+      ctx,
+    );
+    expect(scanPage.entries.map((e) => e.ref.id), ['c:movies', 'i:vid1']);
+    expect(scanPage.entries.last.size, 123456789);
+
+    // Manual browsing still lists audio and music containers (never raw images).
+    final browsePage = await plugin.browse(const BrowseRequest(), ctx);
+    expect(browsePage.entries.map((e) => e.ref.id), [
+      'c:movies',
+      'c:music',
+      'c:photos',
+      'i:vid1',
+      'i:aud1',
+    ]);
+    expect(browsePage.entries.last.size, 50000);
   });
 }

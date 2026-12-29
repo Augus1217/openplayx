@@ -25,6 +25,7 @@ extension _TvMediaDetail on _MediaDetailPageState {
     final versions = summary.versions;
     final collection = _series ? const <MediaItem>[] : _c.collection;
     final extras = _c.extras;
+    final parts = _c.movieParts;
     final genres = {
       for (final g in fields['genres'] as List? ?? [])
         if (g is String && g.trim().isNotEmpty) g,
@@ -189,7 +190,7 @@ extension _TvMediaDetail on _MediaDetailPageState {
                                                     _busy ||
                                                     target == null
                                                 ? null
-                                                : () => _playMedia(target),
+                                                : () => _playSummary(summary),
                                             child: Row(
                                               mainAxisSize: MainAxisSize.min,
                                               children: [
@@ -225,8 +226,8 @@ extension _TvMediaDetail on _MediaDetailPageState {
                                                   ),
                                               onPressed: _busy
                                                   ? null
-                                                  : () => _playMedia(
-                                                      target,
+                                                  : () => _playSummary(
+                                                      summary,
                                                       startFromBeginning: true,
                                                     ),
                                               child: Row(
@@ -420,6 +421,23 @@ extension _TvMediaDetail on _MediaDetailPageState {
                         edge: edge,
                         count: collection.length,
                         item: (i) => _tvPoster(collection[i]),
+                      ),
+                    ],
+                    if (parts.isNotEmpty) ...[
+                      const SizedBox(height: 28),
+                      Padding(
+                        padding: edge.add(const EdgeInsets.only(bottom: 18)),
+                        child: Text(l.detailMovieParts, style: headline),
+                      ),
+                      _tvShelf(
+                        key: const ValueKey('tv-detail-movie-parts'),
+                        height: 260,
+                        edge: edge,
+                        count: parts.length,
+                        item: (i) => _tvEpisode(
+                          parts[i],
+                          label: l.moviePartNumber(parts[i].episode ?? 1),
+                        ),
                       ),
                     ],
                     if (extras.isNotEmpty) ...[

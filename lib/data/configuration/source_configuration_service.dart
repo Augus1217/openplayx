@@ -253,6 +253,10 @@ class SourceConfigurationService {
     );
   });
 
+  void clearScanExtensions() => _db.execute(
+    "DELETE FROM settings WHERE namespace='sources' AND scope='device' AND owner_id='local' AND key='scanExtensions'",
+  );
+
   /// Device-local artwork disk cache limit in MiB; null means never customized.
   int? artworkCacheQuotaMb() {
     final rows = _db.select(

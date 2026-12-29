@@ -1678,6 +1678,9 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
         }
       },
       onBoostEnded: _scheduleHide,
+      onMoviePartEnded: (next) => unawaited(
+        _openEpisode(next, PlaybackIntentKind.nextEpisode, automatic: true),
+      ),
       onIntent: widget.onIntent,
       now: widget.now,
     );

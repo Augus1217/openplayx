@@ -4,6 +4,7 @@ import 'dart:io' show Platform;
 
 import '../../core/capabilities/metadata_capability.dart';
 import '../../core/capabilities/source_capability.dart';
+import '../../data/library/library_version_groups.dart';
 import '../../data/library/library_work_executor.dart';
 import '../../data/metadata/metadata_repository.dart';
 import '../../data/sources/source_config.dart' show SourceConfig, SourceKind;
@@ -172,10 +173,15 @@ class MetadataService {
   /// Files a bonus clip under [host] so it leaves the top-level library and
   /// shows in the host's extras instead.
   Future<void> attachExtra(String media, String host) =>
-      library.write(LibraryStatements.execute, (
-        'INSERT INTO metadata_relations VALUES (?,?) ON CONFLICT(child_id) DO UPDATE SET parent_id=excluded.parent_id',
-        [host, media],
-      ));
+      library.write(_attachExtra, (host, media));
+
+  static void _attachExtra(LibraryWriteScope scope, (String, String) a) {
+    scope.library.execute(
+      'INSERT INTO metadata_relations VALUES (?,?) ON CONFLICT(child_id) DO UPDATE SET parent_id=excluded.parent_id',
+      [a.$1, a.$2],
+    );
+    LibraryVersionGroups.refresh(scope.library, a.$2);
+  }
 
   static const onlineProviders = {'tmdb', 'bangumi'};
 

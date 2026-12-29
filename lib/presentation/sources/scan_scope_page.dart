@@ -78,6 +78,7 @@ class _ScanScopePageState extends State<ScanScopePage> {
         widget.source,
         BrowseRequest(node: _path.lastOrNull?.ref, offset: more ? _next! : 0),
       );
+      final extensions = widget.sources.scanExtensionsFor(widget.source);
       if (mounted) {
         setState(() {
           _folders = [
@@ -91,11 +92,7 @@ class _ScanScopePageState extends State<ScanScopePage> {
             ...page.entries.where(
               (e) =>
                   !e.isFolder &&
-                  (e.isDisc ||
-                      matchesScanExtension(
-                        e.name,
-                        widget.sources.scanExtensions,
-                      )),
+                  (e.isDisc || matchesScanExtension(e.name, extensions)),
             ),
           ];
           _next = page.nextOffset;

@@ -3466,6 +3466,18 @@ abstract class AppLocalizations {
   /// **'Resume S{season} · E{episode}'**
   String detailResumeEpisode(int season, int episode);
 
+  /// No description provided for @detailMovieParts.
+  ///
+  /// In en, this message translates to:
+  /// **'Movie parts'**
+  String get detailMovieParts;
+
+  /// No description provided for @moviePartNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Part {number}'**
+  String moviePartNumber(int number);
+
   /// No description provided for @detailPlayEpisode.
   ///
   /// In en, this message translates to:

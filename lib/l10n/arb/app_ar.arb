@@ -558,6 +558,8 @@
   "homeHeroDetails": "التفاصيل",
   "detailResume": "متابعة المشاهدة",
   "detailResumeEpisode": "متابعة الموسم {season} · الحلقة {episode}",
+  "detailMovieParts": "أجزاء الفيلم",
+  "moviePartNumber": "الجزء {number}",
   "detailPlayEpisode": "تشغيل الموسم {season} · الحلقة {episode}",
   "detailMinutesLeft": "{n, plural, =1{بقيت دقيقة واحدة} =2{بقيت دقيقتان} few{بقيت {n} دقائق} other{بقيت {n} دقيقة}}",
   "detailVersionTag": "النسخة {tag}",

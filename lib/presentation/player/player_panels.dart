@@ -54,7 +54,7 @@ extension _PlayerPanels on PlayerPageState {
         PlayerMenuRow(
           key: const Key('playback-menu-episodes'),
           icon: AppIcons.playlist,
-          label: l.plEpisodes,
+          label: _episodesLabel,
           value: _episodeLabel(_episodes.current!),
           chevron: true,
           height: 44,
@@ -418,7 +418,7 @@ extension _PlayerPanels on PlayerPageState {
     PlayerPanel.sync => l.plSync,
     PlayerPanel.info => l.plMediaInfo,
     PlayerPanel.chapters => l.plChapters,
-    PlayerPanel.episodes => l.plEpisodes,
+    PlayerPanel.episodes => _episodesLabel,
     PlayerPanel.titles => l.plDiscTitles,
     _ => l.plSettingsAndEffects,
   };

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
+import 'package:openplayx/data/sources/source_config.dart';
 import 'package:openplayx/presentation/sources/scan_scope_page.dart';
 import 'package:openplayx/presentation/shared/components/media/content_row.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
@@ -9,11 +10,11 @@ import '../../app_test_host.dart';
 import 'source_flow_test.dart' show MemorySources;
 
 class ScopePreviewSources extends MemorySources {
-  List<String> extensions = ['mkv'];
+  List<String>? extensions = ['mkv'];
   final requests = <BrowseRequest>[];
 
   @override
-  List<String> get scanExtensions => extensions;
+  List<String>? get customScanExtensions => extensions;
 
   @override
   Future<BrowseResult> browse(String id, BrowseRequest request) async {
@@ -31,9 +32,10 @@ class ScopePreviewSources extends MemorySources {
       entry('Movie.MKV'),
       entry('Videos', folder: true),
       entry('Other.mp4'),
+      entry('Concert.ISO'),
       entry('notes.txt'),
       entry('._Movie.mkv'),
-    ], nextOffset: 5);
+    ], nextOffset: 6);
   }
 }
 
@@ -51,6 +53,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Movie.MKV'), findsOneWidget);
     expect(find.text('Other.mp4'), findsNothing);
+    expect(find.text('Concert.ISO'), findsNothing);
     expect(find.text('notes.txt'), findsNothing);
     expect(find.text('._Movie.mkv'), findsNothing);
     final fileRow = tester.widget<ContentRow>(
@@ -78,6 +81,30 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Movie.MKV'), findsNothing);
     expect(find.text('Second.mkv'), findsNothing);
+  });
+
+  testWidgets('default SMB preview includes uppercase ISO images', (
+    tester,
+  ) async {
+    final sources = ScopePreviewSources()
+      ..extensions = null
+      ..saved.add(
+        const SourceConfig(
+          id: 'nas',
+          kind: SourceKind.smb,
+          name: 'NAS',
+          address: 'smb://nas.test/share',
+        ),
+      );
+    addTearDown(sources.dispose);
+    await tester.pumpWidget(
+      TestApp(
+        home: ScanScopePage(sources: sources, source: 'nas'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Concert.ISO'), findsOneWidget);
+    expect(find.text('notes.txt'), findsNothing);
   });
 
   testWidgets('empty suffix setting shows non-hidden files', (tester) async {

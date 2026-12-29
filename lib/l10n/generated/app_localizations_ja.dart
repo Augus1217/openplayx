@@ -1782,6 +1782,14 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get detailMovieParts => '映画のパート';
+
+  @override
+  String moviePartNumber(int number) {
+    return 'パート $number';
+  }
+
+  @override
   String detailPlayEpisode(int season, int episode) {
     return 'シーズン$season · 第$episode話を再生';
   }

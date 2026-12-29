@@ -558,6 +558,8 @@
   "homeHeroDetails": "जानकारी",
   "detailResume": "जारी रखें",
   "detailResumeEpisode": "सीज़न {season} · एपिसोड {episode} जारी रखें",
+  "detailMovieParts": "फ़िल्म के भाग",
+  "moviePartNumber": "भाग {number}",
   "detailPlayEpisode": "सीज़न {season} · एपिसोड {episode} चलाएँ",
   "detailMinutesLeft": "{n} मिनट बाकी",
   "detailVersionTag": "वर्शन · {tag}",

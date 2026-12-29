@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../core/capabilities/source_capability.dart';
 
-/// A movie, series, season, episode or extra in the library.
+/// A movie, series, season, episode, movie part or extra in the library.
 @immutable
 class MediaItem {
   const MediaItem({
@@ -31,9 +31,10 @@ class MediaItem {
 
   bool get isSeason => kind == 'season';
   bool get isEpisode => kind == 'episode';
+  bool get isMoviePart => kind == SourceMediaInfo.moviePartKind;
 
-  /// Bonus clips filed under a movie or series: neither season nor episode.
-  bool get isExtra => !isSeason && !isEpisode;
+  /// Bonus clips filed under a movie or series.
+  bool get isExtra => !isSeason && !isEpisode && !isMoviePart;
 
   /// The row shape older APIs still take.
   Map<String, Object?> toRow() => {

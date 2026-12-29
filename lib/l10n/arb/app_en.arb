@@ -817,6 +817,13 @@
       }
     }
   },
+  "detailMovieParts": "Movie parts",
+  "moviePartNumber": "Part {number}",
+  "@moviePartNumber": {
+    "placeholders": {
+      "number": {"type": "int"}
+    }
+  },
   "detailPlayEpisode": "Play S{season} · E{episode}",
   "@detailPlayEpisode": {
     "placeholders": {

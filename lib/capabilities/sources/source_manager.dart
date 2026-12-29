@@ -611,9 +611,15 @@ class SourceManager {
     SourceApplicationStatus.saved => appStrings.srcStatusSaved,
   };
 
-  /// Global suffix filter shared by preview scans and library scans.
+  /// Saved global suffix filter, or null to use the source defaults.
+  List<String>? get customScanExtensions => _configuration?.scanExtensions();
+
+  /// Shared suffixes shown in the global settings.
   List<String> get scanExtensions =>
-      _configuration?.scanExtensions() ?? defaultScanExtensions;
+      customScanExtensions ?? defaultScanExtensions;
+
+  /// Effective scan suffixes for [source].
+  List<String> scanExtensionsFor(String source) => scanExtensions;
 
   /// Choices offered in Settings for the shared artwork disk cache, in MiB.
   static const artworkCacheQuotaChoicesMb = [128, 256, 512, 1024, 2048];
@@ -684,20 +690,23 @@ class SourceManager {
     _configuration!.saveScanExtensions(extensions);
   }
 
+  Future<void> restoreScanExtensions() async {
+    await load();
+    _configuration!.clearScanExtensions();
+  }
+
   /// Creates a temporary provider to browse a cloud connection before saving it.
   /// The caller disposes the preview after reading its folders.
   CloudFileSource createCloudPreview(
     SourceConfig draft,
     CloudTokenSession session, {
     required bool ownsSession,
-  }) =>
-      createSourceProvider(
-            draft,
-            session.tokens.encode(),
-            cloudSession: session,
-            ownsCloudSession: ownsSession,
-          )
-          as CloudFileSource;
+  }) => createSourceProvider(
+    draft,
+    session.tokens.encode(),
+    cloudSession: session,
+    ownsCloudSession: ownsSession,
+  ) as CloudFileSource;
 
   Future<CloudTokenSession> cloudTokenSession(SourceConfig config) async {
     if (!_configs.any(
@@ -1051,7 +1060,10 @@ class SourceManager {
     }
   }
 
-  PlayableStream _retainPlaybackStream(_SourceRuntime runtime, PlayableStream stream) {
+  PlayableStream _retainPlaybackStream(
+    _SourceRuntime runtime,
+    PlayableStream stream,
+  ) {
     runtime.streams++;
     final config = runtime.config;
     final fallback = stream.fallback, lighter = stream.lighter;
@@ -1063,23 +1075,37 @@ class SourceManager {
       chapters: stream.chapters,
       // Decoding fallback on a direct source may open a compatible version.
       // Do not start a second metered session for a remote source.
-      fallback: fallback == null || config.remote != null || config.remoteAccess != null
+      fallback:
+          fallback == null ||
+              config.remote != null ||
+              config.remoteAccess != null
           ? null
           : () => _call(config.id, (current) async {
-                if (!identical(runtime, current)) {
-                  throw PluginException('cancelled', appStrings.errInstanceChanged);
-                }
-                return _retainPlaybackStream(current, await fallback());
-              }, releaseLate: (late) => late.release()),
+              if (!identical(runtime, current)) {
+                throw PluginException(
+                  'cancelled',
+                  appStrings.errInstanceChanged,
+                );
+              }
+              return _retainPlaybackStream(current, await fallback());
+            }, releaseLate: (late) => late.release()),
       // Only at the viewer's request, and it needs less of a remote link.
       lighter: lighter == null
           ? null
-          : (lines) => _call(config.id, (current) async {
+          : (lines) => _call(
+              config.id,
+              (current) async {
                 if (!identical(runtime, current)) {
-                  throw PluginException('cancelled', appStrings.errInstanceChanged);
+                  throw PluginException(
+                    'cancelled',
+                    appStrings.errInstanceChanged,
+                  );
                 }
                 return _retainPlaybackStream(current, await lighter(lines));
-              }, releaseLate: (late) => late.release(), priority: true),
+              },
+              releaseLate: (late) => late.release(),
+              priority: true,
+            ),
       release: () async {
         try {
           await stream.release();
@@ -1437,6 +1463,7 @@ class SourceManager {
     if (limit < 1 || limit > 5000) {
       throw PluginException('invalidInput', appStrings.errScanLimit);
     }
+    final extensions = scanExtensionsFor(id);
     final runtime = await _runtime(id);
     final localAddress = config.kind == SourceKind.local
         ? (runtime.provider as LocalFolderPlugin).config.address
@@ -1488,7 +1515,7 @@ class SourceManager {
             if (visited.add(entry.ref.id)) queue.add(entry.ref);
           } else {
             if (!entry.isDisc &&
-                !matchesScanExtension(entry.name, scanExtensions)) {
+                !matchesScanExtension(entry.name, extensions)) {
               continue;
             }
             yield entry;
@@ -1554,10 +1581,7 @@ class _SourceRuntime {
     }
   }
 
-  Future<T> run<T>(
-    Future<T> Function() action, {
-    bool priority = false,
-  }) async {
+  Future<T> run<T>(Future<T> Function() action, {bool priority = false}) async {
     // Interactive playback resolution gets one reserved slot above the
     // background cap and jumps ahead of queued scan/scrape work so large
     // library scans cannot starve playback startup.

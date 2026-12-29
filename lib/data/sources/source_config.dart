@@ -74,11 +74,10 @@ enum ScanMode { manual, disabled }
 /// Suggested scan suffixes, grouped so the settings list stays scannable:
 /// common ones first, then the less common ones the format tests
 /// (package-media `tool/test_formats.sh`, ALL-209) play through the engine
-/// router. Playlists and reference files (pls, asx, cue, strm) and disc
-/// images stay out: they need their own handling, not a plain scan.
+/// router. Playlists and reference files (pls, asx, cue, strm) stay out.
 const scanExtensionVideoPresets = [
   'mp4', 'mkv', 'avi', 'mov', 'webm', 'm4v', 'ts', 'm2ts', 'mts', 'wmv', //
-  'flv', 'rmvb', 'mpg', 'mpeg', '3gp', 'vob', //
+  'flv', 'rmvb', 'mpg', 'mpeg', '3gp', 'vob', 'iso', //
   'asf', 'rm', 'divx', 'xvid', 'qt', 'm2t', 'm2v', 'tp', 'wtv', 'mxf', //
   'dv', '3g2', 'amv', 'f4v', 'mk3d', 'mpe', 'ogv', 'ogm', 'pva', 'nsv', //
   'fli', 'svq3', 'vp3', 'ty', 'rec', 'dvr-ms', 'nuv',

@@ -1,6 +1,7 @@
 import 'package:sqlite3/sqlite3.dart';
 
 import 'library_search_index.dart';
+import 'library_version_groups.dart';
 
 /// Rebuildable, additive indexes and change tracking. All updates share the
 /// writer's transaction, including writes from the background engine.
@@ -61,6 +62,21 @@ abstract final class LibraryPerformanceSchema {
     db.execute(
       'CREATE TABLE IF NOT EXISTS sync_resource_changes (resource_id TEXT PRIMARY KEY,revision INTEGER NOT NULL)',
     );
+    final versionsFresh = db
+        .select(
+          "SELECT 1 FROM sqlite_master WHERE name='library_movie_versions'",
+        )
+        .isEmpty;
+    db.execute(
+      '''CREATE TABLE IF NOT EXISTS library_movie_versions (
+      media_id TEXT PRIMARY KEY,association TEXT NOT NULL,group_key TEXT NOT NULL)''',
+    );
+    db.execute(
+      'CREATE INDEX IF NOT EXISTS library_movie_versions_group ON library_movie_versions(group_key)',
+    );
+    if (versionsFresh) {
+      LibraryVersionGroups.backfill(db);
+    }
     final fresh = db
         .select("SELECT 1 FROM sqlite_master WHERE name='library_display'")
         .isEmpty;
@@ -69,10 +85,10 @@ abstract final class LibraryPerformanceSchema {
       media_id TEXT PRIMARY KEY,title TEXT NOT NULL,added_at INTEGER NOT NULL,
       version_group TEXT NOT NULL,kind TEXT NOT NULL,year INTEGER,fields TEXT)""",
     );
-    String display(String id) => """INSERT OR REPLACE INTO library_display
+    String display(String id) =>
+        """INSERT OR REPLACE INTO library_display
       SELECT m.id,m.title,lm.added_at,
-      COALESCE(CASE WHEN json_extract(ms.association,'\$.kind') IN ('movie','episode') THEN
-        json_extract(ms.association,'\$.provider')||':'||json_extract(ms.association,'\$.kind')||':'||json_extract(ms.association,'\$.id') END,m.id),
+      ${LibraryVersionGroups.key('m.id')},
       COALESCE(json_extract(mp.fields,'\$.kind'),(SELECT kind FROM source_media WHERE media_id=m.id LIMIT 1),'video'),
       COALESCE(json_extract(mp.fields,'\$.year'),(SELECT year FROM source_media WHERE media_id=m.id LIMIT 1)),COALESCE(mp.fields,json_object('title',m.title))
       FROM media m JOIN memberships lm ON lm.media_id=m.id
@@ -86,6 +102,20 @@ abstract final class LibraryPerformanceSchema {
       db.execute(
         "UPDATE library_revision SET revision=MAX(revision,1) WHERE domain='catalog'",
       );
+    } else if (versionsFresh) {
+      for (final table in const [
+        'media',
+        'memberships',
+        'metadata_state',
+        'metadata_projection',
+        'source_media',
+      ]) {
+        for (final event in const ['INSERT', 'UPDATE', 'DELETE']) {
+          db.execute('DROP TRIGGER IF EXISTS perf_${table}_$event');
+        }
+      }
+      db.execute('DELETE FROM library_display');
+      db.execute(display('m.id'));
     }
     db.execute(
       "CREATE INDEX IF NOT EXISTS metadata_identity_group ON metadata_state(json_extract(association,'\$.provider')||':'||json_extract(association,'\$.kind')||':'||json_extract(association,'\$.id')) WHERE json_extract(association,'\$.kind') IN ('movie','episode')",
@@ -128,6 +158,7 @@ abstract final class LibraryPerformanceSchema {
       'resource_locators',
       'evidence',
       'source_media',
+      'library_movie_versions',
       'metadata_state',
       'metadata_projection',
       'metadata_relations',
@@ -160,6 +191,7 @@ abstract final class LibraryPerformanceSchema {
                   'metadata_state',
                   'metadata_projection',
                   'source_media',
+                  'library_movie_versions',
                   'artwork_selections',
                 ].contains(table)
               ? 'SELECT $ref.media_id AS id'
@@ -175,6 +207,7 @@ abstract final class LibraryPerformanceSchema {
           'metadata_state',
           'metadata_projection',
           'source_media',
+          'library_movie_versions',
         ].contains(table)) {
           final id = table == 'media' ? '$ref.id' : '$ref.media_id';
           body += 'DELETE FROM library_display WHERE media_id=$id;';
@@ -208,6 +241,8 @@ abstract final class LibraryPerformanceSchema {
         // Ordinary metadata job bookkeeping does not invalidate file inputs.
         final condition = table == 'metadata_state' && event == 'UPDATE'
             ? ' WHEN OLD.association IS NOT NEW.association'
+            : table == 'library_movie_versions' && event == 'UPDATE'
+            ? ' WHEN OLD.association IS NOT NEW.association OR OLD.group_key IS NOT NEW.group_key'
             : table == 'resources' && event == 'UPDATE'
             ? ' WHEN OLD.media_id IS NOT NEW.media_id OR OLD.source IS NOT NEW.source OR OLD.item IS NOT NEW.item OR OLD.name IS NOT NEW.name OR OLD.size IS NOT NEW.size'
             : table == 'media' && event == 'UPDATE'

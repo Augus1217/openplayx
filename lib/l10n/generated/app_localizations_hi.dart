@@ -1865,6 +1865,14 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
+  String get detailMovieParts => 'फ़िल्म के भाग';
+
+  @override
+  String moviePartNumber(int number) {
+    return 'भाग $number';
+  }
+
+  @override
   String detailPlayEpisode(int season, int episode) {
     return 'सीज़न $season · एपिसोड $episode चलाएँ';
   }

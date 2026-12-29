@@ -102,9 +102,20 @@ extension _DetailSections on _MediaDetailPageState {
   }
 
   void _playSummary(DetailSummary summary, {bool startFromBeginning = false}) {
+    if (startFromBeginning && _c.movieParts.isNotEmpty) {
+      unawaited(_playMedia(_id, startFromBeginning: true));
+      return;
+    }
     final target = summary.target;
     if (target != null) {
-      unawaited(_playMedia(target, startFromBeginning: startFromBeginning));
+      final resume = startFromBeginning
+          ? null
+          : _c.moviePartResumeVersion(target);
+      unawaited(
+        resume == null
+            ? _playMedia(target, startFromBeginning: startFromBeginning)
+            : _play(resume),
+      );
     }
   }
 
@@ -243,6 +254,7 @@ extension _DetailSections on _MediaDetailPageState {
   List<Widget> _sections(Map<String, dynamic> fields, String title) {
     final sections = <Widget>[
       if (_series) ..._episodeSection(),
+      ..._moviePartsSection(),
       if (!_series) ..._collectionSection(),
       ..._extrasSection(),
       ..._castSection(fields),
@@ -473,6 +485,30 @@ extension _DetailSections on _MediaDetailPageState {
               label:
                   service.metadata.fields(extras[i].id)['title'] as String? ??
                   MediaDetailController.extraTitle(extras[i].title),
+            ),
+          ),
+        ],
+      ),
+    ];
+  }
+
+  List<Widget> _moviePartsSection() {
+    final parts = _c.movieParts;
+    if (parts.isEmpty) return const [];
+    final stillHeight = _M.stillWidth * 9 / 16;
+    return [
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _header(Text(l.detailMovieParts)),
+          _shelf(
+            height: stillHeight + 10 + _lines(13.5, 1) + 2,
+            count: parts.length,
+            itemWidth: _M.stillWidth,
+            gap: _M.stillGap,
+            item: (i) => _episodeCard(
+              parts[i],
+              label: l.moviePartNumber(parts[i].episode ?? 1),
             ),
           ),
         ],

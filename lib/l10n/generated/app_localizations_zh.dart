@@ -1753,6 +1753,14 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get detailMovieParts => '电影分段';
+
+  @override
+  String moviePartNumber(int number) {
+    return '第 $number 段';
+  }
+
+  @override
   String detailPlayEpisode(int season, int episode) {
     return '播放 S$season · E$episode';
   }
@@ -10039,6 +10047,14 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String detailResumeEpisode(int season, int episode) {
     return '继续播放 S$season · E$episode';
+  }
+
+  @override
+  String get detailMovieParts => '电影分段';
+
+  @override
+  String moviePartNumber(int number) {
+    return '第 $number 段';
   }
 
   @override
@@ -18329,6 +18345,14 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String detailResumeEpisode(int season, int episode) {
     return '繼續播放 S$season · E$episode';
+  }
+
+  @override
+  String get detailMovieParts => '電影分段';
+
+  @override
+  String moviePartNumber(int number) {
+    return '第 $number 段';
   }
 
   @override

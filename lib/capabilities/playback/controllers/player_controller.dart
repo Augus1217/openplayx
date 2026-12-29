@@ -60,6 +60,7 @@ class PlayerController extends ChangeNotifier {
     required this.onCommandFailed,
     required this.onStatusChanged,
     required this.onBoostEnded,
+    this.onMoviePartEnded,
     LibraryService? library,
     RecognizedSubtitleRepository? recognizedSubtitles,
     ScreenAwakeSession? screenAwake,
@@ -181,6 +182,7 @@ class PlayerController extends ChangeNotifier {
 
   /// The long-press boost ended because playback stopped playing.
   final void Function() onBoostEnded;
+  final void Function(QueueEpisode next)? onMoviePartEnded;
 
   late final PlaybackHistory history;
   late final PlaybackToolsController tools;
@@ -1018,6 +1020,7 @@ class PlayerController extends ChangeNotifier {
   void onPlayback() {
     _syncScreenAwake();
     final snapshot = backend.value;
+    final waitingForSeek = tools.seekStatus.waiting;
     tools.trackPosition(snapshot);
     _readFileChapters(snapshot);
     _watchStrain(snapshot);
@@ -1062,6 +1065,23 @@ class PlayerController extends ChangeNotifier {
       );
       if (snapshot.status == PlaybackStatus.ended &&
           previous != PlaybackStatus.ended) {
+        final next = _episodes.movieParts ? _episodes.next : null;
+        if (next != null &&
+            previous == PlaybackStatus.playing &&
+            !waitingForSeek &&
+            !tools.state.repeatOne &&
+            !tools.state.sleepAtEnd &&
+            canControlMedia) {
+          final epoch = _mediaEpoch;
+          scheduleMicrotask(() {
+            if (!_disposed &&
+                epoch == _mediaEpoch &&
+                canControlMedia &&
+                backend.value.status == PlaybackStatus.ended) {
+              onMoviePartEnded?.call(next);
+            }
+          });
+        }
         tools.onEnded(hasMedia: _state.hasMedia);
       }
       if (snapshot.status == PlaybackStatus.playing) {

@@ -9,6 +9,7 @@ import '../../core/capabilities/metadata_capability.dart';
 import '../../core/capabilities/source_capability.dart';
 import '../configuration/configuration_database.dart';
 import '../library/library_search_index.dart';
+import '../library/library_version_groups.dart';
 import 'metadata_queue.dart';
 import '../../l10n/l10n.dart';
 
@@ -186,12 +187,9 @@ class MetadataRepository {
 
   MetadataRef? association(String media) {
     final raw =
-        db
-                .select(
-                  'SELECT association FROM metadata_state WHERE media_id=?',
-                  [media],
-                )
-                .firstOrNull?['association']
+        db.select('SELECT association FROM metadata_state WHERE media_id=?', [
+              media,
+            ]).firstOrNull?['association']
             as String?;
     return raw == null
         ? null
@@ -199,11 +197,9 @@ class MetadataRepository {
   }
 
   bool confirmed(String media) =>
-      db
-          .select('SELECT confirmed FROM metadata_state WHERE media_id=?', [
-            media,
-          ])
-          .firstOrNull?['confirmed'] ==
+      db.select('SELECT confirmed FROM metadata_state WHERE media_id=?', [
+        media,
+      ]).firstOrNull?['confirmed'] ==
       1;
 
   Map<String, dynamic> fields(String media) {
@@ -434,6 +430,7 @@ class MetadataRepository {
         }
       }
     }
+    LibraryVersionGroups.refresh(db, media);
     if (!_bulk) onChanged?.call();
   }
 
@@ -678,6 +675,7 @@ class MetadataRepository {
         'metadata_history',
         'artwork_selections',
         'metadata_state',
+        'library_movie_versions',
       ]) {
         db.execute(
           'DELETE FROM $table WHERE media_id IN (SELECT id FROM cleared_containers)',
@@ -696,6 +694,9 @@ class MetadataRepository {
       );
       db.execute(
         "UPDATE metadata_state SET association=NULL,confirmed=0 WHERE association IS NOT NULL AND json_extract(association,'\$.provider') NOT LIKE 'server:%'",
+      );
+      db.execute(
+        'DELETE FROM library_movie_versions WHERE media_id IN (SELECT media_id FROM metadata_state WHERE association IS NULL)',
       );
       // Invalidates any job still in flight: its commit fails the revision check.
       db.execute('UPDATE metadata_state SET revision=revision+1');

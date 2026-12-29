@@ -558,6 +558,8 @@
   "homeHeroDetails": "Details",
   "detailResume": "Fortsetzen",
   "detailResumeEpisode": "S{season} · F{episode} fortsetzen",
+  "detailMovieParts": "Filmteile",
+  "moviePartNumber": "Teil {number}",
   "detailPlayEpisode": "S{season} · F{episode} abspielen",
   "detailMinutesLeft": "Noch {n} Min.",
   "detailVersionTag": "Version · {tag}",

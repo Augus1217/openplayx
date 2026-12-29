@@ -687,6 +687,8 @@
   "homeHeroDetails": "詳情",
   "detailResume": "繼續播放",
   "detailResumeEpisode": "繼續播放 S{season} · E{episode}",
+  "detailMovieParts": "電影分段",
+  "moviePartNumber": "第 {number} 段",
   "detailPlayEpisode": "播放 S{season} · E{episode}",
   "detailMinutesLeft": "還剩 {n} 分鐘",
   "detailVersionTag": "版本 · {tag}",

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:sqlite3/sqlite3.dart';
 
 import '../../core/models/media_genres.dart';
+import '../../core/capabilities/source_capability.dart';
 import '../configuration/configuration_database.dart';
 import '../sync/sync_store.dart';
 import '../metadata/metadata_repository.dart';
@@ -11,6 +12,7 @@ import 'library_database.dart';
 import 'library_query_worker.dart';
 import 'library_search_index.dart';
 import 'library_search_text.dart';
+import 'library_version_groups.dart';
 import 'library_work_executor.dart';
 import 'scan_status.dart';
 import 'source_visibility.dart';
@@ -44,9 +46,10 @@ String _availableResource(String x) =>
 /// The version group of media [x]: media identified as the same movie or the
 /// same episode are versions of one title, shown once; any other media is a
 /// group of its own. Follows identification, so correcting a match regroups.
-String _versionGroup(String x) =>
-    """COALESCE((SELECT json_extract(ms.association,'\$.provider')||':'||json_extract(ms.association,'\$.kind')||':'||json_extract(ms.association,'\$.id')
-      FROM metadata_state ms WHERE ms.media_id=$x AND json_extract(ms.association,'\$.kind') IN ('movie','episode')),$x)""";
+String _versionGroup(String x) => LibraryVersionGroups.key(x);
+
+String _isMoviePart(String media) =>
+    "EXISTS (SELECT 1 FROM source_media sm WHERE sm.media_id=$media AND sm.kind='${SourceMediaInfo.moviePartKind}')";
 
 /// The media directly under the media IDs selected by [parents]: grouped by
 /// metadata, or by a media server's own hierarchy (Jellyfin, Emby, Plex).
@@ -354,6 +357,7 @@ class LibraryRepository {
       ${ftsExpr == null ? '' : 'AND m.media_id IN (SELECT t.media_id FROM library_search_v2 JOIN library_search_terms t ON t.rowid=library_search_v2.rowid WHERE library_search_v2 MATCH ?)'}
       AND ${_visibleMedia('m.media_id')}
       AND ${_visibleContainer.replaceAll('m.id', 'm.media_id')}
+      ${topLevel ? "AND NOT ${_isMoviePart('m.media_id')}" : ''}
       AND (?<>'' OR ? IS NOT NULL OR ? IS NOT NULL OR NOT EXISTS (SELECT 1 FROM source_media child JOIN source_media parent ON child.source=parent.source AND child.parent_key=parent.source_key JOIN memberships pm ON pm.media_id=parent.media_id WHERE child.media_id=m.media_id))
       AND (?<>'' OR ? IS NOT NULL OR ? IS NOT NULL OR NOT EXISTS (SELECT 1 FROM metadata_relations mr JOIN memberships pm ON pm.media_id=mr.parent_id WHERE mr.child_id=m.media_id))
       AND (? IS NULL OR EXISTS (SELECT 1 FROM source_media sm WHERE sm.media_id=m.media_id AND sm.source=?) OR EXISTS (SELECT 1 FROM resources r JOIN resource_locators l ON l.resource_id=r.id WHERE r.media_id=m.media_id AND l.source=?))
@@ -393,17 +397,26 @@ class LibraryRepository {
   /// it. A title is watched when it is played and nothing in it is pending.
   /// Watching one version of a movie or an episode covers its other versions.
   String get _watchedCte {
+    final group =
+        "CASE WHEN ${_isMoviePart('d.media_id')} THEN d.media_id ELSE d.version_group END";
     String withParents(String name, String condition) =>
         '''$name(id) AS (
       SELECT d.media_id FROM library_display d
       WHERE EXISTS (SELECT 1 FROM resources r WHERE r.media_id=d.media_id)
         AND ${_visibleMedia('d.media_id')}
-        AND d.version_group $condition (SELECT version_group FROM completed)
+        AND $group $condition (SELECT version_group FROM completed)
       UNION SELECT mr.parent_id FROM $name JOIN metadata_relations mr ON mr.child_id=$name.id
+        WHERE mr.parent_id NOT IN (SELECT id FROM multipart_movies)
       UNION SELECT parent.media_id FROM $name JOIN source_media child ON child.media_id=$name.id
-        JOIN source_media parent ON parent.source=child.source AND parent.source_key=child.parent_key)''';
-    return '''completed(version_group) AS MATERIALIZED (
-      SELECT d.version_group FROM $progressRelation p
+        JOIN source_media parent ON parent.source=child.source AND parent.source_key=child.parent_key
+        WHERE child.kind='${SourceMediaInfo.moviePartKind}'
+           OR parent.media_id NOT IN (SELECT id FROM multipart_movies))''';
+    return '''multipart_movies(id) AS MATERIALIZED (
+      SELECT parent.media_id FROM source_media part JOIN source_media parent
+        ON parent.source=part.source AND parent.source_key=part.parent_key
+      WHERE part.kind='${SourceMediaInfo.moviePartKind}' AND ${_visibleMedia('part.media_id')}),
+      completed(version_group) AS MATERIALIZED (
+      SELECT $group FROM $progressRelation p
       JOIN resources r ON r.id=p.resource_id
       JOIN library_display d ON d.media_id=r.media_id WHERE p.completed=1),
       ${withParents('played', 'IN')},
@@ -1069,6 +1082,7 @@ class LibraryRepository {
         'ignored',
         'media_evidence',
         'source_media',
+        'library_movie_versions',
         'metadata_containers',
         'metadata_queue',
         'metadata_observations',
@@ -1112,6 +1126,28 @@ class LibraryRepository {
     [source, key],
   );
 
+  String? moviePartParent(String media) =>
+      db.select(
+            'SELECT parent.media_id FROM source_media part JOIN source_media parent '
+            'ON parent.source=part.source AND parent.source_key=part.parent_key '
+            'WHERE part.media_id=? AND part.kind=?',
+            [media, SourceMediaInfo.moviePartKind],
+          ).firstOrNull?['media_id']
+          as String?;
+
+  bool isMoviePart(String media) =>
+      db.select('SELECT ${_isMoviePart('?')} AS result', [
+        media,
+      ]).single['result'] ==
+      1;
+
+  bool hasMovieParts(String media) => db.select(
+    'SELECT 1 FROM source_media parent JOIN source_media part '
+    'ON part.source=parent.source AND part.parent_key=parent.source_key '
+    'WHERE parent.media_id=? AND part.kind=? LIMIT 1',
+    [media, SourceMediaInfo.moviePartKind],
+  ).isNotEmpty;
+
   void insertMedia(String id, String title) {
     db.execute('INSERT INTO media(id,title) VALUES (?,?)', [id, title]);
     LibrarySearchIndex.upsert(db, id, title);
@@ -1137,6 +1173,29 @@ class LibraryRepository {
     episode,
   ]);
 
+  void updateMoviePart(String source, SourceMediaInfo info, String media) {
+    db.execute(
+      '''INSERT INTO source_media VALUES (?,?,?,?,?,?,?,?)
+    ON CONFLICT(source,source_key) DO UPDATE SET
+      kind=excluded.kind,parent_key=excluded.parent_key,episode=excluded.episode
+    WHERE source_media.media_id=excluded.media_id AND
+      (source_media.kind IS NOT excluded.kind OR
+       source_media.parent_key IS NOT excluded.parent_key OR
+       source_media.episode IS NOT excluded.episode)''',
+      [
+        source,
+        info.id,
+        media,
+        info.kind,
+        info.parentId,
+        null,
+        null,
+        info.episode,
+      ],
+    );
+    LibraryVersionGroups.refresh(db, media);
+  }
+
   void observeMedia(String fileSource, String media) => db.execute(
     'INSERT OR IGNORE INTO media_evidence VALUES (?,?)',
     [fileSource, media],
@@ -1153,9 +1212,11 @@ class LibraryRepository {
       SELECT s.media_id FROM source_media p JOIN source_media s ON s.source=p.source AND s.parent_key=p.source_key WHERE p.media_id=?
       UNION SELECT child_id FROM metadata_relations WHERE parent_id=?),
       visible AS (SELECT m.*,${_versionGroup('m.id')} AS version_group,
-      COALESCE(json_extract(mp.fields,'\$.kind'),sm.kind) AS kind,
+      CASE WHEN sm.kind='${SourceMediaInfo.moviePartKind}' THEN sm.kind
+        ELSE COALESCE(json_extract(mp.fields,'\$.kind'),sm.kind) END AS kind,
       COALESCE(json_extract(mp.fields,'\$.season'),sm.season) AS season,
-      COALESCE(json_extract(mp.fields,'\$.episode'),sm.episode) AS episode
+      CASE WHEN sm.kind='${SourceMediaInfo.moviePartKind}' THEN sm.episode
+        ELSE COALESCE(json_extract(mp.fields,'\$.episode'),sm.episode) END AS episode
       FROM children c JOIN media m ON m.id=c.media_id
       LEFT JOIN metadata_projection mp ON mp.media_id=m.id
       LEFT JOIN source_media sm ON sm.media_id=m.id
@@ -1199,10 +1260,13 @@ class LibraryRepository {
     String source,
     String item,
     String name,
-  ) => db.execute(
-    'INSERT INTO resources(id,media_id,source,item,name) VALUES (?,?,?,?,?)',
-    [id, media, source, item, name],
-  );
+  ) {
+    db.execute(
+      'INSERT INTO resources(id,media_id,source,item,name) VALUES (?,?,?,?,?)',
+      [id, media, source, item, name],
+    );
+    LibraryVersionGroups.refresh(db, media);
+  }
 
   /// Records the size the source listed for the file at [source]/[item].
   void setResourceSize(String source, String item, int size) => db.execute(
@@ -1227,6 +1291,9 @@ class LibraryRepository {
       resource,
       old,
     ]);
+    if (db.updatedRows > 0) {
+      LibraryVersionGroups.refresh(db, media);
+    }
   }
 
   void insertLocator(String source, String item, String resource) => db.execute(
@@ -1248,9 +1315,16 @@ class LibraryRepository {
   List<String> versionGroup(String media) => [
     for (final r in db.select(
       'WITH g(k) AS (SELECT ${_versionGroup('?')}) '
-      'SELECT ? AS id UNION SELECT ms.media_id FROM metadata_state ms, g '
+      'SELECT ? AS id '
+      'UNION SELECT v.media_id FROM library_movie_versions v '
+      'JOIN metadata_state ms ON ms.media_id=v.media_id AND ms.association=v.association, g '
+      'WHERE v.group_key=g.k AND NOT ${_isMoviePart('v.media_id')} '
+      'UNION SELECT ms.media_id FROM metadata_state ms, g '
       "WHERE json_extract(ms.association,'\$.kind') IN ('movie','episode') "
-      "AND json_extract(ms.association,'\$.provider')||':'||json_extract(ms.association,'\$.kind')||':'||json_extract(ms.association,'\$.id')=g.k",
+      "AND json_extract(ms.association,'\$.provider')||':'||json_extract(ms.association,'\$.kind')||':'||json_extract(ms.association,'\$.id')=g.k "
+      'AND NOT EXISTS (SELECT 1 FROM library_movie_versions v '
+      '  WHERE v.media_id=ms.media_id AND v.association=ms.association) '
+      'AND NOT ${_isMoviePart('ms.media_id')}',
       [media, media, media],
     ))
       r['id'] as String,
@@ -1500,18 +1574,23 @@ class LibraryRepository {
     return db.select(
       """WITH $_enabledSourcesCte,
       bindings AS (SELECT json_extract(value,'\$.id') AS id,json_extract(value,'\$.uid') AS uid FROM json_each(?)),
-      resources_ranked AS (SELECT m.*,r.id AS resource_id,p.position,p.duration,p.completed,p.updated_at,
-      ${_versionGroup('m.id')} AS version_group,
+      resources_ranked AS (SELECT COALESCE(movie.id,m.id) AS id,COALESCE(movie.title,m.title) AS title,
+      m.id AS resource_media_id,movie.id IS NOT NULL AS is_movie_part,
+      r.id AS resource_id,p.position,p.duration,p.completed,p.updated_at,
+      ${_versionGroup('COALESCE(movie.id,m.id)')} AS version_group,
       ROW_NUMBER() OVER(PARTITION BY COALESCE('cloud:'||b.uid,'local:'||r.id)
         ORDER BY p.updated_at DESC,
         EXISTS(SELECT 1 FROM metadata_state ms WHERE ms.media_id=m.id AND ms.association IS NOT NULL) DESC,r.id) AS resource_rank
       FROM $progressRelation p JOIN resources r ON r.id=p.resource_id JOIN media m ON m.id=r.media_id
+      LEFT JOIN source_media part ON part.media_id=m.id AND part.source=r.source AND part.kind='${SourceMediaInfo.moviePartKind}'
+      LEFT JOIN source_media parent ON parent.source=part.source AND parent.source_key=part.parent_key
+      LEFT JOIN media movie ON movie.id=parent.media_id
       LEFT JOIN bindings b ON b.id=r.id
       WHERE ${_visibleMedia('m.id')} AND r.id NOT IN (SELECT id FROM excluded_resources) AND ${_availableResource('r.id')}),
       -- Resolve aliases before metadata version grouping and pagination.
       ranked AS (SELECT *,ROW_NUMBER() OVER(PARTITION BY version_group ORDER BY updated_at DESC,resource_id) AS rank
         FROM resources_ranked WHERE resource_rank=1)
-      SELECT * FROM ranked WHERE rank=1 AND position>0 AND completed=0 ORDER BY updated_at DESC,id LIMIT ? OFFSET ?""",
+      SELECT * FROM ranked WHERE rank=1 AND (position>0 OR is_movie_part) AND completed=0 ORDER BY updated_at DESC,id LIMIT ? OFFSET ?""",
       [jsonEncode(enabledFileSourceIds()), jsonEncode(bindings), limit, offset],
     );
   }

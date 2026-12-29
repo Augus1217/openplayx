@@ -53,6 +53,7 @@ class SourceEntry {
     this.media,
     this.size,
     this.isDisc = false,
+    this.relatedScanNodes = const [],
   });
   final SourceMediaInfo? media;
   final ResourceRef ref;
@@ -60,12 +61,17 @@ class SourceEntry {
   final bool isFolder;
   final bool isDisc;
 
+  /// Additional children to traverse when this entry is added to the library.
+  final List<String> relatedScanNodes;
+
   /// File size in bytes, when the source lists it.
   final int? size;
 }
 
 /// Provider-owned stable content identity; titles never serve as identity keys.
 class SourceMediaInfo {
+  static const moviePartKind = 'moviePart';
+
   const SourceMediaInfo({
     required this.id,
     required this.title,
@@ -84,6 +90,8 @@ class SourceMediaInfo {
   final String? parentId;
   final int? year;
   final int? season;
+
+  /// Episode number, or the ordered part number for a movie part.
   final int? episode;
   final Map<String, dynamic> metadata;
   final Map<String, String> externalIds;
@@ -96,11 +104,13 @@ class BrowseRequest {
     this.offset = 0,
     this.limit = 100,
     this.search,
+    this.forLibraryScan = false,
   });
   final ResourceRef? node;
   final String? search;
   final int offset;
   final int limit;
+  final bool forLibraryScan;
 }
 
 class BrowseResult {

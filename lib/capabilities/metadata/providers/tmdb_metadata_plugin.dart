@@ -400,23 +400,34 @@ class TmdbMetadataPlugin implements Plugin, MetadataCapability {
     }
     final credits = j['credits'] as Map<String, dynamic>?;
     if (credits != null) {
-      fields['cast'] = [
-        for (final c in (credits['cast'] as List? ?? []).take(100))
-          {
-            'name': c['name'],
-            'role': c['character'],
-            'profile': ?_imageUrl(c['profile_path'], 'profile'),
-          },
+      final cast = <Map<String, dynamic>>[
+        for (final c in (credits['cast'] as List? ?? const []).take(100))
+          if (c is Map &&
+              c['name'] is String &&
+              (c['name'] as String).trim().isNotEmpty)
+            {
+              'name': (c['name'] as String).trim(),
+              if (c['character'] is String &&
+                  (c['character'] as String).trim().isNotEmpty)
+                'role': (c['character'] as String).trim(),
+              'profile': ?_imageUrl(c['profile_path'], 'profile'),
+            },
       ];
-      final directors = [
-        for (final c in credits['crew'] as List? ?? [])
-          if (c['job'] == 'Director') c,
-      ];
-      fields['directors'] = [for (final c in directors) c['name']];
-      final profiles = {
-        for (final c in directors)
-          c['name']: ?_imageUrl(c['profile_path'], 'profile'),
-      };
+      if (cast.isNotEmpty) fields['cast'] = cast;
+      final directors = <String>[];
+      final profiles = <String, String>{};
+      for (final c in credits['crew'] as List? ?? const []) {
+        if (c is Map &&
+            c['job'] == 'Director' &&
+            c['name'] is String &&
+            (c['name'] as String).trim().isNotEmpty) {
+          final name = (c['name'] as String).trim();
+          directors.add(name);
+          final profile = _imageUrl(c['profile_path'], 'profile');
+          if (profile != null) profiles[name] = profile;
+        }
+      }
+      if (directors.isNotEmpty) fields['directors'] = directors;
       if (profiles.isNotEmpty) fields['directorProfiles'] = profiles;
     }
     if ((j['vote_count'] as num? ?? 0) > 0) {

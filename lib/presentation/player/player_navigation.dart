@@ -31,11 +31,15 @@ extension _PlayerNavigation on PlayerPageState {
   }
 
   String _episodeLabel(QueueEpisode episode) {
+    if (_episodes.movieParts) return l.moviePartNumber(episode.episode);
     final number = episode.season == null
         ? l.episodeLabel(episode.episode)
         : l.seasonEpisodeShort(episode.season!, episode.episode);
     return [number, ?episode.title].join(' · ');
   }
+
+  String get _episodesLabel =>
+      _episodes.movieParts ? l.detailMovieParts : l.plEpisodes;
 
   /// Whether another episode may be asked for now.
   bool get _canSwitch => _enabled && _switching == null;
@@ -96,9 +100,13 @@ extension _PlayerNavigation on PlayerPageState {
   /// are the same press again.
   Future<void> _openEpisode(
     QueueEpisode? episode,
-    PlaybackIntentKind kind,
-  ) async {
-    if (episode == null || !_canSwitch) return;
+    PlaybackIntentKind kind, {
+    bool automatic = false,
+  }) async {
+    final canSwitch = automatic
+        ? _player.canControlMedia && _switching == null
+        : _canSwitch;
+    if (episode == null || !canSwitch) return;
     final request = _switching = Object();
     final media = _player.mediaEpoch;
     bool wanted() =>
@@ -121,6 +129,7 @@ extension _PlayerNavigation on PlayerPageState {
       final next = await _selectMedia(
         episode.ref,
         episode.name,
+        startFromBeginning: automatic,
         wanted: wanted,
       );
       if (next == null) return;
@@ -185,7 +194,7 @@ extension _PlayerNavigation on PlayerPageState {
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      if (!_television) PlayerSectionLabel(l.plEpisodes),
+      if (!_television) PlayerSectionLabel(_episodesLabel),
       _choiceList([
         for (final episode in _episodes.episodes)
           PlayerListItem(

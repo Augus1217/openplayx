@@ -25,6 +25,7 @@ class ScanExtensionsPage extends StatefulWidget {
 
 class _ScanExtensionsPageState extends State<ScanExtensionsPage> {
   late Set<String> _selected = {...widget.sources.scanExtensions};
+  late bool _useDefaults = widget.sources.customScanExtensions == null;
   late List<String> _custom = _customOf(_selected);
   final _input = TextEditingController();
   String? _inputError;
@@ -77,6 +78,7 @@ class _ScanExtensionsPageState extends State<ScanExtensionsPage> {
 
   void _restoreDefaults() => setState(() {
     _selected = {...defaultScanExtensions};
+    _useDefaults = true;
     _custom = _customOf(_selected);
     _inputError = null;
     _failed = false;
@@ -98,7 +100,15 @@ class _ScanExtensionsPageState extends State<ScanExtensionsPage> {
       _failed = false;
     });
     try {
-      await widget.sources.setScanExtensions(_ordered);
+      final restoreDefaults =
+          _useDefaults &&
+          _selected.length == defaultScanExtensions.length &&
+          _selected.containsAll(defaultScanExtensions);
+      if (restoreDefaults) {
+        await widget.sources.restoreScanExtensions();
+      } else {
+        await widget.sources.setScanExtensions(_ordered);
+      }
       if (mounted) Navigator.of(context).pop(true);
     } catch (_) {
       if (mounted) setState(() => _failed = true);

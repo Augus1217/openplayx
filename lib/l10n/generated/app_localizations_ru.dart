@@ -1932,6 +1932,14 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get detailMovieParts => 'Части фильма';
+
+  @override
+  String moviePartNumber(int number) {
+    return 'Часть $number';
+  }
+
+  @override
   String detailPlayEpisode(int season, int episode) {
     return 'Смотреть: сезон $season · серия $episode';
   }
