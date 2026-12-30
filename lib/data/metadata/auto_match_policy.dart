@@ -55,7 +55,7 @@ abstract final class AutoMatchPolicy {
 
   /// Monotonic revision string bumped whenever any policy toggle changes.
   static String revisionOf(MetadataRepository metadata) =>
-      metadata.setting(autoMatchPolicyRevisionKey) ?? '0';
+      metadata.setting(autoMatchPolicyRevisionKey, fallback: '0');
 
   /// Persists the global switch without overwriting server or file-source prefs.
   static void setGlobalEnabled(MetadataRepository metadata, bool enabled) {

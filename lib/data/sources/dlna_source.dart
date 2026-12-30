@@ -289,8 +289,6 @@ class DlnaPlugin implements Plugin, SourceCapability {
         upnpClass.startsWith('object.item.textitem');
   }
 
-  Uri? _media(XmlElement item) => _mediaResource(item)?.uri;
-
   @override
   Future<BrowseResult> browse(
     BrowseRequest request,
