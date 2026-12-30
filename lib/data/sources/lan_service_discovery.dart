@@ -4,8 +4,8 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 
-import '../../platform/network/local_network_access.dart';
 import 'source_config.dart';
 
 /// A media or file server discovered on the local network.
@@ -873,7 +873,7 @@ abstract final class LanServiceDiscovery {
       final bonjourTypes = serviceTypes
           .map((t) => t.replaceFirst(RegExp(r'\.local\.?$'), ''))
           .toList();
-      final native = await LocalNetworkAccess.discoverBonjour(
+      final native = await _discoverAppleBonjour(
         bonjourTypes,
         timeout: timeout,
       );
@@ -996,6 +996,34 @@ abstract final class LanServiceDiscovery {
       );
     }
     return results;
+  }
+
+  static const _localNetworkChannel = MethodChannel('openplayx/local_network');
+
+  static Future<List<Map<String, Object?>>> _discoverAppleBonjour(
+    List<String> serviceTypes, {
+    required Duration timeout,
+  }) async {
+    try {
+      final raw = await _localNetworkChannel.invokeMethod<List<Object?>>(
+        'discoverBonjour',
+        {'types': serviceTypes, 'timeoutMs': timeout.inMilliseconds},
+      );
+      if (raw == null) return const [];
+      return raw
+          .whereType<Map<Object?, Object?>>()
+          .map(
+            (entry) => {
+              for (final e in entry.entries)
+                if (e.key is String) e.key! as String: e.value,
+            },
+          )
+          .toList();
+    } on PlatformException {
+      return const [];
+    } on MissingPluginException {
+      return const [];
+    }
   }
 
   static Future<DiscoveredLanService?> _fromBonjourMap(
