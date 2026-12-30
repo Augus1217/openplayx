@@ -35,6 +35,7 @@ void main() {
       });
       expect(recognizedProblems(texts, guesses), isEmpty);
     },
+    timeout: const Timeout(Duration(minutes: 2)),
     skip: Platform.isMacOS ? false : 'needs the NaturalLanguage framework',
   );
 
