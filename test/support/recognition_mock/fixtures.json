@@ -224,6 +224,255 @@
   "[\"hasTitleMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"重名番.2024.mkv\",\"season\":null,\"tags\":[],\"title\":\"重名番\",\"year\":2024},[]]]": false,
   "[\"hasTitleMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"重名番.2024.mkv\",\"season\":null,\"tags\":[],\"title\":\"重名番\",\"year\":2024},[{\"fields\":{\"originalTitle\":\"重名番\",\"popularity\":100.0,\"ratings\":{\"bangumi\":{\"max\":10,\"value\":7.5,\"votes\":100}},\"year\":2024},\"title\":\"重名番\"},{\"fields\":{\"originalTitle\":\"重名番\",\"popularity\":95.0,\"ratings\":{\"bangumi\":{\"max\":10,\"value\":7.4,\"votes\":95}},\"year\":2024},\"title\":\"重名番\"}]]]": true,
   "[\"hostFolder\",\"/fixture/Show (2020)/Extras/Making Of.mkv\"]": "/fixture/Show (2020)",
+  "[\"hostFolder\",\"/fixture/snapshot-media/Sample Film (2025)/Sample Film (2025).mp4\"]": "/fixture/snapshot-media/Sample Film (2025)",
+  "[\"hostFolder\",\"/fixture/snapshot-media/Sample Series (2025)/Season 01/Sample Series S01E01.mp4\"]": "/fixture/snapshot-media/Sample Series (2025)",
+  "[\"hostFolder\",\"/fixture/snapshot-media/Sample Series (2025)/Season 01/Sample Series S01E02.mp4\"]": "/fixture/snapshot-media/Sample Series (2025)",
+  "[\"hostFolder\",\"/other/b.mkv\"]": null,
+  "[\"hostFolder\",\"/torrents/Harbor Lights (2024)/Featurettes/Harbor Lights (2024) - Making Of.mkv\"]": "/torrents/Harbor Lights (2024)",
+  "[\"parse\",[\"/a/show.s01e01.mp4\",null,null,\"/a/show.s01e01.mp4\"]]": {
+    "original": "/a/show.s01e01.mp4",
+    "title": "/a/show",
+    "kind": "episode",
+    "year": null,
+    "season": 1,
+    "episodes": [
+      1
+    ],
+    "tags": [],
+    "evidence": [
+      "s01e01"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"/b/show.s01e02.mp4\",null,null,\"/b/show.s01e02.mp4\"]]": {
+    "original": "/b/show.s01e02.mp4",
+    "title": "/b/show",
+    "kind": "episode",
+    "year": null,
+    "season": 1,
+    "episodes": [
+      2
+    ],
+    "tags": [],
+    "evidence": [
+      "s01e02"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"1.mkv\",null,\"movie\",null]]": {
+    "original": "1.mkv",
+    "title": "1",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"1080p.mp4\",null,null,\"one.mp4\"]]": {
+    "original": "1080p.mp4",
+    "title": "1080p.mp4",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [
+      "1080p"
+    ],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"2.mkv\",null,\"movie\",null]]": {
+    "original": "2.mkv",
+    "title": "2",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"2001.A.Space.Odyssey.1968.1080p.BluRay.x264-[YTS.AM].mkv\",null,null,\"/library/metadata/901\"]]": {
+    "original": "2001.A.Space.Odyssey.1968.1080p.BluRay.x264-[YTS.AM].mkv",
+    "title": "2001 A Space Odyssey",
+    "kind": "movie",
+    "year": 1968,
+    "season": null,
+    "episodes": [],
+    "tags": [
+      "1080p",
+      "BluRay",
+      "x264"
+    ],
+    "evidence": [
+      "year:1968"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"3.mkv\",null,\"movie\",null]]": {
+    "original": "3.mkv",
+    "title": "3",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"4.mkv\",null,\"movie\",null]]": {
+    "original": "4.mkv",
+    "title": "4",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"4k.mp4\",null,null,\"two.mp4\"]]": {
+    "original": "4k.mp4",
+    "title": "4k.mp4",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [
+      "4k"
+    ],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"A very long recording name A very long recording name A very long recording name A very long recording name A very long recording name A very long recording name A very long recording name A very long recording name A very long recording name A very long recording name A very long recording name A very long recording name\",null,\"movie\",null]]": {
+    "original": "A very long recording name A very long recording name A very long recording name A very long recording name A very long recording name A very long recording name A very long recording name A very long recording name A very long recording name A very long recording name A very long recording name A very long recording name",
+    "title": "A very long recording name A very long recording name A very long recording name A very long recording name A very long recording name A very long recording name A very long recording name A very long recording name A very long recording name A very long recording name A very long recording name A very long recording name",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"A.Chinese.Odyssey.1995.1.1080p.BluRay.x264.mkv\",null,\"movie\",null]]": {
+    "original": "A.Chinese.Odyssey.1995.1.1080p.BluRay.x264.mkv",
+    "title": "A Chinese Odyssey",
+    "kind": "movie",
+    "year": 1995,
+    "season": null,
+    "episodes": [],
+    "tags": [
+      "1080p",
+      "BluRay",
+      "x264"
+    ],
+    "evidence": [
+      "year:1995"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"A.Chinese.Odyssey.1995.1.1080p.mkv\",null,\"movie\",null]]": {
+    "original": "A.Chinese.Odyssey.1995.1.1080p.mkv",
+    "title": "A Chinese Odyssey",
+    "kind": "movie",
+    "year": 1995,
+    "season": null,
+    "episodes": [],
+    "tags": [
+      "1080p"
+    ],
+    "evidence": [
+      "year:1995"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"A.Chinese.Odyssey.1995.2.1080p.BluRay.x264.mkv\",null,\"movie\",null]]": {
+    "original": "A.Chinese.Odyssey.1995.2.1080p.BluRay.x264.mkv",
+    "title": "A Chinese Odyssey",
+    "kind": "movie",
+    "year": 1995,
+    "season": null,
+    "episodes": [],
+    "tags": [
+      "1080p",
+      "BluRay",
+      "x264"
+    ],
+    "evidence": [
+      "year:1995"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"A.Chinese.Odyssey.1995.2.1080p.mkv\",null,\"movie\",null]]": {
+    "original": "A.Chinese.Odyssey.1995.2.1080p.mkv",
+    "title": "A Chinese Odyssey",
+    "kind": "movie",
+    "year": 1995,
+    "season": null,
+    "episodes": [],
+    "tags": [
+      "1080p"
+    ],
+    "evidence": [
+      "year:1995"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Arrival.2016.mkv\",null,null,\"movie-1\"]]": {
+    "original": "Arrival.2016.mkv",
+    "title": "Arrival",
+    "kind": "movie",
+    "year": 2016,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "year:2016"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Behind the Scenes.mkv\",null,null,\"emby-extra-1\"]]": {
+    "original": "Behind the Scenes.mkv",
+    "title": "Behind the Scenes",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Blu ray title\",null,null,\"/fixture/Blu ray title\"]]": {
+    "original": "Blu ray title",
+    "title": "Blu ray title",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
   "[\"parse\",[\"Breaking Bad\",null,\"series\",null]]": {
     "original": "Breaking Bad",
     "title": "Breaking Bad",
@@ -233,6 +482,44 @@
     "episodes": [],
     "tags": [],
     "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Cached film.mp4\",null,null,\"/video/Cached film.mp4\"]]": {
+    "original": "Cached film.mp4",
+    "title": "Cached film",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Cached film.mp4\",null,null,null]]": {
+    "original": "Cached film.mp4",
+    "title": "Cached film",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Castle.in.the.Sky.1986.mkv\",null,\"movie\",null]]": {
+    "original": "Castle.in.the.Sky.1986.mkv",
+    "title": "Castle in the Sky",
+    "kind": "movie",
+    "year": 1986,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "year:1986"
+    ],
     "extra": false,
     "episodeTitle": null
   },
@@ -266,6 +553,42 @@
     "evidence": [
       "S01E01"
     ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Concert.ISO\",null,null,\"/share/Concert.ISO\"]]": {
+    "original": "Concert.ISO",
+    "title": "Concert",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"DVD title\",null,null,\"/fixture/DVD title\"]]": {
+    "original": "DVD title",
+    "title": "DVD title",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Demo.mp4\",null,null,\"video\"]]": {
+    "original": "Demo.mp4",
+    "title": "Demo",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
     "extra": false,
     "episodeTitle": null
   },
@@ -334,7 +657,97 @@
     "extra": false,
     "episodeTitle": null
   },
+  "[\"parse\",[\"Film 1080p\",null,null,\"version:film:1080p\"]]": {
+    "original": "Film 1080p",
+    "title": "Film",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [
+      "1080p"
+    ],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Film 7\",null,null,\"/film-7.mp4\"]]": {
+    "original": "Film 7",
+    "title": "Film 7",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Film 720p\",null,null,\"version:film:720p\"]]": {
+    "original": "Film 720p",
+    "title": "Film",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [
+      "720p"
+    ],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Film Part 2.mkv\",null,null,\"film-part-2\"]]": {
+    "original": "Film Part 2.mkv",
+    "title": "Film Part 2",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Film\",null,\"movie\",\"/film.mp4\"]]": {
+    "original": "Film",
+    "title": "Film",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Film\",null,null,\"/film.mp4\"]]": {
+    "original": "Film",
+    "title": "Film",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
   "[\"parse\",[\"Film.2014.mkv\",null,\"movie\",\"/fixture/Film.2014.mkv\"]]": {
+    "original": "Film.2014.mkv",
+    "title": "Film",
+    "kind": "movie",
+    "year": 2014,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "year:2014"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Film.2014.mkv\",null,\"movie\",null]]": {
     "original": "Film.2014.mkv",
     "title": "Film",
     "kind": "movie",
@@ -418,8 +831,92 @@
     "extra": false,
     "episodeTitle": null
   },
+  "[\"parse\",[\"Film.mkv\",null,\"movie\",null]]": {
+    "original": "Film.mkv",
+    "title": "Film",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
   "[\"parse\",[\"Film.mkv\",null,null,\"/fixture/Film.mkv\"]]": {
     "original": "Film.mkv",
+    "title": "Film",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Film.mkv\",null,null,\"/share/Film.mkv\"]]": {
+    "original": "Film.mkv",
+    "title": "Film",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Film.mp4\",null,null,\"/a/film.mp4\"]]": {
+    "original": "Film.mp4",
+    "title": "Film",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Film.mp4\",null,null,\"/film.mp4\"]]": {
+    "original": "Film.mp4",
+    "title": "Film",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Film.mp4\",null,null,\"/media/film.mp4\"]]": {
+    "original": "Film.mp4",
+    "title": "Film",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Film.mp4\",null,null,\"/movies/Film.mp4\"]]": {
+    "original": "Film.mp4",
+    "title": "Film",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Film.mp4\",null,null,\"/share/film.mp4\"]]": {
+    "original": "Film.mp4",
     "title": "Film",
     "kind": "movie",
     "year": null,
@@ -454,6 +951,18 @@
     "extra": false,
     "episodeTitle": null
   },
+  "[\"parse\",[\"First.mp4\",null,null,\"/first.mp4\"]]": {
+    "original": "First.mp4",
+    "title": "First",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
   "[\"parse\",[\"Friends (1994) - S06E17 - The One With Unagi (1080p BluRay x265).mkv\",null,null,null]]": {
     "original": "Friends (1994) - S06E17 - The One With Unagi (1080p BluRay x265).mkv",
     "title": "Friends",
@@ -474,6 +983,22 @@
     ],
     "extra": false,
     "episodeTitle": "The One With Unagi"
+  },
+  "[\"parse\",[\"God.of.Gamblers.II.1991.720p.mkv\",null,\"movie\",null]]": {
+    "original": "God.of.Gamblers.II.1991.720p.mkv",
+    "title": "God of Gamblers II",
+    "kind": "movie",
+    "year": 1991,
+    "season": null,
+    "episodes": [],
+    "tags": [
+      "720p"
+    ],
+    "evidence": [
+      "year:1991"
+    ],
+    "extra": false,
+    "episodeTitle": null
   },
   "[\"parse\",[\"God.of.Gamblers.II.1991.720p.mkv\",null,null,\"/God.of.Gamblers.II.1991.720p.mkv\"]]": {
     "original": "God.of.Gamblers.II.1991.720p.mkv",
@@ -507,6 +1032,82 @@
     "extra": false,
     "episodeTitle": null
   },
+  "[\"parse\",[\"Harbor Lights (2024) - Making Of.mkv\",null,null,\"/torrents/Harbor Lights (2024)/Featurettes/Harbor Lights (2024) - Making Of.mkv\"]]": {
+    "original": "Harbor Lights (2024) - Making Of.mkv",
+    "title": "Harbor Lights",
+    "kind": "movie",
+    "year": 2024,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "year:2024",
+      "folder:Harbor Lights (2024)",
+      "extra"
+    ],
+    "extra": true,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Harbor Lights (2024) - Making Of.mkv\",null,null,\"extra-fixture\"]]": {
+    "original": "Harbor Lights (2024) - Making Of.mkv",
+    "title": "Harbor Lights",
+    "kind": "movie",
+    "year": 2024,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "year:2024"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Harbor Lights (2024) - Making Of.mkv\",null,null,\"part:1019:0:0:/library/parts/1019/extra.mkv\"]]": {
+    "original": "Harbor Lights (2024) - Making Of.mkv",
+    "title": "Harbor Lights",
+    "kind": "movie",
+    "year": 2024,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "year:2024"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Harbor Lights (2024).1080p.mkv\",null,\"movie\",null]]": {
+    "original": "Harbor Lights (2024).1080p.mkv",
+    "title": "Harbor Lights",
+    "kind": "movie",
+    "year": 2024,
+    "season": null,
+    "episodes": [],
+    "tags": [
+      "1080p"
+    ],
+    "evidence": [
+      "year:2024"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Harbor Lights (2024).1080p.mkv\",null,null,\"/library/metadata/101\"]]": {
+    "original": "Harbor Lights (2024).1080p.mkv",
+    "title": "Harbor Lights",
+    "kind": "movie",
+    "year": 2024,
+    "season": null,
+    "episodes": [],
+    "tags": [
+      "1080p"
+    ],
+    "evidence": [
+      "year:2024"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
   "[\"parse\",[\"Harbor Lights (2024).1080p.mkv\",null,null,\"/torrents/Harbor Lights (2024).1080p.mkv\"]]": {
     "original": "Harbor Lights (2024).1080p.mkv",
     "title": "Harbor Lights",
@@ -520,6 +1121,80 @@
     "evidence": [
       "year:2024"
     ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Harbor Lights (2024).1080p.mkv\",null,null,\"/torrents/Harbor Lights (2024)/Harbor Lights (2024).1080p.mkv\"]]": {
+    "original": "Harbor Lights (2024).1080p.mkv",
+    "title": "Harbor Lights",
+    "kind": "movie",
+    "year": 2024,
+    "season": null,
+    "episodes": [],
+    "tags": [
+      "1080p"
+    ],
+    "evidence": [
+      "year:2024"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Harbor Lights (2024).1080p.mkv\",null,null,\"movie-fixture\"]]": {
+    "original": "Harbor Lights (2024).1080p.mkv",
+    "title": "Harbor Lights",
+    "kind": "movie",
+    "year": 2024,
+    "season": null,
+    "episodes": [],
+    "tags": [
+      "1080p"
+    ],
+    "evidence": [
+      "year:2024"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Inception (2010).mkv\",null,null,\"movie-inception\"]]": {
+    "original": "Inception (2010).mkv",
+    "title": "Inception",
+    "kind": "movie",
+    "year": 2010,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "year:2010"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Inception.1080p.mkv\",null,\"movie\",null]]": {
+    "original": "Inception.1080p.mkv",
+    "title": "Inception",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [
+      "1080p"
+    ],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Inception.2160p.mkv\",null,\"movie\",null]]": {
+    "original": "Inception.2160p.mkv",
+    "title": "Inception",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [
+      "2160p"
+    ],
+    "evidence": [],
     "extra": false,
     "episodeTitle": null
   },
@@ -540,6 +1215,18 @@
   "[\"parse\",[\"Le Film.mkv\",null,null,null]]": {
     "original": "Le Film.mkv",
     "title": "Le Film",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Making Of\",null,null,\"feature\"]]": {
+    "original": "Making Of",
+    "title": "Making Of",
     "kind": "movie",
     "year": null,
     "season": null,
@@ -582,6 +1269,33 @@
     "extra": false,
     "episodeTitle": "Pilot"
   },
+  "[\"parse\",[\"Movie 2160p HDR.mkv\",null,\"movie\",null]]": {
+    "original": "Movie 2160p HDR.mkv",
+    "title": "Movie",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [
+      "2160p",
+      "HDR"
+    ],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Movie\",null,\"movie\",null]]": {
+    "original": "Movie",
+    "title": "Movie",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
   "[\"parse\",[\"Movie.2020.mkv\",null,\"movie\",\"/fixture/Movie.2020.mkv\"]]": {
     "original": "Movie.2020.mkv",
     "title": "Movie",
@@ -610,6 +1324,44 @@
     "extra": false,
     "episodeTitle": null
   },
+  "[\"parse\",[\"Movie.iso\",null,null,\"/share/Movie.iso\"]]": {
+    "original": "Movie.iso",
+    "title": "Movie",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"One.mp4\",null,null,\"/a/one.mp4\"]]": {
+    "original": "One.mp4",
+    "title": "One",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Other.2014.mkv\",null,\"movie\",null]]": {
+    "original": "Other.2014.mkv",
+    "title": "Other",
+    "kind": "movie",
+    "year": 2014,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "year:2014"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
   "[\"parse\",[\"Other.2014.mkv\",null,null,\"/Other.2014.mkv\"]]": {
     "original": "Other.2014.mkv",
     "title": "Other",
@@ -621,6 +1373,30 @@
     "evidence": [
       "year:2014"
     ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Same title.mp4\",null,null,\"/one.mp4\"]]": {
+    "original": "Same title.mp4",
+    "title": "Same title",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Same title.mp4\",null,null,\"/two.mp4\"]]": {
+    "original": "Same title.mp4",
+    "title": "Same title",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
     "extra": false,
     "episodeTitle": null
   },
@@ -672,6 +1448,18 @@
     "extra": true,
     "episodeTitle": null
   },
+  "[\"parse\",[\"Season 1\",null,\"season\",null]]": {
+    "original": "Season 1",
+    "title": "Season 1",
+    "kind": "season",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
   "[\"parse\",[\"Second.mkv\",null,null,\"/fixture/Second.mkv\"]]": {
     "original": "Second.mkv",
     "title": "Second",
@@ -714,6 +1502,22 @@
   },
   "[\"parse\",[\"Show.S01E01.mkv\",null,null,\"/fixture/Show (2020)/Show.S01E01.mkv\"]]": {
     "original": "Show.S01E01.mkv",
+    "title": "Show",
+    "kind": "episode",
+    "year": null,
+    "season": 1,
+    "episodes": [
+      1
+    ],
+    "tags": [],
+    "evidence": [
+      "S01E01"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Show.S01E01.mp4\",null,null,\"/a/show.s01e01.mp4\"]]": {
+    "original": "Show.S01E01.mp4",
     "title": "Show",
     "kind": "episode",
     "year": null,
@@ -778,6 +1582,252 @@
     "extra": false,
     "episodeTitle": null
   },
+  "[\"parse\",[\"TV movie\",null,null,\"/movie.mkv\"]]": {
+    "original": "TV movie",
+    "title": "TV movie",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"The Best of Youth (2003) Part 1.mkv\",null,null,\"emby-movie-1\"]]": {
+    "original": "The Best of Youth (2003) Part 1.mkv",
+    "title": "The Best of Youth",
+    "kind": "movie",
+    "year": 2003,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "year:2003"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"The Best of Youth (2003) Part 1.mkv\",null,null,\"part:202:0:0:/library/parts/2021/part1.mkv\"]]": {
+    "original": "The Best of Youth (2003) Part 1.mkv",
+    "title": "The Best of Youth",
+    "kind": "movie",
+    "year": 2003,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "year:2003"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"The Best of Youth (2003) Part 2.mkv\",null,null,\"emby-movie-1-part2\"]]": {
+    "original": "The Best of Youth (2003) Part 2.mkv",
+    "title": "The Best of Youth",
+    "kind": "movie",
+    "year": 2003,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "year:2003"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"The Best of Youth (2003) Part 2.mkv\",null,null,\"part:202:0:1:/library/parts/2022/part2.mkv\"]]": {
+    "original": "The Best of Youth (2003) Part 2.mkv",
+    "title": "The Best of Youth",
+    "kind": "movie",
+    "year": 2003,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "year:2003"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"The Matrix Reloaded (2003).mkv\",null,null,\"movie-matrix-2\"]]": {
+    "original": "The Matrix Reloaded (2003).mkv",
+    "title": "The Matrix Reloaded",
+    "kind": "movie",
+    "year": 2003,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "year:2003"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"The.Great.Escape.1963.1080p.BluRay.mkv\",null,\"movie\",null]]": {
+    "original": "The.Great.Escape.1963.1080p.BluRay.mkv",
+    "title": "The Great Escape",
+    "kind": "movie",
+    "year": 1963,
+    "season": null,
+    "episodes": [],
+    "tags": [
+      "1080p",
+      "BluRay"
+    ],
+    "evidence": [
+      "year:1963"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"The.Great.Escape.1963.1080p.BluRay.x264.mkv\",null,\"movie\",null]]": {
+    "original": "The.Great.Escape.1963.1080p.BluRay.x264.mkv",
+    "title": "The Great Escape",
+    "kind": "movie",
+    "year": 1963,
+    "season": null,
+    "episodes": [],
+    "tags": [
+      "1080p",
+      "BluRay",
+      "x264"
+    ],
+    "evidence": [
+      "year:1963"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"The.Great.Escape.1963.1080p.mkv\",null,\"movie\",null]]": {
+    "original": "The.Great.Escape.1963.1080p.mkv",
+    "title": "The Great Escape",
+    "kind": "movie",
+    "year": 1963,
+    "season": null,
+    "episodes": [],
+    "tags": [
+      "1080p"
+    ],
+    "evidence": [
+      "year:1963"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"The.Great.Escape.1963.1080p.mkv\",null,null,\"part:303:1:0:/library/parts/3032/1080p.mkv\"]]": {
+    "original": "The.Great.Escape.1963.1080p.mkv",
+    "title": "The Great Escape",
+    "kind": "movie",
+    "year": 1963,
+    "season": null,
+    "episodes": [],
+    "tags": [
+      "1080p"
+    ],
+    "evidence": [
+      "year:1963"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"The.Great.Escape.1963.2160p.mkv\",null,null,\"part:303:0:0:/library/parts/3031/4k.mkv\"]]": {
+    "original": "The.Great.Escape.1963.2160p.mkv",
+    "title": "The Great Escape",
+    "kind": "movie",
+    "year": 1963,
+    "season": null,
+    "episodes": [],
+    "tags": [
+      "2160p"
+    ],
+    "evidence": [
+      "year:1963"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"The.Great.Escape.1963.720p.BluRay.mkv\",null,\"movie\",null]]": {
+    "original": "The.Great.Escape.1963.720p.BluRay.mkv",
+    "title": "The Great Escape",
+    "kind": "movie",
+    "year": 1963,
+    "season": null,
+    "episodes": [],
+    "tags": [
+      "720p",
+      "BluRay"
+    ],
+    "evidence": [
+      "year:1963"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"The.Great.Escape.1963.720p.BluRay.x264.mkv\",null,\"movie\",null]]": {
+    "original": "The.Great.Escape.1963.720p.BluRay.x264.mkv",
+    "title": "The Great Escape",
+    "kind": "movie",
+    "year": 1963,
+    "season": null,
+    "episodes": [],
+    "tags": [
+      "720p",
+      "BluRay",
+      "x264"
+    ],
+    "evidence": [
+      "year:1963"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"The.Great.Escape.1963.720p.mkv\",null,\"movie\",null]]": {
+    "original": "The.Great.Escape.1963.720p.mkv",
+    "title": "The Great Escape",
+    "kind": "movie",
+    "year": 1963,
+    "season": null,
+    "episodes": [],
+    "tags": [
+      "720p"
+    ],
+    "evidence": [
+      "year:1963"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"The.Great.Escape.1999.1080p.mkv\",null,\"movie\",null]]": {
+    "original": "The.Great.Escape.1999.1080p.mkv",
+    "title": "The Great Escape",
+    "kind": "movie",
+    "year": 1999,
+    "season": null,
+    "episodes": [],
+    "tags": [
+      "1080p"
+    ],
+    "evidence": [
+      "year:1999"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"The.Lighthouse.2019.mkv\",null,\"movie\",null]]": {
+    "original": "The.Lighthouse.2019.mkv",
+    "title": "The Lighthouse",
+    "kind": "movie",
+    "year": 2019,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "year:2019"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
   "[\"parse\",[\"The.Lighthouse.2019.mkv\",null,null,\"/The.Lighthouse.2019.mkv\"]]": {
     "original": "The.Lighthouse.2019.mkv",
     "title": "The Lighthouse",
@@ -789,6 +1839,282 @@
     "evidence": [
       "year:2019"
     ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"The.Matrix.1999.1080p.mkv\",null,null,\"version:movie-matrix-1:1080p\"]]": {
+    "original": "The.Matrix.1999.1080p.mkv",
+    "title": "The Matrix",
+    "kind": "movie",
+    "year": 1999,
+    "season": null,
+    "episodes": [],
+    "tags": [
+      "1080p"
+    ],
+    "evidence": [
+      "year:1999"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"The.Matrix.1999.2160p.mkv\",null,null,\"version:movie-matrix-1:4k\"]]": {
+    "original": "The.Matrix.1999.2160p.mkv",
+    "title": "The Matrix",
+    "kind": "movie",
+    "year": 1999,
+    "season": null,
+    "episodes": [],
+    "tags": [
+      "2160p"
+    ],
+    "evidence": [
+      "year:1999"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Two.mp4\",null,null,\"/b/two.mp4\"]]": {
+    "original": "Two.mp4",
+    "title": "Two",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"a-4k.mkv\",null,\"movie\",null]]": {
+    "original": "a-4k.mkv",
+    "title": "a",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [
+      "4k"
+    ],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"a-hd.mkv\",null,\"movie\",null]]": {
+    "original": "a-hd.mkv",
+    "title": "a-hd",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"a.mkv\",null,\"movie\",null]]": {
+    "original": "a.mkv",
+    "title": "a",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"a.mkv\",null,null,\"/a.mkv\"]]": {
+    "original": "a.mkv",
+    "title": "a",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"a.mp4\",null,null,\"a.mp4\"]]": {
+    "original": "a.mp4",
+    "title": "a",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"b.mkv\",null,\"movie\",null]]": {
+    "original": "b.mkv",
+    "title": "b",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"b.mkv\",null,null,\"/b.mkv\"]]": {
+    "original": "b.mkv",
+    "title": "b",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"b.mkv\",null,null,\"/other/b.mkv\"]]": {
+    "original": "b.mkv",
+    "title": "b",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "extra"
+    ],
+    "extra": true,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"b.mp4\",null,null,\"b.mp4\"]]": {
+    "original": "b.mp4",
+    "title": "b",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"backup.mp4\",null,null,\"/backup.mp4\"]]": {
+    "original": "backup.mp4",
+    "title": "backup",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"c.mkv\",null,\"movie\",null]]": {
+    "original": "c.mkv",
+    "title": "c",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"c.mp4\",null,null,\"dir/c.mp4\"]]": {
+    "original": "c.mp4",
+    "title": "c",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"chinese.mkv\",null,\"movie\",null]]": {
+    "original": "chinese.mkv",
+    "title": "chinese",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"clip.mkv\",null,null,\"/movie/Youtube/clip.mkv\"]]": {
+    "original": "clip.mkv",
+    "title": "clip",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"duplicate.mkv\",null,\"movie\",null]]": {
+    "original": "duplicate.mkv",
+    "title": "duplicate",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"e1.hd.mkv\",null,null,\"/e1.hd.mkv\"]]": {
+    "original": "e1.hd.mkv",
+    "title": "e1 hd",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"e1.mkv\",null,\"episode\",\"/show/e1.mkv\"]]": {
+    "original": "e1.mkv",
+    "title": "e1",
+    "kind": "episode",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"e1.mkv\",null,null,\"/e1.mkv\"]]": {
+    "original": "e1.mkv",
+    "title": "e1",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"e1.mkv\",null,null,\"/show/e1.mkv\"]]": {
+    "original": "e1.mkv",
+    "title": "e1",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
     "extra": false,
     "episodeTitle": null
   },
@@ -924,6 +2250,30 @@
     "extra": false,
     "episodeTitle": null
   },
+  "[\"parse\",[\"e2.mkv\",null,null,\"/e2.mkv\"]]": {
+    "original": "e2.mkv",
+    "title": "e2",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"e2.mkv\",null,null,\"/show/e2.mkv\"]]": {
+    "original": "e2.mkv",
+    "title": "e2",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
   "[\"parse\",[\"e2.mkv\",null,null,\"e2.mkv\"]]": {
     "original": "e2.mkv",
     "title": "e2",
@@ -1008,9 +2358,33 @@
     "extra": false,
     "episodeTitle": null
   },
+  "[\"parse\",[\"e3.mkv\",null,null,\"/show/e3.mkv\"]]": {
+    "original": "e3.mkv",
+    "title": "e3",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
   "[\"parse\",[\"e3.mkv\",null,null,\"e3.mkv\"]]": {
     "original": "e3.mkv",
     "title": "e3",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"e4.mkv\",null,null,\"/show/e4.mkv\"]]": {
+    "original": "e4.mkv",
+    "title": "e4",
     "kind": "movie",
     "year": null,
     "season": null,
@@ -1032,9 +2406,33 @@
     "extra": false,
     "episodeTitle": null
   },
+  "[\"parse\",[\"e5.mkv\",null,null,\"/show/e5.mkv\"]]": {
+    "original": "e5.mkv",
+    "title": "e5",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
   "[\"parse\",[\"e5.mkv\",null,null,\"e5.mkv\"]]": {
     "original": "e5.mkv",
     "title": "e5",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"e6.mkv\",null,null,\"/show/e6.mkv\"]]": {
+    "original": "e6.mkv",
+    "title": "e6",
     "kind": "movie",
     "year": null,
     "season": null,
@@ -1056,9 +2454,33 @@
     "extra": false,
     "episodeTitle": null
   },
+  "[\"parse\",[\"e7.mkv\",null,null,\"/show/e7.mkv\"]]": {
+    "original": "e7.mkv",
+    "title": "e7",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
   "[\"parse\",[\"e7.mkv\",null,null,\"e7.mkv\"]]": {
     "original": "e7.mkv",
     "title": "e7",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"e8.mkv\",null,null,\"/show/e8.mkv\"]]": {
+    "original": "e8.mkv",
+    "title": "e8",
     "kind": "movie",
     "year": null,
     "season": null,
@@ -1092,9 +2514,1761 @@
     "extra": false,
     "episodeTitle": null
   },
+  "[\"parse\",[\"earlier.mkv\",null,\"movie\",null]]": {
+    "original": "earlier.mkv",
+    "title": "earlier",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"english.mkv\",null,\"movie\",null]]": {
+    "original": "english.mkv",
+    "title": "english",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"episode.mkv\",null,null,\"episode\"]]": {
+    "original": "episode.mkv",
+    "title": "episode",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film 0.mp4\",null,null,\"/0.mp4\"]]": {
+    "original": "film 0.mp4",
+    "title": "film 0",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film 1.mp4\",null,null,\"/1.mp4\"]]": {
+    "original": "film 1.mp4",
+    "title": "film 1",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film 10.mp4\",null,null,\"/10.mp4\"]]": {
+    "original": "film 10.mp4",
+    "title": "film 10",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film 11.mp4\",null,null,\"/11.mp4\"]]": {
+    "original": "film 11.mp4",
+    "title": "film 11",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film 12.mp4\",null,null,\"/12.mp4\"]]": {
+    "original": "film 12.mp4",
+    "title": "film 12",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film 13.mp4\",null,null,\"/13.mp4\"]]": {
+    "original": "film 13.mp4",
+    "title": "film 13",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film 14.mp4\",null,null,\"/14.mp4\"]]": {
+    "original": "film 14.mp4",
+    "title": "film 14",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film 15.mp4\",null,null,\"/15.mp4\"]]": {
+    "original": "film 15.mp4",
+    "title": "film 15",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film 16.mp4\",null,null,\"/16.mp4\"]]": {
+    "original": "film 16.mp4",
+    "title": "film 16",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film 17.mp4\",null,null,\"/17.mp4\"]]": {
+    "original": "film 17.mp4",
+    "title": "film 17",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film 18.mp4\",null,null,\"/18.mp4\"]]": {
+    "original": "film 18.mp4",
+    "title": "film 18",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film 19.mp4\",null,null,\"/19.mp4\"]]": {
+    "original": "film 19.mp4",
+    "title": "film 19",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film 2.mp4\",null,null,\"/2.mp4\"]]": {
+    "original": "film 2.mp4",
+    "title": "film 2",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film 20.mp4\",null,null,\"/20.mp4\"]]": {
+    "original": "film 20.mp4",
+    "title": "film 20",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film 21.mp4\",null,null,\"/21.mp4\"]]": {
+    "original": "film 21.mp4",
+    "title": "film 21",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film 22.mp4\",null,null,\"/22.mp4\"]]": {
+    "original": "film 22.mp4",
+    "title": "film 22",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film 23.mp4\",null,null,\"/23.mp4\"]]": {
+    "original": "film 23.mp4",
+    "title": "film 23",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film 24.mp4\",null,null,\"/24.mp4\"]]": {
+    "original": "film 24.mp4",
+    "title": "film 24",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film 25.mp4\",null,null,\"/25.mp4\"]]": {
+    "original": "film 25.mp4",
+    "title": "film 25",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film 26.mp4\",null,null,\"/26.mp4\"]]": {
+    "original": "film 26.mp4",
+    "title": "film 26",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film 27.mp4\",null,null,\"/27.mp4\"]]": {
+    "original": "film 27.mp4",
+    "title": "film 27",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film 28.mp4\",null,null,\"/28.mp4\"]]": {
+    "original": "film 28.mp4",
+    "title": "film 28",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film 29.mp4\",null,null,\"/29.mp4\"]]": {
+    "original": "film 29.mp4",
+    "title": "film 29",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film 3.mp4\",null,null,\"/3.mp4\"]]": {
+    "original": "film 3.mp4",
+    "title": "film 3",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film 30.mp4\",null,null,\"/30.mp4\"]]": {
+    "original": "film 30.mp4",
+    "title": "film 30",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film 31.mp4\",null,null,\"/31.mp4\"]]": {
+    "original": "film 31.mp4",
+    "title": "film 31",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film 32.mp4\",null,null,\"/32.mp4\"]]": {
+    "original": "film 32.mp4",
+    "title": "film 32",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film 33.mp4\",null,null,\"/33.mp4\"]]": {
+    "original": "film 33.mp4",
+    "title": "film 33",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film 34.mp4\",null,null,\"/34.mp4\"]]": {
+    "original": "film 34.mp4",
+    "title": "film 34",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film 35.mp4\",null,null,\"/35.mp4\"]]": {
+    "original": "film 35.mp4",
+    "title": "film 35",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film 36.mp4\",null,null,\"/36.mp4\"]]": {
+    "original": "film 36.mp4",
+    "title": "film 36",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film 37.mp4\",null,null,\"/37.mp4\"]]": {
+    "original": "film 37.mp4",
+    "title": "film 37",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film 38.mp4\",null,null,\"/38.mp4\"]]": {
+    "original": "film 38.mp4",
+    "title": "film 38",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film 39.mp4\",null,null,\"/39.mp4\"]]": {
+    "original": "film 39.mp4",
+    "title": "film 39",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film 4.mp4\",null,null,\"/4.mp4\"]]": {
+    "original": "film 4.mp4",
+    "title": "film 4",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film 40.mp4\",null,null,\"/40.mp4\"]]": {
+    "original": "film 40.mp4",
+    "title": "film 40",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film 41.mp4\",null,null,\"/41.mp4\"]]": {
+    "original": "film 41.mp4",
+    "title": "film 41",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film 42.mp4\",null,null,\"/42.mp4\"]]": {
+    "original": "film 42.mp4",
+    "title": "film 42",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film 43.mp4\",null,null,\"/43.mp4\"]]": {
+    "original": "film 43.mp4",
+    "title": "film 43",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film 44.mp4\",null,null,\"/44.mp4\"]]": {
+    "original": "film 44.mp4",
+    "title": "film 44",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film 5.mp4\",null,null,\"/5.mp4\"]]": {
+    "original": "film 5.mp4",
+    "title": "film 5",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film 6.mp4\",null,null,\"/6.mp4\"]]": {
+    "original": "film 6.mp4",
+    "title": "film 6",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film 7.mp4\",null,null,\"/7.mp4\"]]": {
+    "original": "film 7.mp4",
+    "title": "film 7",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film 8.mp4\",null,null,\"/8.mp4\"]]": {
+    "original": "film 8.mp4",
+    "title": "film 8",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film 9.mp4\",null,null,\"/9.mp4\"]]": {
+    "original": "film 9.mp4",
+    "title": "film 9",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film.mkv\",null,null,\"/film.mkv\"]]": {
+    "original": "film.mkv",
+    "title": "film",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
   "[\"parse\",[\"film.nfo\",null,null,null]]": {
     "original": "film.nfo",
     "title": "film",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film0.mp4\",null,null,\"/film0.mp4\"]]": {
+    "original": "film0.mp4",
+    "title": "film0",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film0.mp4\",null,null,\"/fixture/film0.mp4\"]]": {
+    "original": "film0.mp4",
+    "title": "film0",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film1.mp4\",null,null,\"/film1.mp4\"]]": {
+    "original": "film1.mp4",
+    "title": "film1",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film1.mp4\",null,null,\"/fixture/film1.mp4\"]]": {
+    "original": "film1.mp4",
+    "title": "film1",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film2.mp4\",null,null,\"/film2.mp4\"]]": {
+    "original": "film2.mp4",
+    "title": "film2",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film2.mp4\",null,null,\"/fixture/film2.mp4\"]]": {
+    "original": "film2.mp4",
+    "title": "film2",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film3.mp4\",null,null,\"/film3.mp4\"]]": {
+    "original": "film3.mp4",
+    "title": "film3",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film3.mp4\",null,null,\"/fixture/film3.mp4\"]]": {
+    "original": "film3.mp4",
+    "title": "film3",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film4.mp4\",null,null,\"/film4.mp4\"]]": {
+    "original": "film4.mp4",
+    "title": "film4",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film4.mp4\",null,null,\"/fixture/film4.mp4\"]]": {
+    "original": "film4.mp4",
+    "title": "film4",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film5.mp4\",null,null,\"/film5.mp4\"]]": {
+    "original": "film5.mp4",
+    "title": "film5",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film5.mp4\",null,null,\"/fixture/film5.mp4\"]]": {
+    "original": "film5.mp4",
+    "title": "film5",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film6.mp4\",null,null,\"/film6.mp4\"]]": {
+    "original": "film6.mp4",
+    "title": "film6",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film6.mp4\",null,null,\"/fixture/film6.mp4\"]]": {
+    "original": "film6.mp4",
+    "title": "film6",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film7.mp4\",null,null,\"/film7.mp4\"]]": {
+    "original": "film7.mp4",
+    "title": "film7",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film7.mp4\",null,null,\"/fixture/film7.mp4\"]]": {
+    "original": "film7.mp4",
+    "title": "film7",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film8.mp4\",null,null,\"/film8.mp4\"]]": {
+    "original": "film8.mp4",
+    "title": "film8",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film8.mp4\",null,null,\"/fixture/film8.mp4\"]]": {
+    "original": "film8.mp4",
+    "title": "film8",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film9.mp4\",null,null,\"/film9.mp4\"]]": {
+    "original": "film9.mp4",
+    "title": "film9",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"film9.mp4\",null,null,\"/fixture/film9.mp4\"]]": {
+    "original": "film9.mp4",
+    "title": "film9",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"first.mkv\",null,\"movie\",null]]": {
+    "original": "first.mkv",
+    "title": "first",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"large.mkv\",null,null,\"/large.mkv\"]]": {
+    "original": "large.mkv",
+    "title": "large",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"lighthouse.mkv\",null,\"movie\",null]]": {
+    "original": "lighthouse.mkv",
+    "title": "lighthouse",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"lighthouse2.mkv\",null,\"movie\",null]]": {
+    "original": "lighthouse2.mkv",
+    "title": "lighthouse2",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"m.mkv\",null,\"movie\",null]]": {
+    "original": "m.mkv",
+    "title": "m",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"movie.mkv\",null,\"movie\",null]]": {
+    "original": "movie.mkv",
+    "title": "movie",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"one.mp4\",null,null,\"/one.mp4\"]]": {
+    "original": "one.mp4",
+    "title": "one",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"raw.mkv\",null,\"movie\",null]]": {
+    "original": "raw.mkv",
+    "title": "raw",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"renamed.mp4\",null,null,\"id:movie\"]]": {
+    "original": "renamed.mp4",
+    "title": "renamed",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s1-e1.mkv\",null,null,\"s1-e1.mkv\"]]": {
+    "original": "s1-e1.mkv",
+    "title": "s1-e1",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s1-e10.mkv\",null,null,\"s1-e10.mkv\"]]": {
+    "original": "s1-e10.mkv",
+    "title": "s1-e10",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s1-e11.mkv\",null,null,\"s1-e11.mkv\"]]": {
+    "original": "s1-e11.mkv",
+    "title": "s1-e11",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s1-e12.mkv\",null,null,\"s1-e12.mkv\"]]": {
+    "original": "s1-e12.mkv",
+    "title": "s1-e12",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s1-e13.mkv\",null,null,\"s1-e13.mkv\"]]": {
+    "original": "s1-e13.mkv",
+    "title": "s1-e13",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s1-e14.mkv\",null,null,\"s1-e14.mkv\"]]": {
+    "original": "s1-e14.mkv",
+    "title": "s1-e14",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s1-e15.mkv\",null,null,\"s1-e15.mkv\"]]": {
+    "original": "s1-e15.mkv",
+    "title": "s1-e15",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s1-e16.mkv\",null,null,\"s1-e16.mkv\"]]": {
+    "original": "s1-e16.mkv",
+    "title": "s1-e16",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s1-e17.mkv\",null,null,\"s1-e17.mkv\"]]": {
+    "original": "s1-e17.mkv",
+    "title": "s1-e17",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s1-e18.mkv\",null,null,\"s1-e18.mkv\"]]": {
+    "original": "s1-e18.mkv",
+    "title": "s1-e18",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s1-e19.mkv\",null,null,\"s1-e19.mkv\"]]": {
+    "original": "s1-e19.mkv",
+    "title": "s1-e19",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s1-e2.mkv\",null,null,\"s1-e2.mkv\"]]": {
+    "original": "s1-e2.mkv",
+    "title": "s1-e2",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s1-e20.mkv\",null,null,\"s1-e20.mkv\"]]": {
+    "original": "s1-e20.mkv",
+    "title": "s1-e20",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s1-e21.mkv\",null,null,\"s1-e21.mkv\"]]": {
+    "original": "s1-e21.mkv",
+    "title": "s1-e21",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s1-e22.mkv\",null,null,\"s1-e22.mkv\"]]": {
+    "original": "s1-e22.mkv",
+    "title": "s1-e22",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s1-e23.mkv\",null,null,\"s1-e23.mkv\"]]": {
+    "original": "s1-e23.mkv",
+    "title": "s1-e23",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s1-e24.mkv\",null,null,\"s1-e24.mkv\"]]": {
+    "original": "s1-e24.mkv",
+    "title": "s1-e24",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s1-e25.mkv\",null,null,\"s1-e25.mkv\"]]": {
+    "original": "s1-e25.mkv",
+    "title": "s1-e25",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s1-e26.mkv\",null,null,\"s1-e26.mkv\"]]": {
+    "original": "s1-e26.mkv",
+    "title": "s1-e26",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s1-e27.mkv\",null,null,\"s1-e27.mkv\"]]": {
+    "original": "s1-e27.mkv",
+    "title": "s1-e27",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s1-e28.mkv\",null,null,\"s1-e28.mkv\"]]": {
+    "original": "s1-e28.mkv",
+    "title": "s1-e28",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s1-e29.mkv\",null,null,\"s1-e29.mkv\"]]": {
+    "original": "s1-e29.mkv",
+    "title": "s1-e29",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s1-e3.mkv\",null,null,\"s1-e3.mkv\"]]": {
+    "original": "s1-e3.mkv",
+    "title": "s1-e3",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s1-e30.mkv\",null,null,\"s1-e30.mkv\"]]": {
+    "original": "s1-e30.mkv",
+    "title": "s1-e30",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s1-e4.mkv\",null,null,\"s1-e4.mkv\"]]": {
+    "original": "s1-e4.mkv",
+    "title": "s1-e4",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s1-e5.mkv\",null,null,\"s1-e5.mkv\"]]": {
+    "original": "s1-e5.mkv",
+    "title": "s1-e5",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s1-e6.mkv\",null,null,\"s1-e6.mkv\"]]": {
+    "original": "s1-e6.mkv",
+    "title": "s1-e6",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s1-e7.mkv\",null,null,\"s1-e7.mkv\"]]": {
+    "original": "s1-e7.mkv",
+    "title": "s1-e7",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s1-e8.mkv\",null,null,\"s1-e8.mkv\"]]": {
+    "original": "s1-e8.mkv",
+    "title": "s1-e8",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s1-e9.mkv\",null,null,\"s1-e9.mkv\"]]": {
+    "original": "s1-e9.mkv",
+    "title": "s1-e9",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s2-e1.mkv\",null,null,\"s2-e1.mkv\"]]": {
+    "original": "s2-e1.mkv",
+    "title": "s2-e1",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s2-e10.mkv\",null,null,\"s2-e10.mkv\"]]": {
+    "original": "s2-e10.mkv",
+    "title": "s2-e10",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s2-e11.mkv\",null,null,\"s2-e11.mkv\"]]": {
+    "original": "s2-e11.mkv",
+    "title": "s2-e11",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s2-e12.mkv\",null,null,\"s2-e12.mkv\"]]": {
+    "original": "s2-e12.mkv",
+    "title": "s2-e12",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s2-e13.mkv\",null,null,\"s2-e13.mkv\"]]": {
+    "original": "s2-e13.mkv",
+    "title": "s2-e13",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s2-e14.mkv\",null,null,\"s2-e14.mkv\"]]": {
+    "original": "s2-e14.mkv",
+    "title": "s2-e14",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s2-e15.mkv\",null,null,\"s2-e15.mkv\"]]": {
+    "original": "s2-e15.mkv",
+    "title": "s2-e15",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s2-e16.mkv\",null,null,\"s2-e16.mkv\"]]": {
+    "original": "s2-e16.mkv",
+    "title": "s2-e16",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s2-e17.mkv\",null,null,\"s2-e17.mkv\"]]": {
+    "original": "s2-e17.mkv",
+    "title": "s2-e17",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s2-e18.mkv\",null,null,\"s2-e18.mkv\"]]": {
+    "original": "s2-e18.mkv",
+    "title": "s2-e18",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s2-e19.mkv\",null,null,\"s2-e19.mkv\"]]": {
+    "original": "s2-e19.mkv",
+    "title": "s2-e19",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s2-e2.mkv\",null,null,\"s2-e2.mkv\"]]": {
+    "original": "s2-e2.mkv",
+    "title": "s2-e2",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s2-e20.mkv\",null,null,\"s2-e20.mkv\"]]": {
+    "original": "s2-e20.mkv",
+    "title": "s2-e20",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s2-e21.mkv\",null,null,\"s2-e21.mkv\"]]": {
+    "original": "s2-e21.mkv",
+    "title": "s2-e21",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s2-e22.mkv\",null,null,\"s2-e22.mkv\"]]": {
+    "original": "s2-e22.mkv",
+    "title": "s2-e22",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s2-e23.mkv\",null,null,\"s2-e23.mkv\"]]": {
+    "original": "s2-e23.mkv",
+    "title": "s2-e23",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s2-e24.mkv\",null,null,\"s2-e24.mkv\"]]": {
+    "original": "s2-e24.mkv",
+    "title": "s2-e24",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s2-e25.mkv\",null,null,\"s2-e25.mkv\"]]": {
+    "original": "s2-e25.mkv",
+    "title": "s2-e25",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s2-e26.mkv\",null,null,\"s2-e26.mkv\"]]": {
+    "original": "s2-e26.mkv",
+    "title": "s2-e26",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s2-e27.mkv\",null,null,\"s2-e27.mkv\"]]": {
+    "original": "s2-e27.mkv",
+    "title": "s2-e27",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s2-e28.mkv\",null,null,\"s2-e28.mkv\"]]": {
+    "original": "s2-e28.mkv",
+    "title": "s2-e28",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s2-e29.mkv\",null,null,\"s2-e29.mkv\"]]": {
+    "original": "s2-e29.mkv",
+    "title": "s2-e29",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s2-e3.mkv\",null,null,\"s2-e3.mkv\"]]": {
+    "original": "s2-e3.mkv",
+    "title": "s2-e3",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s2-e30.mkv\",null,null,\"s2-e30.mkv\"]]": {
+    "original": "s2-e30.mkv",
+    "title": "s2-e30",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s2-e4.mkv\",null,null,\"s2-e4.mkv\"]]": {
+    "original": "s2-e4.mkv",
+    "title": "s2-e4",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s2-e5.mkv\",null,null,\"s2-e5.mkv\"]]": {
+    "original": "s2-e5.mkv",
+    "title": "s2-e5",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s2-e6.mkv\",null,null,\"s2-e6.mkv\"]]": {
+    "original": "s2-e6.mkv",
+    "title": "s2-e6",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s2-e7.mkv\",null,null,\"s2-e7.mkv\"]]": {
+    "original": "s2-e7.mkv",
+    "title": "s2-e7",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s2-e8.mkv\",null,null,\"s2-e8.mkv\"]]": {
+    "original": "s2-e8.mkv",
+    "title": "s2-e8",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"s2-e9.mkv\",null,null,\"s2-e9.mkv\"]]": {
+    "original": "s2-e9.mkv",
+    "title": "s2-e9",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"second.mkv\",null,\"movie\",null]]": {
+    "original": "second.mkv",
+    "title": "second",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"shared.mp4\",null,null,\"/shared.mp4\"]]": {
+    "original": "shared.mp4",
+    "title": "shared",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"small.mkv\",null,null,\"/small.mkv\"]]": {
+    "original": "small.mkv",
+    "title": "small",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"two.mp4\",null,null,\"/two.mp4\"]]": {
+    "original": "two.mp4",
+    "title": "two",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"unknown.mkv\",null,null,\"/unknown.mkv\"]]": {
+    "original": "unknown.mkv",
+    "title": "unknown",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"中文 movie.mp4\",null,null,\"id:movie\"]]": {
+    "original": "中文 movie.mp4",
+    "title": "中文 movie",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"北岸灯塔\",null,\"series\",null]]": {
+    "original": "北岸灯塔",
+    "title": "北岸灯塔",
+    "kind": "series",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"夜航者\",null,\"movie\",\"/preview-2.mkv\"]]": {
+    "original": "夜航者",
+    "title": "夜航者",
     "kind": "movie",
     "year": null,
     "season": null,
@@ -1116,6 +4290,92 @@
     "tags": [],
     "evidence": [
       "S01E01"
+    ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"明清之變｜崇禎為什麼一定要殺袁崇煥？袁崇煥死的到底冤不冤：一段很長的影片標題\",null,\"movie\",null]]": {
+    "original": "明清之變｜崇禎為什麼一定要殺袁崇煥？袁崇煥死的到底冤不冤：一段很長的影片標題",
+    "title": "明清之變｜崇禎為什麼一定要殺袁崇煥？袁崇煥死的到底冤不冤：一段很長的影片標題",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"极光站\",null,\"movie\",\"/preview-5.mkv\"]]": {
+    "original": "极光站",
+    "title": "极光站",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"极速车王\",null,\"movie\",null]]": {
+    "original": "极速车王",
+    "title": "极速车王",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"沙海\",null,\"movie\",\"/preview-4.mkv\"]]": {
+    "original": "沙海",
+    "title": "沙海",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"潮汐之后\",null,\"movie\",\"/preview-1.mkv\"]]": {
+    "original": "潮汐之后",
+    "title": "潮汐之后",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"第七个冬天\",null,\"movie\",\"/preview-6.mkv\"]]": {
+    "original": "第七个冬天",
+    "title": "第七个冬天",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"进击的巨人.2013.mkv\",null,\"movie\",null]]": {
+    "original": "进击的巨人.2013.mkv",
+    "title": "进击的巨人",
+    "kind": "movie",
+    "year": 2013,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "year:2013"
     ],
     "extra": false,
     "episodeTitle": null
@@ -1213,6 +4473,30 @@
     "evidence": [
       "year:2024"
     ],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"雾林\",null,\"movie\",\"/preview-3.mkv\"]]": {
+    "original": "雾林",
+    "title": "雾林",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"霓虹边境\",null,\"movie\",\"/preview-7.mkv\"]]": {
+    "original": "霓虹边境",
+    "title": "霓虹边境",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
     "extra": false,
     "episodeTitle": null
   },
