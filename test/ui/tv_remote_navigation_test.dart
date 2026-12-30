@@ -63,21 +63,32 @@ void main() {
         await tester.pumpAndSettle();
         await tester.sendKeyEvent(LogicalKeyboardKey.select);
         await tester.pumpAndSettle();
-        final fields = tester
+        final step1Fields = tester
             .widgetList<EditableText>(find.byType(EditableText))
             .toList();
-        final address = fields[0].focusNode;
-        final username = fields[1].focusNode;
-        final password = fields[2].focusNode;
+        final address = step1Fields[0].focusNode;
         address.requestFocus();
         await tester.pumpAndSettle();
         await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
         await tester.pumpAndSettle();
         expect(
-          username.hasFocus,
-          isTrue,
+          address.hasFocus,
+          isFalse,
           reason: 'Down leaves the address field instead of moving its caret',
         );
+        await tester.enterText(find.byType(EditableText).first, '192.168.1.10');
+        await tester.pumpAndSettle();
+        final next = find.byKey(const ValueKey('source-continue'));
+        await tester.ensureVisible(next);
+        await tester.tap(next);
+        await tester.pumpAndSettle();
+        final step2Fields = tester
+            .widgetList<EditableText>(find.byType(EditableText))
+            .toList();
+        final username = step2Fields[0].focusNode;
+        final password = step2Fields[1].focusNode;
+        username.requestFocus();
+        await tester.pumpAndSettle();
         tester.testTextInput.hide();
         await tester.sendKeyEvent(LogicalKeyboardKey.select);
         await tester.pumpAndSettle();
