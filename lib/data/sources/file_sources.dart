@@ -20,6 +20,8 @@ import 'source_schema.dart';
 import 'stream_gateway.dart';
 import 'mp4_index_cache.dart';
 import 'video_cache_pool.dart';
+import 'video_cache_session.dart';
+import 'video_read_ahead.dart';
 import 'cached_video_reader.dart';
 import 'cached_file_range.dart';
 import 'playback_warmup.dart';
@@ -727,6 +729,7 @@ class SmbPlugin
           final stream = await dedicated.resolve(request, context);
           return PlayableStream(
             stream.uri,
+            playhead: stream.playhead,
             release: () async {
               try {
                 await stream.release();
@@ -758,6 +761,7 @@ class SmbPlugin
         final stream = await dedicated.resolve(request, context);
         return PlayableStream(
           stream.uri,
+          playhead: stream.playhead,
           release: () async {
             try {
               await stream.release();
@@ -789,22 +793,20 @@ class SmbPlugin
       'cache_status': _videoCache.enabled ? 'unknown' : 'disabled',
     });
     final disk = await _diskFile(path, file);
-    Future<RandomAccessFile> reader([SmbReadRamp? ramp]) {
-      Future<RandomAccessFile> open() => _access.run(
-        (live) async => live.open(await fileOn(live), readRamp: ramp),
-        quick: true,
-      );
-      return disk == null
-          ? open()
-          : Future.value(
-              CachedVideoReader(
-                disk,
-                open: open,
-                ramp: ramp,
-                startup: request.startup,
-              ),
-            );
-    }
+    Future<RandomAccessFile> source([SmbReadRamp? ramp]) => _access.run(
+      (live) async => live.open(await fileOn(live), readRamp: ramp),
+      quick: true,
+    );
+    final session = disk == null
+        ? null
+        : VideoCacheSession(
+            disk,
+            open: source,
+            kind: config.kind,
+            route: _route,
+            startup: request.startup,
+          );
+    final reader = session?.reader ?? source;
 
     final cachedRanges = !_videoCache.enabled
         ? const <CachedFileRange>[]
@@ -822,7 +824,7 @@ class SmbPlugin
         );
       }
     }
-    return StreamGateway.randomAccess(
+    final stream = await StreamGateway.randomAccess(
       length: file.size,
       filename: file.name,
       cachedRanges: cachedRanges,
@@ -831,6 +833,28 @@ class SmbPlugin
       open: reader,
       progressiveOpen: reader,
     );
+    if (session == null) return stream;
+    return PlayableStream(
+      stream.uri,
+      playhead: session.playhead,
+      release: () async {
+        // Stop reading ahead first; the gateway then ends the player's reads.
+        await session.close();
+        await stream.release();
+      },
+    );
+  }
+
+  /// Read each time: a reconnect can move a source between LAN and Relay.
+  VideoSourceRoute _route() {
+    final selected = RemoteTransport.selectedPaths[config.id];
+    if (selected != null) {
+      return selected.$1 ? VideoSourceRoute.lan : VideoSourceRoute.relay;
+    }
+    if (config.remoteAccess != null) return VideoSourceRoute.relay;
+    return isLanHost(Uri.parse(config.address).host)
+        ? VideoSourceRoute.lan
+        : VideoSourceRoute.internet;
   }
 
   @override

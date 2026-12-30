@@ -7153,6 +7153,27 @@ class AppLocalizationsFr extends AppLocalizations {
   String get videoCacheUnavailable => 'Indisponible';
 
   @override
+  String get videoCacheAuto => 'Automatique (recommandé)';
+
+  @override
+  String get videoCacheAutoDescription =>
+      'S’adapte à l’espace libre de l’appareil. Quand le cache est plein, les données vidéo utilisées le moins récemment sont supprimées automatiquement.';
+
+  @override
+  String get videoCacheFree => 'Espace libre sur l’appareil';
+
+  @override
+  String get videoCacheActiveLimit => 'Limite appliquée actuellement';
+
+  @override
+  String get videoCacheLowSpace =>
+      'L’espace de stockage de l’appareil est faible : le cache a été réduit automatiquement.';
+
+  @override
+  String get videoCachePaused =>
+      'L’espace de stockage de l’appareil est faible : la mise en cache est suspendue. La lecture n’est pas affectée.';
+
+  @override
   String get plInfoDynamicRange => 'Plage dynamique de la source';
 
   @override
@@ -9239,4 +9260,40 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get serverMetadataFallbackDescription =>
       'Compléter automatiquement affiches, résumés, notes ou acteurs manquants sur le serveur.';
+
+  @override
+  String get scrapePolicySection => 'Stratégie de récupération';
+
+  @override
+  String get scrapeStorageSection => 'Gestion du stockage';
+
+  @override
+  String get autoFetchMediaInfo => 'Récupérer automatiquement les infos média';
+
+  @override
+  String get autoFetchMediaInfoDescription =>
+      'Associer automatiquement les affiches, résumés et détails des films et séries.';
+
+  @override
+  String get serverMetadataFallbackPausedByGlobal =>
+      'Le complément automatique est suspendu lorsque la récupération globale est désactivée.';
+
+  @override
+  String get autoFetchPausedTitle => 'Récupération automatique désactivée';
+
+  @override
+  String get autoFetchPausedDescription =>
+      'La correspondance automatique est suspendue pour tous les serveurs et sources. Les données existantes, les infos serveur, la correspondance manuelle et la lecture ne sont pas affectées.';
+
+  @override
+  String get autoMatchMedia => 'Associer automatiquement les médias';
+
+  @override
+  String get autoMatchOffInSettings => 'Désactivé dans les réglages';
+
+  @override
+  String get autoMatchOffForServer => 'Désactivé pour ce serveur';
+
+  @override
+  String get autoMatchOffStatus => 'Association auto désactivée';
 }

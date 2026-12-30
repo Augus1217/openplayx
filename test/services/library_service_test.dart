@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite3/sqlite3.dart';
 import 'package:openplayx/capabilities/library/library_service.dart';
@@ -1168,5 +1170,32 @@ void main() {
       queue.finish(work['media_id'] as String, 'test', 'completed');
     }
     expect(queue.item(sidecar)!['state'], 'skipped');
+  });
+
+  test('setScansPaused suspends scan between pages and resumes cleanly', () async {
+    final binding = service.addFileSource('s');
+    final page1Done = Completer<void>();
+    var calls = 0;
+    sources.handler = (request) async {
+      calls++;
+      if (request.offset == 0) {
+        service.setScansPaused(true);
+        if (!page1Done.isCompleted) page1Done.complete();
+        return BrowseResult(sources.entries, nextOffset: 100);
+      }
+      return const BrowseResult([]);
+    };
+
+    final scanFuture = service.scan(binding, sources);
+    await page1Done.future;
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(calls, 1, reason: 'page 2 must not run while scans are paused');
+    expect(service.scansPaused, isTrue);
+
+    service.setScansPaused(false);
+    await scanFuture;
+    expect(calls, 2);
+    expect(service.scansPaused, isFalse);
+    expect(service.db.select('SELECT * FROM scan_tasks'), isEmpty);
   });
 }

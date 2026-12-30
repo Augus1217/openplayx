@@ -118,3 +118,14 @@ AI 和插件激活漏斗使用七天转化窗口。AI 从本安装第一次接�
 - `space_sync_completed`：只在结果与上次不同时记录，不能用来算同步次数或成功率。
 
 测试运行：用正式包做自测时设置环境变量 `OPENPLAYX_TEST_RUN=1`（桌面端），事件的 `environment` 改为 `validation`，不计入正式数据。截图巡检和调试数据构建（`OPENPLAYX_SNAPSHOT_TOUR`、`OPENPLAYX_DEBUG_SEED`）自动归入 `validation`。Linux 安装包的启动检查（`build/scripts/app/linux/verify-window.sh`）已设置该变量。
+
+2026-12-31：新增视频缓存指标。
+
+- `playback_cache_finished`：经过磁盘缓存的播放（目前为 SMB）在释放片源时记录一条，用 `playback_id` 与其他播放事件关联，带 `source_type`、`route`（`direct` / `relay`）。
+  - `cache_read_bytes`、`source_read_bytes`：播放器从缓存读到的字节，和从来源传输的字节（含预缓存）。命中率 = `cache_read_bytes` ÷（`cache_read_bytes` + `source_read_bytes` − `prefetched_bytes`）。Relay 流量按 `route=relay` 汇总 `source_read_bytes`，再除以 `playback_finished` 的 `playing_ms`。
+  - `prefetched_bytes`、`unused_prefetch_bytes`：预缓存的字节，和其中播放器始终没有读取的部分；两者之比就是浪费的比例。
+  - `read_ahead_seconds`（结束时的预缓存目标）、`throughput_kbps`、`video_bitrate_kbps`（文件平均码率）。
+  - `cache_used_mb`、`cache_limit_mb`（实际生效的上限）、`low_space_count`（因空间不足放弃的写入次数）、`write_failure_count`、`process_memory_peak_mb`（整个进程的峰值，不只是播放器）。
+  - iOS 与 tvOS 不上报 `cache_limit_mb` 和 `low_space_count`：它们由磁盘剩余空间推算，Apple 按隐私清单中声明的用途禁止将其传出设备。
+  - 单项字节数超过 2,592,000,000 时按该值上报。
+- `playback_progress`、`playback_finished` 增加 `seek_count` 和 `seek_recovery_ms`：观众跳转后恢复播放的次数与总等待时长，平均值为两者相除。开播时跳到上次位置、跳转后暂停的不计入。

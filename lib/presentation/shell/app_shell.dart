@@ -143,7 +143,10 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
           !SnapshotTour.requested &&
           supportsPlayerWindow &&
           !AppExperience.isTelevision(context)
-      ? PlayerWindows(select: _launcher.select)
+      ? PlayerWindows(
+          select: _launcher.select,
+          onActiveChanged: _syncBackgroundWorkForPlayback,
+        )
       : null;
   int _destination = 0;
   int _homeRevealRevision = 0;
@@ -280,6 +283,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         // Before the first scrape, so it fetches in the UI language.
         _followUiLanguage(library);
         _metadataRuntime = MetadataRuntime(library, _sources);
+        _syncBackgroundWorkForPlayback();
         unawaited(_metadataRuntime!.start());
         _backend =
             widget.backend ??
@@ -600,6 +604,18 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     unawaited(_openAssistant());
   }
 
+  bool get _playbackActive =>
+      _showPlayer || _pipHidden || (_playerWindows?.hasActive ?? false);
+
+  /// Pauses background library scans and metadata scraping while video
+  /// playback is active so LAN/NAS bandwidth and CPU stay dedicated to the
+  /// player, then seamlessly resumes when playback ends.
+  void _syncBackgroundWorkForPlayback() {
+    final paused = _playbackActive;
+    _library?.setScansPaused(paused);
+    _metadataRuntime?.setPaused(paused);
+  }
+
   /// iOS PiP: go back to the page the player was opened from while the
   /// system window plays; bring the player back when the user restores it,
   /// and end playback when the window is closed.
@@ -612,6 +628,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
           _showPlayer = false;
           _pipHidden = true;
         });
+        _syncBackgroundWorkForPlayback();
         AnalyticsService.instance.tabScreen =
             _analyticsObservers[_destination].current;
       case PictureInPicturePhase.restoring:
@@ -621,10 +638,12 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
           _showPlayer = true;
           _pipHidden = false;
         });
+        _syncBackgroundWorkForPlayback();
         AnalyticsService.instance.tabScreen = 'player';
       case PictureInPicturePhase.closed:
         if (!_pipHidden) return;
         _pipHidden = false;
+        _syncBackgroundWorkForPlayback();
         unawaited(_exitPlayer());
     }
   }
@@ -635,6 +654,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     try {
       if (await _player.currentState!.stopPlayback() && mounted) {
         setState(() => _showPlayer = false);
+        _syncBackgroundWorkForPlayback();
         if (AppExperience.isTelevision(context)) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             final target = _playbackReturnFocus;
@@ -691,6 +711,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       AnalyticsService.instance.tabScreen = 'player';
       unawaited(AnalyticsService.instance.screen('player'));
     });
+    _syncBackgroundWorkForPlayback();
     try {
       await _player.currentState!.playSelection(selection);
     } finally {
@@ -1448,8 +1469,10 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                             onExit: _exitPlayer,
                             onPictureInPicture: _onPictureInPicture,
                             pickMedia: widget.pickMedia,
-                            onFileSelected: () =>
-                                setState(() => _showPlayer = true),
+                            onFileSelected: () {
+                              setState(() => _showPlayer = true);
+                              _syncBackgroundWorkForPlayback();
+                            },
                           ),
                         ),
                       ),

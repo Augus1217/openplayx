@@ -8,7 +8,20 @@ import 'package:openplayx/data/sources/video_cache_pool.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  test('default 512 MB and device quota persist with cached contents across restart', () async {
+  test('a limit chosen before the automatic one existed is kept', () async {
+    final config = SourceConfigurationService(sqlite3.openInMemory())
+      ..saveVideoCacheQuotaMb(512);
+    final pool = VideoCachePool(
+      directory: () async => throw StateError('No filesystem'),
+    );
+    final sources = SourceManager(configuration: config, videoCache: pool);
+    await sources.load();
+    expect(sources.videoCacheQuotaMb, 512);
+    await sources.dispose();
+    config.close();
+    await pool.close();
+  });
+  test('the automatic default and device quota persist with cached contents across restart', () async {
     final root = await Directory.systemTemp.createTemp('opx-cache-setting-');
     var config = SourceConfigurationService(
       sqlite3.open('${root.path}/config.sqlite3'),
@@ -19,7 +32,8 @@ void main() {
     var sources = SourceManager(configuration: config, videoCache: pool);
     try {
       await sources.load();
-      expect(sources.videoCacheQuotaMb, 512);
+      expect(sources.videoCacheQuotaMb, SourceManager.videoCacheAutoMb);
+      expect(config.videoCacheQuotaMb(), isNull);
       await sources.setVideoCacheQuotaMb(128);
       expect(config.videoCacheQuotaMb(), 128);
       final f = await pool.file(
@@ -52,6 +66,8 @@ void main() {
       expect(await reused.read(0, 4), [1, 2, 3, 4]);
       await sources.clearVideoCache();
       expect((await pool.stats()).bytes, 0);
+      await sources.setVideoCacheQuotaMb(SourceManager.videoCacheAutoMb);
+      expect(sources.videoCacheQuotaMb, SourceManager.videoCacheAutoMb);
       await sources.setVideoCacheQuotaMb(0);
       expect(sources.videoCacheQuotaMb, 0);
       expect(pool.enabled, isFalse);

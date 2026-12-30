@@ -8,6 +8,7 @@ import 'package:openplayx/data/sources/dlna_source.dart';
 import 'package:openplayx/data/sources/media_server_sources.dart';
 import 'package:openplayx/data/sources/network_file_sources.dart';
 import 'package:openplayx/data/sources/source_config.dart';
+import 'package:openplayx/data/sources/video_cache_pool.dart';
 import 'package:openplayx/data/sources/source_connection.dart';
 
 Future<List<int>> fetch(Uri uri, {String? range}) async {
@@ -31,10 +32,12 @@ Future<ServerSocket> fakeFtp({
   bool denyListing = false,
   String greeting = '220 ready',
   bool dos = false,
+  void Function(Socket control)? onControl,
 }) async {
   final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
   final content = List.generate(10, (i) => i);
   server.listen((control) {
+    onControl?.call(control);
     unawaited(control.done.catchError((_) {}));
     ServerSocket? data;
     var offset = 0;
@@ -656,4 +659,245 @@ void main() {
     expect(added.single.isFolder, isFalse);
     expect(paths, contains('/library/recentlyAdded'));
   });
+
+  test(
+    'FTP reconnects transparently when an idle control connection drops and closes cleanly',
+    () async {
+      final controls = <Socket>[];
+      final server = await fakeFtp(mlsd: true, onControl: controls.add);
+      addTearDown(server.close);
+      final config = SourceConfig(
+        id: 'ftp-reconnect',
+        kind: SourceKind.ftp,
+        name: 'FTP',
+        address: 'ftp://127.0.0.1:${server.port}/pub',
+        username: 'viewer',
+      );
+      final plugin = FtpPlugin(config, 'secret');
+      addTearDown(plugin.dispose);
+      final context = CallContext.forInstance('ftp-reconnect');
+
+      final listed = await plugin.browse(const BrowseRequest(), context);
+      expect(listed.entries.map((e) => e.name), ['Movies', 'clip.mp4']);
+      expect(controls, hasLength(1));
+
+      // Simulate the FTP server dropping an idle control connection.
+      controls.first.destroy();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+
+      // Resolving a file must reconnect transparently on the first attempt.
+      final stream = await plugin.resolve(
+        ResolveRequest(ResourceRef('ftp-reconnect', '/pub/clip.mp4')),
+        context,
+      );
+      addTearDown(stream.release);
+      expect(controls.length, greaterThanOrEqualTo(2));
+
+      // Verify ranged streaming works and closing mid-session does not throw.
+      final client = HttpClient();
+      addTearDown(() => client.close(force: true));
+      final req = await client.getUrl(stream.uri);
+      req.headers.set('Range', 'bytes=2-5');
+      final res = await req.close();
+      expect(res.statusCode, 206);
+      final bytes = await res.fold<List<int>>([], (a, b) => a..addAll(b));
+      expect(bytes, [2, 3, 4, 5]);
+    },
+  );
+
+  test(
+    'WebDAV caches ETag-versioned range streams in VideoCachePool and invalidates when ETag changes',
+    () async {
+      var payload = List<int>.generate(128 * 1024, (i) => i % 251);
+      var etag = '"v1"';
+      var rangeGets = 0;
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      server.listen((req) async {
+        req.response.headers.set(HttpHeaders.acceptRangesHeader, 'bytes');
+        req.response.headers.set(HttpHeaders.etagHeader, etag);
+        final range = req.headers.value(HttpHeaders.rangeHeader);
+        if (range != null && range.startsWith('bytes=')) {
+          final parts = range.substring(6).split('-');
+          final start = int.parse(parts[0]);
+          final end = parts.length > 1 && parts[1].isNotEmpty
+              ? int.parse(parts[1]).clamp(start, payload.length - 1)
+              : payload.length - 1;
+          if (!(start == 0 && end == 0)) rangeGets++;
+          req.response.statusCode = HttpStatus.partialContent;
+          req.response.headers.set(
+            HttpHeaders.contentRangeHeader,
+            'bytes $start-$end/${payload.length}',
+          );
+          req.response.headers.contentLength = end - start + 1;
+          req.response.add(payload.sublist(start, end + 1));
+        } else {
+          req.response.statusCode = HttpStatus.ok;
+          req.response.headers.contentLength = payload.length;
+          req.response.add(payload);
+        }
+        await req.response.close();
+      });
+
+      final cacheDir = await Directory.systemTemp.createTemp('opx-webdav-cache-');
+      addTearDown(() async {
+        if (await cacheDir.exists()) await cacheDir.delete(recursive: true);
+      });
+      final pool = VideoCachePool(
+        directory: () async => cacheDir,
+        limitBytes: 16 * 1024 * 1024,
+      );
+      addTearDown(pool.close);
+
+      final config = SourceConfig(
+        id: 'webdav-cache',
+        kind: SourceKind.webdav,
+        name: 'WebDAV',
+        address: 'http://127.0.0.1:${server.port}/dav',
+      );
+      final plugin = WebDavPlugin(config, '', cachePool: pool);
+      addTearDown(plugin.dispose);
+      final ctx = CallContext.forInstance('webdav-cache');
+
+      final stream1 = await plugin.resolve(
+        const ResolveRequest(ResourceRef('webdav-cache', '/dav/movie.mkv')),
+        ctx,
+      );
+      addTearDown(stream1.release);
+
+      final http = HttpClient();
+      addTearDown(() => http.close(force: true));
+
+      Future<List<int>> fetch(Uri uri, int start, int end) async {
+        final req = await http.getUrl(uri);
+        req.headers.set(HttpHeaders.rangeHeader, 'bytes=$start-$end');
+        final res = await req.close();
+        expect(res.statusCode, HttpStatus.partialContent);
+        return res.expand((c) => c).toList();
+      }
+
+      // First read populates VideoCachePool; second read hits local disk cache.
+      expect(stream1.playhead, isNotNull);
+      expect(await fetch(stream1.uri, 0, 65535), payload.sublist(0, 65536));
+      expect(rangeGets, 1);
+      expect(await fetch(stream1.uri, 0, 65535), payload.sublist(0, 65536));
+      expect(rangeGets, 1);
+
+      // Replacing the remote file with a new ETag invalidates the cache.
+      etag = '"v2"';
+      payload = List<int>.generate(128 * 1024, (i) => (i + 7) % 251);
+      final stream2 = await plugin.resolve(
+        const ResolveRequest(ResourceRef('webdav-cache', '/dav/movie.mkv')),
+        ctx,
+      );
+      addTearDown(stream2.release);
+      expect(await fetch(stream2.uri, 0, 65535), payload.sublist(0, 65536));
+      expect(rangeGets, 2);
+    },
+  );
+
+  test(
+    'FTP caches MDTM-versioned range streams in VideoCachePool and serves repeat seeks locally',
+    () async {
+      final payload = List<int>.generate(64 * 1024, (i) => i % 241);
+      var retrCount = 0;
+      final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(server.close);
+      server.listen((control) {
+        control.write('220 Ready\r\n');
+        ServerSocket? passive;
+        var rest = 0;
+        var buf = '';
+        control.listen((data) async {
+          buf += utf8.decode(data);
+          while (buf.contains('\r\n')) {
+            final idx = buf.indexOf('\r\n');
+            final line = buf.substring(0, idx);
+            buf = buf.substring(idx + 2);
+            if (line.startsWith('USER')) {
+              control.write('331 Password\r\n');
+            } else if (line.startsWith('PASS')) {
+              control.write('230 Logged in\r\n');
+            } else if (line.startsWith('TYPE') || line.startsWith('OPTS')) {
+              control.write('200 OK\r\n');
+            } else if (line.startsWith('SIZE')) {
+              control.write('213 ${payload.length}\r\n');
+            } else if (line.startsWith('MDTM')) {
+              control.write('213 20261231070000\r\n');
+            } else if (line.startsWith('PASV')) {
+              await passive?.close();
+              passive = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+              final p = passive!.port;
+              control.write('227 Entering Passive Mode (127,0,0,1,${p ~/ 256},${p % 256})\r\n');
+            } else if (line.startsWith('REST')) {
+              rest = int.parse(line.split(' ').last);
+              control.write('350 Restarting at $rest\r\n');
+            } else if (line.startsWith('RETR')) {
+              retrCount++;
+              final listener = passive!;
+              final offset = rest;
+              rest = 0;
+              control.write('150 Opening data\r\n');
+              final dataSock = await listener.first;
+              dataSock.add(payload.sublist(offset));
+              await dataSock.flush();
+              await dataSock.close();
+              await listener.close();
+              control.write('226 Complete\r\n');
+            } else if (line.startsWith('QUIT')) {
+              control.write('221 Bye\r\n');
+              control.destroy();
+            } else {
+              control.write('502 Not implemented\r\n');
+            }
+          }
+        });
+      });
+
+      final cacheDir = await Directory.systemTemp.createTemp('opx-ftp-cache-');
+      addTearDown(() async {
+        if (await cacheDir.exists()) await cacheDir.delete(recursive: true);
+      });
+      final pool = VideoCachePool(
+        directory: () async => cacheDir,
+        limitBytes: 16 * 1024 * 1024,
+      );
+      addTearDown(pool.close);
+
+      final config = SourceConfig(
+        id: 'ftp-cache',
+        kind: SourceKind.ftp,
+        name: 'FTP',
+        address: 'ftp://127.0.0.1:${server.port}/pub',
+        username: 'viewer',
+      );
+      final plugin = FtpPlugin(config, 'secret', cachePool: pool);
+      addTearDown(plugin.dispose);
+
+      final stream = await plugin.resolve(
+        const ResolveRequest(ResourceRef('ftp-cache', '/pub/video.mkv')),
+        CallContext.forInstance('ftp-cache'),
+      );
+      addTearDown(stream.release);
+
+      final http = HttpClient();
+      addTearDown(() => http.close(force: true));
+
+      Future<List<int>> fetch(int start, int end) async {
+        final req = await http.getUrl(stream.uri);
+        req.headers.set(HttpHeaders.rangeHeader, 'bytes=$start-$end');
+        final res = await req.close();
+        expect(res.statusCode, HttpStatus.partialContent);
+        return res.expand((c) => c).toList();
+      }
+
+      // First read runs RETR and fills VideoCachePool.
+      expect(await fetch(0, 32767), payload.sublist(0, 32768));
+      expect(retrCount, 1);
+
+      // Repeat seek to same range hits disk cache with zero new RETR calls.
+      expect(await fetch(0, 32767), payload.sublist(0, 32768));
+      expect(retrCount, 1);
+    },
+  );
 }

@@ -13,6 +13,8 @@ import 'network_file_sources.dart' show readCapped;
 import 'source_config.dart';
 import 'source_schema.dart';
 import 'stream_gateway.dart';
+import 'stream_range_reader.dart';
+import 'video_cache_pool.dart';
 
 class CloudFile {
   const CloudFile(
@@ -41,7 +43,11 @@ abstract class CloudFileSource
     this.session, {
     HttpClient? client,
     this.ownsSession = true,
-  }) : client = client ?? HttpClient() {
+    String cacheNamespace = 'local',
+    VideoCachePool? cachePool,
+  }) : client = client ?? HttpClient(),
+       _diskScope = '$cacheNamespace/${config.kind.name}/${config.id}',
+       _videoCache = cachePool ?? VideoCachePool.shared {
     this.client.connectionTimeout = timeout;
     session.closeListeners.add(_onSessionClose);
     if (session.isClosed) _onSessionClose();
@@ -49,6 +55,8 @@ abstract class CloudFileSource
   final SourceConfig config;
   final CloudTokenSession session;
   final bool ownsSession;
+  final String _diskScope;
+  final VideoCachePool _videoCache;
   void _onSessionClose() {
     unawaited(dispose());
   }
@@ -353,6 +361,58 @@ abstract class CloudFileSource
       await checked(file.id);
       sinceCheck.reset();
     }().whenComplete(() => checking = null);
+    if (_videoCache.enabled) {
+      final probe = await _probeRange(file);
+      if (probe != null &&
+          probe.length > 0 &&
+          (probe.etag != null || probe.lastModified != null)) {
+        VideoCacheFile? disk;
+        try {
+          disk = await _videoCache.file(
+            scope: _diskScope,
+            path: file.id,
+            version: [file.id, probe.etag, probe.lastModified, probe.length],
+            length: probe.length,
+          );
+        } catch (_) {
+          disk = null;
+        }
+        if (disk != null) {
+          request.startup?.context({'cache_status': 'unknown'});
+          return openCachedVideoStream(
+            cacheFile: disk,
+            config: config,
+            length: probe.length,
+            filename: file.name,
+            startup: request.startup,
+            openSource: () => Future.value(
+              StreamRangeRandomAccessFile(
+                length: probe.length,
+                path: file.id,
+                openStream: (start, end) async* {
+                  if (sinceCheck.elapsed >= streamCheckInterval) {
+                    await recheck();
+                  }
+                  final upstream = await content(
+                    'GET',
+                    file.id,
+                    range: 'bytes=$start-$end',
+                  );
+                  if (upstream.statusCode != HttpStatus.partialContent &&
+                      !(upstream.statusCode == HttpStatus.ok && start == 0)) {
+                    await upstream.drain<void>().catchError((Object _) {});
+                    throw HttpException(
+                      'Unexpected HTTP ${upstream.statusCode} for cloud range at $start',
+                    );
+                  }
+                  yield* upstream.timeout(timeout);
+                },
+              ),
+            ),
+          );
+        }
+      }
+    }
     return StreamGateway.serve((request) async {
       if (sinceCheck.elapsed >= streamCheckInterval) await recheck();
       final upstream = await content(
@@ -372,6 +432,30 @@ abstract class CloudFileSource
       }
       await request.response.addStream(upstream.timeout(timeout));
     }, filename: file.name);
+  }
+
+  Future<({int length, String? etag, String? lastModified})?> _probeRange(
+    CloudFile file,
+  ) async {
+    try {
+      final res = await content('GET', file.id, range: 'bytes=0-0');
+      final statusCode = res.statusCode;
+      final contentRange = res.headers.value(HttpHeaders.contentRangeHeader);
+      final etag = res.headers.value(HttpHeaders.etagHeader);
+      final lastModified = res.headers.value(HttpHeaders.lastModifiedHeader);
+      await res.drain<void>().catchError((Object _) {});
+      if (statusCode != HttpStatus.partialContent) return null;
+      int? length;
+      if (contentRange != null) {
+        final match = RegExp(r'/(\d+)$').firstMatch(contentRange.trim());
+        if (match != null) length = int.tryParse(match.group(1)!);
+      }
+      length ??= file.size;
+      if (length == null || length <= 0) return null;
+      return (length: length, etag: etag, lastModified: lastModified);
+    } catch (_) {
+      return null;
+    }
   }
 
   @override

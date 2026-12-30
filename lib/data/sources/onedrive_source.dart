@@ -11,6 +11,8 @@ class OneDriveSource extends CloudFileSource {
     super.session, {
     super.client,
     super.ownsSession,
+    super.cacheNamespace,
+    super.cachePool,
   });
   @override
   String get apiHost => 'graph.microsoft.com';

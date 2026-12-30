@@ -63,6 +63,53 @@ class Connection implements SmbConnect {
 }
 
 void main() {
+  test('SMB playback reads ahead of the viewer until it is released', () async {
+    final root = await Directory.systemTemp.createTemp('opx-playback-ahead-');
+    const size = 12 * 1024 * 1024;
+    final media = File('${root.path}/source.mkv')
+      ..writeAsBytesSync(List.filled(size, 7));
+    final pool = VideoCachePool(
+      directory: () async => Directory('${root.path}/cache'),
+    );
+    const config = SourceConfig(
+      id: 'source',
+      kind: SourceKind.smb,
+      name: 'NAS',
+      address: 'smb://192.168.1.9/video',
+    );
+    final plugin = SmbPlugin.withAccess(
+      config,
+      SmbAccess(config, '', connector: (_) async => Connection(media)),
+      cachePool: pool,
+    );
+    addTearDown(() async {
+      await plugin.dispose();
+      await pool.close();
+      await root.delete(recursive: true);
+    });
+    final stream = await plugin.resolve(
+      const ResolveRequest(ResourceRef('source', '/video/source.mkv')),
+      CallContext.forInstance('source'),
+    );
+    // 1 MiB per second: a LAN source starts with five seconds.
+    stream.follow(
+      const Duration(seconds: 2),
+      const Duration(seconds: 12),
+      paused: false,
+    );
+    for (var i = 0; i < 400 && pool.cachedBytes < 5 * 1024 * 1024; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    expect((await pool.stats()).bytes, 5 * 1024 * 1024);
+    await stream.release();
+    stream.follow(
+      const Duration(seconds: 8),
+      const Duration(seconds: 12),
+      paused: false,
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect((await pool.stats()).bytes, 5 * 1024 * 1024);
+  });
   test(
     'new provider and pool reuse video ranges; changed file invalidates them',
     () async {

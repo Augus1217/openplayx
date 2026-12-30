@@ -5,6 +5,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../capabilities/sources/source_manager.dart';
 import '../../core/format/byte_size.dart';
+import '../../data/sources/video_cache_pool.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../shared/components/settings/settings_adaptive.dart';
 import '../shared/components/settings/settings_section.dart';
@@ -21,8 +22,9 @@ class _VideoCacheSectionState extends State<VideoCacheSection> {
   StreamSubscription<void>? _changes;
   Timer? _timer;
   Timer? _debounce;
-  int? _bytes;
-  int _quota = 512;
+  VideoCacheStats? _stats;
+  int? get _bytes => _stats?.bytes;
+  int _quota = SourceManager.videoCacheAutoMb;
   bool _busy = false, _failed = false, _refreshing = false;
   bool _available = true;
   String? _message;
@@ -51,14 +53,14 @@ class _VideoCacheSectionState extends State<VideoCacheSection> {
       final stats = await widget.sources.videoCachePool.stats();
       if (mounted)
         setState(() {
-          _bytes = stats.bytes;
+          _stats = stats;
           _available = true;
           _quota = widget.sources.videoCacheQuotaMb;
         });
     } catch (_) {
       if (mounted)
         setState(() {
-          _bytes = null;
+          _stats = null;
           _available = false;
         });
     } finally {
@@ -114,7 +116,7 @@ class _VideoCacheSectionState extends State<VideoCacheSection> {
       final freed = (beforeBytes - afterBytes).clamp(0, beforeBytes);
       if (mounted) {
         setState(() {
-          _bytes = afterBytes;
+          _stats = stats;
           _available = true;
           _message = l.videoCacheCleared;
           _messageDetail = l.videoCacheClearedDetail(
@@ -148,6 +150,13 @@ class _VideoCacheSectionState extends State<VideoCacheSection> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final stats = _stats;
+    final auto = _quota == SourceManager.videoCacheAutoMb;
+    // The free space may allow less than what was chosen.
+    final reduced =
+        stats != null &&
+        stats.lowSpace &&
+        (auto || stats.limitBytes < _quota * 1024 * 1024);
     return SettingsSection(
       title: l.videoCacheTitle,
       footer: l.videoCacheDescription,
@@ -161,15 +170,40 @@ class _VideoCacheSectionState extends State<VideoCacheSection> {
             key: const ValueKey('video-cache-used'),
           ),
         ),
+        if (stats?.freeBytes case final free?)
+          SettingsRow(
+            title: l.videoCacheFree,
+            control: Text(
+              formatBytes(free, locale: l.localeName),
+              key: const ValueKey('video-cache-free'),
+            ),
+          ),
+        if (stats != null && _quota != 0)
+          SettingsRow(
+            title: l.videoCacheActiveLimit,
+            description: !reduced
+                ? null
+                : stats.limitBytes == 0
+                ? l.videoCachePaused
+                : l.videoCacheLowSpace,
+            control: Text(
+              formatBytes(stats.limitBytes, locale: l.localeName),
+              key: const ValueKey('video-cache-active-limit'),
+            ),
+          ),
         SettingsChoiceRow<int>(
           key: const ValueKey('video-cache-limit'),
           title: l.videoCacheSize,
-          description: l.videoCacheLimitDescription,
+          description: auto
+              ? l.videoCacheAutoDescription
+              : l.videoCacheLimitDescription,
           value: _quota,
           enabled: !_busy,
           options: {
             for (final mb in SourceManager.videoCacheQuotaChoicesMb)
-              mb: mb == 0
+              mb: mb == SourceManager.videoCacheAutoMb
+                  ? l.videoCacheAuto
+                  : mb == 0
                   ? l.videoCacheDisabled
                   : formatBytes(
                       mb * 1024 * 1024,

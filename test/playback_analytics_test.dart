@@ -51,6 +51,39 @@ void main() {
     expect(result['completed'], true);
     expect(result['progress_percent'], 100);
   });
+  test('the time from a seek until playback goes on is measured', () {
+    var clock = Duration.zero;
+    final events = <(String, Map<String, Object>)>[];
+    final tracker = PlaybackAnalytics(
+      clock: () => clock,
+      emit: (e, p) => events.add((e, p)),
+    );
+    const playing = PlayerSnapshot(status: PlaybackStatus.playing);
+    void at(int ms, PlayerSnapshot value, {bool seeking = false}) {
+      clock = Duration(milliseconds: ms);
+      tracker.update(value, seeking: seeking);
+    }
+
+    tracker.begin();
+    // The jump to the saved position belongs to the start.
+    at(0, const PlayerSnapshot(), seeking: true);
+    at(1000, playing);
+    at(2000, playing, seeking: true);
+    at(2500, playing, seeking: true);
+    at(
+      3000,
+      const PlayerSnapshot(status: PlaybackStatus.playing, isBuffering: true),
+    );
+    at(3700, playing);
+    // Paused meanwhile: nobody waited.
+    at(5000, playing, seeking: true);
+    at(9000, const PlayerSnapshot(status: PlaybackStatus.paused));
+    at(9500, playing);
+    tracker.finish();
+    final result = events.singleWhere((e) => e.$1 == 'playback_finished').$2;
+    expect(result['seek_count'], 1);
+    expect(result['seek_recovery_ms'], 1700);
+  });
   test(
     'seek does not imply completion; switching media finalizes old attempt',
     () {

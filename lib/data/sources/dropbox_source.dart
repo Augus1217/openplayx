@@ -3,7 +3,14 @@ import '../../l10n/l10n.dart';
 import 'cloud_file_source.dart';
 
 class DropboxSource extends CloudFileSource {
-  DropboxSource(super.config, super.session, {super.client, super.ownsSession});
+  DropboxSource(
+    super.config,
+    super.session, {
+    super.client,
+    super.ownsSession,
+    super.cacheNamespace,
+    super.cachePool,
+  });
   @override
   String get apiHost => 'api.dropboxapi.com';
   String? _accountName;

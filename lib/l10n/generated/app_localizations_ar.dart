@@ -7080,6 +7080,27 @@ class AppLocalizationsAr extends AppLocalizations {
   String get videoCacheUnavailable => 'غير متاحة';
 
   @override
+  String get videoCacheAuto => 'تلقائي (موصى به)';
+
+  @override
+  String get videoCacheAutoDescription =>
+      'يتكيّف مع المساحة المتوفرة على الجهاز. عند امتلاء ذاكرة التخزين المؤقت، تُحذف تلقائيًا بيانات الفيديو التي مضى أطول وقت على استخدامها.';
+
+  @override
+  String get videoCacheFree => 'المساحة المتوفرة على الجهاز';
+
+  @override
+  String get videoCacheActiveLimit => 'الحد المطبّق حاليًا';
+
+  @override
+  String get videoCacheLowSpace =>
+      'مساحة الجهاز منخفضة، لذا قُلّصت ذاكرة التخزين المؤقت تلقائيًا.';
+
+  @override
+  String get videoCachePaused =>
+      'مساحة الجهاز منخفضة، لذا أُوقف التخزين المؤقت مؤقتًا. لا يتأثر التشغيل بذلك.';
+
+  @override
   String get plInfoDynamicRange => 'النطاق الديناميكي للمصدر';
 
   @override
@@ -9131,4 +9152,40 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get serverMetadataFallbackDescription =>
       'إكمال الأغلفة أو الأوصاف أو التقييمات أو طاقم العمل الناقصة تلقائياً.';
+
+  @override
+  String get scrapePolicySection => 'سياسة الجلب';
+
+  @override
+  String get scrapeStorageSection => 'إدارة التخزين';
+
+  @override
+  String get autoFetchMediaInfo => 'جلب معلومات الوسائط تلقائياً';
+
+  @override
+  String get autoFetchMediaInfoDescription =>
+      'مطابقة الملصقات والملخصات وتفاصيل الأفلام والمسلسلات تلقائياً.';
+
+  @override
+  String get serverMetadataFallbackPausedByGlobal =>
+      'يتوقف الاستكمال التلقائي مؤقتاً عند إيقاف الجلب العام.';
+
+  @override
+  String get autoFetchPausedTitle => 'الجلب التلقائي متوقف';
+
+  @override
+  String get autoFetchPausedDescription =>
+      'تم إيقاف المطابقة التلقائية لجميع الخوادم ومصادر الملفات. لا تتأثر البيانات الحالية أو معلومات الخادم أو المطابقة اليدوية أو التشغيل.';
+
+  @override
+  String get autoMatchMedia => 'مطابقة الوسائط تلقائياً';
+
+  @override
+  String get autoMatchOffInSettings => 'متوقف في الإعدادات';
+
+  @override
+  String get autoMatchOffForServer => 'متوقف لهذا الخادم';
+
+  @override
+  String get autoMatchOffStatus => 'المطابقة التلقائية متوقفة';
 }

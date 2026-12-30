@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
@@ -154,12 +156,21 @@ class FileSourceRow extends StatelessWidget {
     final enabled = f.enabled;
     final title = f.name ?? connection?.displayName ?? l.sourceNeedsSetup;
     final scanning = f.scanning;
+    final globalAutoMatch = library.autoMatchGlobalEnabled;
+    final serverAutoMatch = connection == null
+        ? true
+        : library.autoMatchSourceEnabled(connection!.id);
+    final fileSourceAutoMatch = library.autoMatchFileSourceEnabled(id);
+    final effectiveAutoMatch =
+        globalAutoMatch && serverAutoMatch && fileSourceAutoMatch;
     // Scraping follows the scan, so its progress is shown right after it.
-    final scrape = enabled && !scanning
+    final scrape = enabled && !scanning && effectiveAutoMatch
         ? library.metadataProgressFor(id)
         : (done: 0, total: 0);
     final scraping = scrape.total > 0 && scrape.done < scrape.total;
-    final scrapeStatus = scrape.total == 0
+    final scrapeStatus = !effectiveAutoMatch
+        ? ' · ${l.autoMatchOffStatus}'
+        : scrape.total == 0
         ? ''
         : ' · ${scraping ? l.metadataProgressLabel(scrape.done, scrape.total) : l.metadataProgressDone}';
     final status = enabled
@@ -246,6 +257,25 @@ class FileSourceRow extends StatelessWidget {
             label: l.rescanFileSource,
             icon: AppIcons.refresh,
             onPressed: canScan ? () => controller.scan([id]) : null,
+          ),
+          SourceRowAction(
+            key: ValueKey('file-source-auto-match-$id'),
+            label: l.autoMatchMedia,
+            subtitle: !globalAutoMatch
+                ? l.autoMatchOffInSettings
+                : !serverAutoMatch
+                ? l.autoMatchOffForServer
+                : null,
+            icon: AppIcons.scan,
+            switchValue: globalAutoMatch && serverAutoMatch
+                ? fileSourceAutoMatch
+                : false,
+            closeOnActivate: false,
+            onPressed: globalAutoMatch && serverAutoMatch
+                ? () => unawaited(
+                    library.setAutoMatchFileSource(id, !fileSourceAutoMatch),
+                  )
+                : null,
           ),
           SourceRowAction(
             key: ValueKey('file-source-browse-$id'),

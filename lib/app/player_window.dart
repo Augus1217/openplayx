@@ -145,7 +145,7 @@ void _closePreviews(String? key) {
 }
 
 // Other media, such as the next episode, is opened in the main engine too.
-const _mediaCalls = {'media_open', 'media_release'};
+const _mediaCalls = {'media_open', 'media_release', 'media_playhead'};
 final _windowSessions = <String, _WindowSession>{};
 int _windowSessionKeys = 0;
 
@@ -154,6 +154,10 @@ Future<String?> _serveMedia(MethodCall call) async {
   final session = _windowSessions[args['session']];
   if (call.method == 'media_release') {
     await session?.release(args['media'] as String);
+    return null;
+  }
+  if (call.method == 'media_playhead') {
+    session?.follow(args);
     return null;
   }
   final select = session?.select;
@@ -219,6 +223,7 @@ class _WindowSession {
     return {
       'media': id,
       'uri': stream.uri.toString(),
+      if (stream.playhead != null) 'followsPlayhead': true,
       if (startup != null) 'startup': startup.snapshot(),
       'name': selection.name,
       if (previewKey != null)
@@ -245,6 +250,14 @@ class _WindowSession {
     unawaited(_path?.dispose());
     _path = sourceId == null ? null : _PlayerWindowPath(window, sourceId);
   }
+
+  /// The window reports where it plays; the source reads ahead from there.
+  void follow(Map<String, dynamic> args) => _media[args['media']]?.stream
+      .follow(
+        Duration(milliseconds: args['position'] as int),
+        Duration(milliseconds: args['duration'] as int),
+        paused: args['paused'] == true,
+      );
 
   Future<void> release(String id) async {
     final media = _media.remove(id);
@@ -365,10 +378,14 @@ Future<bool> runPlayerWindowIfRequested(List<String> args) async {
 
 /// Opens playback requests from the main window in their own OS windows.
 class PlayerWindows {
-  PlayerWindows({this.select});
+  PlayerWindows({this.select, this.onActiveChanged});
 
   /// Opens other media for a window, which has no sources of its own.
   final MediaSelector? select;
+
+  /// Notified whenever [hasActive] transitions (e.g. to pause/resume
+  /// background scanning and metadata scraping during playback).
+  final VoidCallback? onActiveChanged;
   WindowController? _active;
   Map<String, dynamic>? lastSnapshot;
   bool get hasActive => _active != null;
@@ -521,6 +538,7 @@ class PlayerWindows {
       _open.add(controller);
       _allOpen.add(controller);
       lastSnapshot = null;
+      onActiveChanged?.call();
       session.attach(controller);
       unawaited(_releaseWhenClosed(controller, session));
       return true;
@@ -548,6 +566,7 @@ class PlayerWindows {
       if (_active?.windowId == window.windowId) {
         _active = null;
         lastSnapshot = null;
+        onActiveChanged?.call();
       }
       await session.close();
     }
@@ -685,6 +704,23 @@ class _PlayerWindowPageState extends State<PlayerWindowPage> {
             : null,
         previews: _ownerPreviews(owner, media),
         chapters: MediaChapter.fromJson(media['chapters']),
+        playhead:
+            owner is! String ||
+                session is! String ||
+                media['followsPlayhead'] != true
+            ? null
+            : (position, duration, {required paused}) => unawaited(
+                WindowController.fromWindowId(owner)
+                    .invokeMethod<void>('media_playhead', {
+                      'session': session,
+                      'media': media['media'],
+                      'position': position.inMilliseconds,
+                      'duration': duration.inMilliseconds,
+                      'paused': paused,
+                    })
+                    // Only an optimization; the next report follows soon.
+                    .catchError((Object _) {}),
+              ),
         release: owner is! String || session is! String
             ? null
             : () async => unawaited(

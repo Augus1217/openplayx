@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import '../sources/source_manager.dart';
 import '../library/library_service.dart';
 import '../../data/analytics/background_reports.dart';
+import '../../data/metadata/auto_match_policy.dart';
 import 'metadata_background.dart';
 import 'metadata_queue_runner.dart';
 import '../sync/space_upload_runtime.dart';
@@ -38,8 +39,42 @@ class MetadataRuntime with WidgetsBindingObserver {
       _refreshing = false,
       _nativeReady = false,
       _started = false,
-      _tvosBackground = false;
+      _tvosBackground = false,
+      _paused = false;
   String? _configuration;
+  String? _policyRevision;
+
+  /// Whether background metadata reconciliation and scraping are temporarily
+  /// paused (e.g. during active video playback).
+  bool get paused => _paused;
+
+  /// Pauses or resumes background metadata work without closing the runtime.
+  /// Any in-flight batch is stopped immediately and its lease is released so
+  /// queued items resume seamlessly when [paused] returns to false.
+  void setPaused(bool paused) {
+    if (_closed || _paused == paused) return;
+    _paused = paused;
+    if (paused) {
+      _debounce?.cancel();
+      final runner = _runner;
+      _runner = null;
+      if (runner != null) {
+        runner.stop();
+        final draining = _draining;
+        if (draining != null) {
+          unawaited(
+            draining.whenComplete(
+              () => unawaited(runner.dispose().catchError((Object _) {})),
+            ),
+          );
+        } else {
+          unawaited(runner.dispose().catchError((Object _) {}));
+        }
+      }
+    } else if (_started && !library.isClosing) {
+      _scheduleRefresh();
+    }
+  }
 
   /// Inputs of the last full reconcile. Reconcile is O(library) on the UI
   /// isolate, so the 15s poll and app resume skip it when nothing changed.
@@ -51,6 +86,16 @@ class MetadataRuntime with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _changes = library.changes.listen((_) {
       if (_closed || library.isClosing) return;
+      final policyRev = AutoMatchPolicy.revisionOf(library.metadata);
+      if (_policyRevision != null && policyRev != _policyRevision) {
+        _policyRevision = policyRev;
+        // Policy changed (e.g. user turned off global/server/file-source
+        // auto-match): stop any in-flight batch immediately so no further
+        // requests or writes happen, then reconcile the queue.
+        _runner?.stop();
+        _scheduleRefresh(immediate: true);
+        return;
+      }
       // Task completion and playback updates are not scan input changes.
       _dirty = library.db
           .select('SELECT 1 FROM metadata_dirty LIMIT 1')
@@ -80,34 +125,48 @@ class MetadataRuntime with WidgetsBindingObserver {
     if (!_closed) await refresh();
   }
 
-  void _scheduleRefresh() {
-    if (_closed || library.isClosing) return;
+  void _scheduleRefresh({bool immediate = false}) {
+    if (_closed || library.isClosing || _paused) return;
     // The running batch emits a change per item; a full reconcile after each
     // one is O(library) on the UI isolate. The batch end schedules one instead.
-    if (_draining != null) return;
+    if (!immediate && _draining != null) return;
     _debounce?.cancel();
     _debounce = Timer(
-      const Duration(milliseconds: 200),
+      immediate ? Duration.zero : const Duration(milliseconds: 200),
       () => unawaited(refresh()),
     );
   }
 
   Future<void> refresh() async {
-    if (_closed || library.isClosing || _refreshing || _tvosBackground) return;
+    if (_closed ||
+        library.isClosing ||
+        _refreshing ||
+        _tvosBackground ||
+        _paused) {
+      return;
+    }
     _refreshing = true;
     try {
       BackgroundReports.send(library.configuration);
       await sources.reload();
-      if (_closed || library.isClosing) return;
+      if (_closed || library.isClosing || _paused) return;
+      final policyRev = AutoMatchPolicy.revisionOf(library.metadata);
+      _policyRevision = policyRev;
       final config =
-          '${library.metadata.setting('language')}:${library.metadata.setting('tmdbRevision')}';
+          '${library.metadata.setting('language')}:${library.metadata.setting('tmdbRevision')}:$policyRev';
       if (_configuration != config) {
         final old = _runner;
+        final prevConfig = _configuration;
         _runner = _runnerFactory();
-        if (_configuration != null) await _runner!.retryBlocked();
+        if (prevConfig != null &&
+            AutoMatchPolicy.globalEnabled(library.metadata) &&
+            prevConfig.split(':').take(2).join(':') !=
+                config.split(':').take(2).join(':')) {
+          await _runner!.retryBlocked();
+        }
         _configuration = config;
         await old?.dispose();
-        if (_closed || library.isClosing) return;
+        if (_closed || library.isClosing || _paused) return;
       }
       _runner ??= _runnerFactory();
       final inputs = [
@@ -125,14 +184,15 @@ class MetadataRuntime with WidgetsBindingObserver {
           rethrow;
         }
       }
-      if (_closed || library.isClosing) return;
+      if (_closed || library.isClosing || _paused) return;
+      final runner = _runner;
+      if (runner == null) return;
       if (_nativeReady && Platform.operatingSystem != 'tvos') {
-        final queue = _runner!.queue;
+        final queue = runner.queue;
         if (queue.pending()) {
           await scheduler.schedule(collect: queue.pending(allowOnline: false));
         }
-      } else if (_runner!.queue.ready() && _draining == null) {
-        final runner = _runner!;
+      } else if (runner.queue.ready() && _draining == null) {
         _draining = runner.runBatch().whenComplete(() {
           _draining = null;
           _scheduleRefresh();

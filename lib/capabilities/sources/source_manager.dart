@@ -21,7 +21,9 @@ import '../../data/library/library_work_executor.dart';
 import '../../data/sources/source_state_store.dart';
 import '../../data/sources/file_sources.dart';
 import '../../data/sources/android_saf_access.dart';
+import '../../data/sources/video_cache_budget.dart';
 import '../../data/sources/video_cache_pool.dart';
+import '../../data/sources/video_cache_session.dart';
 import '../../core/diagnostics/playback_startup.dart';
 import '../../data/sources/mp4_index_cache.dart';
 import '../../data/sources/source_config.dart';
@@ -292,7 +294,7 @@ class SourceManager {
   });
   Future<void> _load() async {
     _configuration ??= await SourceConfigurationService.open();
-    await videoCachePool.setLimit(videoCacheQuotaMb * 1024 * 1024);
+    await videoCachePool.setLimit(_quotaBytes(videoCacheQuotaMb));
     if (_state == null) {
       _state = SourceStateStore(
         await LibraryDatabase.open('library.sqlite3'),
@@ -651,11 +653,28 @@ class SourceManager {
     _configuration!.saveArtworkCacheQuotaMb(value);
   }
 
-  static const videoCacheQuotaChoicesMb = [0, 128, 256, 512, 1024, 2048, 4096];
+  /// Follows the free space of the device, see [VideoCacheBudget].
+  static const videoCacheAutoMb = -1;
+  static const videoCacheQuotaChoicesMb = [
+    videoCacheAutoMb,
+    0,
+    128,
+    256,
+    512,
+    1024,
+    2048,
+    4096,
+  ];
+
+  /// Only a choice of the user was ever saved, also when the default was
+  /// 512 MB; everyone else moves to the automatic limit.
   int get videoCacheQuotaMb {
     final value = _configuration?.videoCacheQuotaMb();
-    return videoCacheQuotaChoicesMb.contains(value) ? value! : 512;
+    return videoCacheQuotaChoicesMb.contains(value) ? value! : videoCacheAutoMb;
   }
+
+  static int _quotaBytes(int mb) =>
+      mb == videoCacheAutoMb ? VideoCacheBudget.auto : mb * 1024 * 1024;
 
   void _cancelVideoPreparations() {
     for (final runtime in [..._runtimes.values, ..._retired]) {
@@ -672,10 +691,10 @@ class SourceManager {
     }
     final previous = videoCacheQuotaMb;
     try {
-      await videoCachePool.setLimit(value * 1024 * 1024);
+      await videoCachePool.setLimit(_quotaBytes(value));
       _configuration!.saveVideoCacheQuotaMb(value);
     } catch (_) {
-      await videoCachePool.setLimit(previous * 1024 * 1024);
+      await videoCachePool.setLimit(_quotaBytes(previous));
       rethrow;
     }
     if (value == 0) {
@@ -1080,6 +1099,7 @@ class SourceManager {
       stream.uri,
       startup: stream.startup ?? PlaybackStartup.current,
       playbackMethod: stream.playbackMethod,
+      playhead: stream.playhead,
       previews: stream.previews,
       chapters: stream.chapters,
       // Decoding fallback on a direct source may open a compatible version.
@@ -1349,6 +1369,7 @@ class SourceManager {
   };
 
   Future<void> warmUp({int limit = 4}) async {
+    VideoCacheSession.background = false;
     if (_disposed) return;
     _warm = true;
     try {
@@ -1381,6 +1402,7 @@ class SourceManager {
   /// Releases prepared connections that are not in use (App in background).
   Future<void> coolDown() async {
     _warm = false;
+    VideoCacheSession.background = true;
     await Future.wait(
       _runtimes.values.map((r) async {
         final provider = r.provider;

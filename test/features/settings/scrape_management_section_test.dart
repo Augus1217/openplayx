@@ -226,4 +226,70 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     },
   );
+
+  testWidgets(
+    'P0-01: global auto-fetch toggle disables fallback without losing its value and shows paused banner',
+    (tester) async {
+      final db = sqlite3.openInMemory();
+      final cfg = sqlite3.openInMemory();
+      final library = LibraryService(db, configuration: cfg, startSync: false);
+      addTearDown(() {
+        library.close();
+        cfg.dispose();
+        db.dispose();
+      });
+      final sources = _QuotaSources();
+      final artwork = _FakeArtwork(sources);
+      addTearDown(artwork.dispose);
+
+      await tester.pumpWidget(
+        TestApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: ScrapeManagementSection(
+                library: library,
+                sources: sources,
+                artwork: artwork,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('auto-fetch-media-info')), findsOneWidget);
+      expect(find.byKey(const ValueKey('auto-fetch-paused-banner')), findsNothing);
+      expect(library.autoMatchGlobalEnabled, isTrue);
+      expect(ServerMetadataPrefs.fallbackOf(library.metadata), isTrue);
+
+      // Turn global switch OFF.
+      await tester.tap(find.byKey(const ValueKey('auto-fetch-media-info')));
+      await tester.pumpAndSettle();
+
+      expect(library.autoMatchGlobalEnabled, isFalse);
+      expect(find.byKey(const ValueKey('auto-fetch-paused-banner')), findsOneWidget);
+      // Fallback preference is preserved while its switch is disabled.
+      expect(ServerMetadataPrefs.fallbackOf(library.metadata), isTrue);
+      final fallbackSwitch = tester.widget<ShadSwitch>(
+        find.byKey(const ValueKey('server-metadata-fallback')),
+      );
+      expect(fallbackSwitch.enabled, isFalse);
+      expect(fallbackSwitch.value, isTrue);
+
+      // Turn global switch back ON: banner disappears and fallback is re-enabled.
+      await tester.tap(find.byKey(const ValueKey('auto-fetch-media-info')));
+      await tester.pumpAndSettle();
+      expect(library.autoMatchGlobalEnabled, isTrue);
+      expect(find.byKey(const ValueKey('auto-fetch-paused-banner')), findsNothing);
+      expect(
+        tester
+            .widget<ShadSwitch>(
+              find.byKey(const ValueKey('server-metadata-fallback')),
+            )
+            .enabled,
+        isTrue,
+      );
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
 }

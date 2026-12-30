@@ -16,6 +16,7 @@ import 'package:sqlite3/sqlite3.dart';
 import '../../core/capabilities/source_capability.dart';
 import '../../core/capabilities/metadata_capability.dart';
 import '../../data/configuration/configuration_database.dart';
+import '../../data/metadata/auto_match_policy.dart';
 import '../../data/metadata/metadata_repository.dart';
 import '../metadata/media_name_parser.dart';
 import '../metadata/server_metadata_prefs.dart';
@@ -315,6 +316,75 @@ class LibraryService {
   Database get configuration => repository.configuration;
   MetadataRepository get metadata => repository.metadata;
   bool get isClosing => _closeRequested;
+
+  bool get autoMatchGlobalEnabled => AutoMatchPolicy.globalEnabled(metadata);
+  bool autoMatchSourceEnabled(String sourceId) =>
+      AutoMatchPolicy.sourceEnabled(metadata, sourceId);
+  bool autoMatchFileSourceEnabled(String fileSourceId) =>
+      AutoMatchPolicy.fileSourceEnabled(metadata, fileSourceId);
+  bool autoMatchEffectiveForSource(String sourceId) =>
+      AutoMatchPolicy.effectiveForSource(metadata, sourceId);
+  bool autoMatchEffectiveForFileSource(String sourceId, String fileSourceId) =>
+      AutoMatchPolicy.effectiveForFileSource(metadata, sourceId, fileSourceId);
+
+  Future<void> setAutoMatchGlobal(bool enabled) async {
+    AutoMatchPolicy.setGlobalEnabled(metadata, enabled);
+    if (!enabled && !_closeRequested) {
+      await writer.write(_cancelDisallowedMetadata, null);
+    }
+    notifyChanged();
+  }
+
+  Future<void> setAutoMatchSource(String sourceId, bool enabled) async {
+    AutoMatchPolicy.setSourceEnabled(metadata, sourceId, enabled);
+    if (!enabled && !_closeRequested) {
+      await writer.write(_cancelDisallowedMetadata, null);
+    }
+    notifyChanged();
+  }
+
+  Future<void> setAutoMatchFileSource(String fileSourceId, bool enabled) async {
+    AutoMatchPolicy.setFileSourceEnabled(metadata, fileSourceId, enabled);
+    if (!enabled && !_closeRequested) {
+      await writer.write(_cancelDisallowedMetadata, null);
+    }
+    notifyChanged();
+  }
+
+  static void _cancelDisallowedMetadata(LibraryWriteScope scope, void _) {
+    final db = scope.library;
+    final config = scope.configuration;
+    final repo = MetadataRepository(db, configuration: config);
+    final globalOn = AutoMatchPolicy.globalEnabled(repo);
+    if (!globalOn) {
+      db.execute(
+        "UPDATE metadata_queue SET state='cancelled',lease_owner=NULL,lease_until=NULL WHERE state IN ('queued','running','waitingConfiguration')",
+      );
+      return;
+    }
+    final offSources = AutoMatchPolicy.disabledSources(repo);
+    final offFileSources = AutoMatchPolicy.disabledFileSources(repo);
+    if (offSources.isEmpty && offFileSources.isEmpty) return;
+    final pending = db.select(
+      "SELECT media_id FROM metadata_queue WHERE state IN ('queued','running','waitingConfiguration')",
+    );
+    for (final row in pending) {
+      final mediaId = row['media_id'] as String;
+      if (!AutoMatchPolicy.isMediaAllowed(
+        db,
+        config,
+        mediaId,
+        global: true,
+        disabledSourceIds: offSources,
+        disabledFileSourceIds: offFileSources,
+      )) {
+        db.execute(
+          "UPDATE metadata_queue SET state='cancelled',lease_owner=NULL,lease_until=NULL WHERE media_id=? AND state IN ('queued','running','waitingConfiguration')",
+          [mediaId],
+        );
+      }
+    }
+  }
   void beginMetadataWork(String id) {
     if (_closeRequested) throw StateError(appStrings.errLibraryClosing);
     _running.add("metadata:$id");
@@ -327,6 +397,33 @@ class LibraryService {
 
   final Set<String> _running = {};
   bool _closeRequested = false;
+  bool _scansPaused = false;
+  Completer<void>? _scanResume;
+
+  /// Whether background library scans are temporarily paused (for example while
+  /// video playback is active so scanning does not compete for LAN/NAS I/O).
+  bool get scansPaused => _scansPaused;
+
+  /// Pauses or resumes active background scans at the next page/batch boundary.
+  void setScansPaused(bool paused) {
+    if (_closeRequested || _scansPaused == paused) return;
+    _scansPaused = paused;
+    if (paused) {
+      _scanResume = Completer<void>();
+    } else {
+      final resume = _scanResume;
+      _scanResume = null;
+      if (resume != null && !resume.isCompleted) resume.complete();
+    }
+  }
+
+  Future<void> _waitWhileScansPaused() async {
+    while (_scansPaused && !_closeRequested) {
+      final resume = _scanResume;
+      if (resume == null) break;
+      await resume.future;
+    }
+  }
   static String _id() =>
       '${DateTime.now().microsecondsSinceEpoch}-${Random.secure().nextInt(1 << 32)}';
   static Future<LibraryService> open({
@@ -1080,6 +1177,8 @@ class LibraryService {
         final node = nodeId.isEmpty ? null : ResourceRef(source, nodeId);
         final offset = work['offset'] as int;
         if (_closeRequested) throw StateError(appStrings.errLibraryClosing);
+        await _waitWhileScansPaused();
+        if (_closeRequested) throw StateError(appStrings.errLibraryClosing);
         if (++requests % 100 == 0) await Future<void>.delayed(Duration.zero);
         final page = await sources.browse(
           source,
@@ -1093,6 +1192,8 @@ class LibraryService {
           throw StateError(appStrings.errScanBindingChanged);
         }
         for (var start = 0; start < page.entries.length; start += 200) {
+          if (_closeRequested) throw StateError(appStrings.errLibraryClosing);
+          await _waitWhileScansPaused();
           if (_closeRequested) throw StateError(appStrings.errLibraryClosing);
           if (!repository.fileSourceExists(fileSource) ||
               !sources.configs.any(
@@ -1553,6 +1654,10 @@ class LibraryService {
   void close() {
     if (_closeRequested) return;
     _closeRequested = true;
+    _scansPaused = false;
+    final resume = _scanResume;
+    _scanResume = null;
+    if (resume != null && !resume.isCompleted) resume.complete();
     _eventsLifecycle?.detach();
     space.dispose();
     _sync.dispose();

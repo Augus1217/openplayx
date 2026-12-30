@@ -822,7 +822,9 @@
   "moviePartNumber": "Part {number}",
   "@moviePartNumber": {
     "placeholders": {
-      "number": {"type": "int"}
+      "number": {
+        "type": "int"
+      }
     }
   },
   "detailPlayEpisode": "Play S{season} · E{episode}",
@@ -3169,6 +3171,12 @@
   "videoCacheClearFailed": "Could not clear the video cache. Try again.",
   "videoCacheDisabled": "Off",
   "videoCacheUnavailable": "Unavailable",
+  "videoCacheAuto": "Automatic (recommended)",
+  "videoCacheAutoDescription": "Adjusts to the free space on this device. Least recently used video data is removed automatically when full.",
+  "videoCacheFree": "Free space on this device",
+  "videoCacheActiveLimit": "Limit in effect",
+  "videoCacheLowSpace": "This device is low on space, so the cache was reduced automatically.",
+  "videoCachePaused": "This device is low on space, so caching is paused. Playback is not affected.",
   "plInfoDynamicRange": "Source dynamic range",
   "plInfoVideoOutput": "Display output",
   "plInfoRenderer": "Video renderer",
@@ -4074,5 +4082,16 @@
   "serverMetadataPriorityServer": "Prefer server details",
   "serverMetadataPriorityApp": "Prefer local matching",
   "serverMetadataFallback": "Fill in missing details",
-  "serverMetadataFallbackDescription": "Automatically fill in missing posters, overviews, ratings, or cast when your server doesn't have them."
+  "serverMetadataFallbackDescription": "Automatically fill in missing posters, overviews, ratings, or cast when your server doesn't have them.",
+  "scrapePolicySection": "Matching policy",
+  "scrapeStorageSection": "Storage",
+  "autoFetchMediaInfo": "Automatically fetch media info",
+  "autoFetchMediaInfoDescription": "Automatically match posters, synopses, and details for movies and TV shows.",
+  "serverMetadataFallbackPausedByGlobal": "Automatic fallback is paused while global fetching is off.",
+  "autoFetchPausedTitle": "Automatic fetching is off",
+  "autoFetchPausedDescription": "Automatic matching is paused for all servers and file sources. Existing metadata, server info, manual matching, and playback are unaffected.",
+  "autoMatchMedia": "Auto-match media",
+  "autoMatchOffInSettings": "Off in Settings",
+  "autoMatchOffForServer": "Off for this server",
+  "autoMatchOffStatus": "Auto-match off"
 }

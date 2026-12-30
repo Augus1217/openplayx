@@ -7012,6 +7012,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get videoCacheUnavailable => 'Unavailable';
 
   @override
+  String get videoCacheAuto => 'Automatic (recommended)';
+
+  @override
+  String get videoCacheAutoDescription =>
+      'Adjusts to the free space on this device. Least recently used video data is removed automatically when full.';
+
+  @override
+  String get videoCacheFree => 'Free space on this device';
+
+  @override
+  String get videoCacheActiveLimit => 'Limit in effect';
+
+  @override
+  String get videoCacheLowSpace =>
+      'This device is low on space, so the cache was reduced automatically.';
+
+  @override
+  String get videoCachePaused =>
+      'This device is low on space, so caching is paused. Playback is not affected.';
+
+  @override
   String get plInfoDynamicRange => 'Source dynamic range';
 
   @override
@@ -9050,4 +9071,40 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get serverMetadataFallbackDescription =>
       'Automatically fill in missing posters, overviews, ratings, or cast when your server doesn\'t have them.';
+
+  @override
+  String get scrapePolicySection => 'Matching policy';
+
+  @override
+  String get scrapeStorageSection => 'Storage';
+
+  @override
+  String get autoFetchMediaInfo => 'Automatically fetch media info';
+
+  @override
+  String get autoFetchMediaInfoDescription =>
+      'Automatically match posters, synopses, and details for movies and TV shows.';
+
+  @override
+  String get serverMetadataFallbackPausedByGlobal =>
+      'Automatic fallback is paused while global fetching is off.';
+
+  @override
+  String get autoFetchPausedTitle => 'Automatic fetching is off';
+
+  @override
+  String get autoFetchPausedDescription =>
+      'Automatic matching is paused for all servers and file sources. Existing metadata, server info, manual matching, and playback are unaffected.';
+
+  @override
+  String get autoMatchMedia => 'Auto-match media';
+
+  @override
+  String get autoMatchOffInSettings => 'Off in Settings';
+
+  @override
+  String get autoMatchOffForServer => 'Off for this server';
+
+  @override
+  String get autoMatchOffStatus => 'Auto-match off';
 }

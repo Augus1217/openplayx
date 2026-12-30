@@ -10,6 +10,8 @@ import 'lan_service_discovery.dart';
 import 'network_file_sources.dart';
 import 'source_config.dart';
 import 'source_schema.dart';
+import 'stream_range_reader.dart';
+import 'video_cache_pool.dart';
 import '../../l10n/l10n.dart';
 
 /// A UPnP media server found on the local network.
@@ -160,8 +162,15 @@ Future<XmlDocument> _fetchXml(
 /// Browses a UPnP ContentDirectory. Containers are folders (`c:` + id),
 /// playable items are files (`i:` + id); media URLs are re-read on playback.
 class DlnaPlugin implements Plugin, SourceCapability {
-  DlnaPlugin(this.config);
+  DlnaPlugin(
+    this.config, {
+    String cacheNamespace = 'local',
+    VideoCachePool? cachePool,
+  }) : _diskScope = '$cacheNamespace/dlna/${config.id}',
+       _videoCache = cachePool ?? VideoCachePool.shared;
   final SourceConfig config;
+  final String _diskScope;
+  final VideoCachePool _videoCache;
   late final HttpClient _client = HttpClient()..connectionTimeout = _timeout;
   Future<(Uri, String)>? _service;
   Duration get _timeout => Duration(seconds: config.requestTimeoutSeconds);
@@ -352,12 +361,88 @@ class DlnaPlugin implements Plugin, SourceCapability {
     final item = page.didl.rootElement.childElements
         .where((e) => e.name.local == 'item')
         .firstOrNull;
-    final media = item == null ? null : _media(item);
-    if (media == null) {
+    final resource = item == null ? null : _mediaResource(item);
+    if (resource == null) {
       throw PluginException('notFound', appStrings.errNoPlayableAddress);
     }
-    // No credentials are involved, so the player reads the server directly.
+    final media = resource.uri;
+    if (_videoCache.enabled &&
+        (media.scheme == 'http' || media.scheme == 'https')) {
+      final probe = await _probeRangeInfo(media, resource.size);
+      if (probe != null && probe.length > 0) {
+        VideoCacheFile? disk;
+        try {
+          disk = await _videoCache.file(
+            scope: _diskScope,
+            path: id,
+            version: [
+              media.toString(),
+              probe.etag,
+              probe.lastModified,
+              probe.length,
+            ],
+            length: probe.length,
+          );
+        } catch (_) {
+          disk = null;
+        }
+        if (disk != null) {
+          request.startup?.context({'cache_status': 'unknown'});
+          final filename =
+              media.pathSegments.where((s) => s.isNotEmpty).lastOrNull ??
+              xmlText(item!, 'title');
+          return openCachedVideoStream(
+            cacheFile: disk,
+            config: config,
+            length: probe.length,
+            filename: filename,
+            startup: request.startup,
+            openSource: () => Future.value(
+              httpRangeRandomAccessFile(
+                client: _client,
+                uri: media,
+                length: probe.length,
+                timeout: _timeout,
+              ),
+            ),
+          );
+        }
+      }
+    }
+    // Fall back to direct streaming for live/chunked items or when cache is off.
     return PlayableStream(media);
+  }
+
+  /// Checks whether [uri] advertises byte-range support with a known length
+  /// and extracts ETag / Last-Modified for cache invalidation.
+  Future<({int length, String? etag, String? lastModified})?> _probeRangeInfo(
+    Uri uri,
+    int? didlSize,
+  ) async {
+    try {
+      final req = await _client
+          .headUrl(uri)
+          .timeout(const Duration(seconds: 2));
+      final res = await req.close().timeout(const Duration(seconds: 2));
+      await res.drain<void>().catchError((Object _) {});
+      if (res.statusCode < 200 || res.statusCode >= 300) return null;
+      final acceptRanges =
+          res.headers.value(HttpHeaders.acceptRangesHeader)?.toLowerCase() ??
+          '';
+      if (!acceptRanges.contains('bytes')) return null;
+      final headerLen = res.contentLength;
+      final length = headerLen > 0
+          ? headerLen
+          : (didlSize != null && didlSize > 0 ? didlSize : 0);
+      if (length <= 0) return null;
+      return (
+        length: length,
+        etag: res.headers.value(HttpHeaders.etagHeader),
+        lastModified: res.headers.value(HttpHeaders.lastModifiedHeader),
+      );
+    } catch (_) {
+      return null;
+    }
   }
 
   @override

@@ -7114,6 +7114,27 @@ class AppLocalizationsPt extends AppLocalizations {
   String get videoCacheUnavailable => 'Indisponível';
 
   @override
+  String get videoCacheAuto => 'Automático (recomendado)';
+
+  @override
+  String get videoCacheAutoDescription =>
+      'Ajusta-se ao espaço livre do dispositivo. Quando o cache fica cheio, os dados usados há mais tempo são removidos automaticamente.';
+
+  @override
+  String get videoCacheFree => 'Espaço livre no dispositivo';
+
+  @override
+  String get videoCacheActiveLimit => 'Limite em vigor';
+
+  @override
+  String get videoCacheLowSpace =>
+      'O dispositivo está com pouco espaço, por isso o cache foi reduzido automaticamente.';
+
+  @override
+  String get videoCachePaused =>
+      'O dispositivo está com pouco espaço, por isso o cache está em pausa. A reprodução não é afetada.';
+
+  @override
   String get plInfoDynamicRange => 'Faixa dinâmica da fonte';
 
   @override
@@ -9182,4 +9203,40 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get serverMetadataFallbackDescription =>
       'Completa automaticamente capas, sinopses, notas ou elenco quando faltarem no servidor.';
+
+  @override
+  String get scrapePolicySection => 'Política de obtenção';
+
+  @override
+  String get scrapeStorageSection => 'Armazenamento';
+
+  @override
+  String get autoFetchMediaInfo => 'Obter informações de mídia automaticamente';
+
+  @override
+  String get autoFetchMediaInfoDescription =>
+      'Associar automaticamente pôsteres, sinopses e detalhes de filmes e séries.';
+
+  @override
+  String get serverMetadataFallbackPausedByGlobal =>
+      'O preenchimento automático fica pausado quando a obtenção global está desativada.';
+
+  @override
+  String get autoFetchPausedTitle => 'Obtenção automática desativada';
+
+  @override
+  String get autoFetchPausedDescription =>
+      'A associação automática está pausada para todos os servidores e fontes. Dados existentes, info do servidor, associação manual e reprodução não são afetados.';
+
+  @override
+  String get autoMatchMedia => 'Associar mídia automaticamente';
+
+  @override
+  String get autoMatchOffInSettings => 'Desativado nas Configurações';
+
+  @override
+  String get autoMatchOffForServer => 'Desativado neste servidor';
+
+  @override
+  String get autoMatchOffStatus => 'Associação auto desativada';
 }

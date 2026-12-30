@@ -755,6 +755,29 @@ class _SourcePageState extends State<SourcePage> {
                     onPressed: canScan ? () => files.scan(scannable) : null,
                   ),
                 if (files != null)
+                  () {
+                    final globalOn = files.library.autoMatchGlobalEnabled;
+                    final serverOn = files.library.autoMatchSourceEnabled(
+                      source.id,
+                    );
+                    return SourceRowAction(
+                      key: ValueKey('source-auto-match-${source.id}'),
+                      label: l.autoMatchMedia,
+                      subtitle: globalOn ? null : l.autoMatchOffInSettings,
+                      icon: AppIcons.scan,
+                      switchValue: globalOn ? serverOn : false,
+                      closeOnActivate: false,
+                      onPressed: globalOn
+                          ? () => unawaited(
+                              files.library.setAutoMatchSource(
+                                source.id,
+                                !serverOn,
+                              ),
+                            )
+                          : null,
+                    );
+                  }(),
+                if (files != null)
                   SourceRowAction(
                     key: ValueKey('source-add-file-${source.id}'),
                     label: l.addFileSourceShort,

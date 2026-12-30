@@ -6622,6 +6622,25 @@ class AppLocalizationsJa extends AppLocalizations {
   String get videoCacheUnavailable => '利用できません';
 
   @override
+  String get videoCacheAuto => '自動（推奨）';
+
+  @override
+  String get videoCacheAutoDescription =>
+      'デバイスの空き容量に合わせて調整します。上限に達すると、長期間使われていない動画データから自動的に削除されます。';
+
+  @override
+  String get videoCacheFree => 'デバイスの空き容量';
+
+  @override
+  String get videoCacheActiveLimit => '現在有効な上限';
+
+  @override
+  String get videoCacheLowSpace => 'デバイスの空き容量が少ないため、キャッシュを自動的に縮小しました。';
+
+  @override
+  String get videoCachePaused => 'デバイスの空き容量が少ないため、キャッシュを一時停止しています。再生には影響しません。';
+
+  @override
   String get plInfoDynamicRange => '元のダイナミックレンジ';
 
   @override
@@ -8570,4 +8589,38 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get serverMetadataFallbackDescription =>
       'サーバーにポスター・あらすじ・評価・キャストがない場合、自動で補完します。';
+
+  @override
+  String get scrapePolicySection => '取得ポリシー';
+
+  @override
+  String get scrapeStorageSection => 'ストレージ管理';
+
+  @override
+  String get autoFetchMediaInfo => 'メディア情報を自動取得';
+
+  @override
+  String get autoFetchMediaInfoDescription => '映画やテレビ番組のポスターやあらすじなどを自動で一致させます。';
+
+  @override
+  String get serverMetadataFallbackPausedByGlobal => '全体設定がオフの間は自動補完を行いません。';
+
+  @override
+  String get autoFetchPausedTitle => '自動取得はオフです';
+
+  @override
+  String get autoFetchPausedDescription =>
+      'すべてのサーバーとファイルソースの自動一致が一時停止されます。既存の資料、サーバー情報、手動一致、再生には影響しません。';
+
+  @override
+  String get autoMatchMedia => 'メディアを自動一致';
+
+  @override
+  String get autoMatchOffInSettings => '設定でオフ';
+
+  @override
+  String get autoMatchOffForServer => 'このサーバーでオフ';
+
+  @override
+  String get autoMatchOffStatus => '自動一致オフ';
 }

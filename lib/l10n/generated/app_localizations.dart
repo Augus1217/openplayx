@@ -12340,6 +12340,42 @@ abstract class AppLocalizations {
   /// **'Unavailable'**
   String get videoCacheUnavailable;
 
+  /// No description provided for @videoCacheAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic (recommended)'**
+  String get videoCacheAuto;
+
+  /// No description provided for @videoCacheAutoDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjusts to the free space on this device. Least recently used video data is removed automatically when full.'**
+  String get videoCacheAutoDescription;
+
+  /// No description provided for @videoCacheFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Free space on this device'**
+  String get videoCacheFree;
+
+  /// No description provided for @videoCacheActiveLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Limit in effect'**
+  String get videoCacheActiveLimit;
+
+  /// No description provided for @videoCacheLowSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'This device is low on space, so the cache was reduced automatically.'**
+  String get videoCacheLowSpace;
+
+  /// No description provided for @videoCachePaused.
+  ///
+  /// In en, this message translates to:
+  /// **'This device is low on space, so caching is paused. Playback is not affected.'**
+  String get videoCachePaused;
+
   /// No description provided for @plInfoDynamicRange.
   ///
   /// In en, this message translates to:
@@ -15813,6 +15849,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Automatically fill in missing posters, overviews, ratings, or cast when your server doesn\'t have them.'**
   String get serverMetadataFallbackDescription;
+
+  /// No description provided for @scrapePolicySection.
+  ///
+  /// In en, this message translates to:
+  /// **'Matching policy'**
+  String get scrapePolicySection;
+
+  /// No description provided for @scrapeStorageSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage'**
+  String get scrapeStorageSection;
+
+  /// No description provided for @autoFetchMediaInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatically fetch media info'**
+  String get autoFetchMediaInfo;
+
+  /// No description provided for @autoFetchMediaInfoDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatically match posters, synopses, and details for movies and TV shows.'**
+  String get autoFetchMediaInfoDescription;
+
+  /// No description provided for @serverMetadataFallbackPausedByGlobal.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic fallback is paused while global fetching is off.'**
+  String get serverMetadataFallbackPausedByGlobal;
+
+  /// No description provided for @autoFetchPausedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic fetching is off'**
+  String get autoFetchPausedTitle;
+
+  /// No description provided for @autoFetchPausedDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic matching is paused for all servers and file sources. Existing metadata, server info, manual matching, and playback are unaffected.'**
+  String get autoFetchPausedDescription;
+
+  /// No description provided for @autoMatchMedia.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-match media'**
+  String get autoMatchMedia;
+
+  /// No description provided for @autoMatchOffInSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Off in Settings'**
+  String get autoMatchOffInSettings;
+
+  /// No description provided for @autoMatchOffForServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Off for this server'**
+  String get autoMatchOffForServer;
+
+  /// No description provided for @autoMatchOffStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-match off'**
+  String get autoMatchOffStatus;
 }
 
 class _AppLocalizationsDelegate

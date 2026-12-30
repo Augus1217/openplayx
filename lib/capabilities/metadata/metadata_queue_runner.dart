@@ -12,6 +12,7 @@ import '../../core/capabilities/source_capability.dart';
 import '../../data/analytics/analytics_service.dart';
 import '../../data/analytics/failure_category.dart';
 import '../../data/library/library_work_executor.dart';
+import '../../data/metadata/auto_match_policy.dart';
 import '../../data/metadata/metadata_queue.dart';
 import '../../data/metadata/metadata_retry_policy.dart';
 import '../../data/metadata/metadata_reconciler.dart';
@@ -177,7 +178,12 @@ class MetadataQueueRunner {
           !_stopped &&
           _owner != null &&
           _activeMedia == media &&
-          queue.owns(media, _owner!),
+          queue.owns(media, _owner!) &&
+          AutoMatchPolicy.isMediaAllowed(
+            library.db,
+            library.configuration,
+            media,
+          ),
     );
     return _service!;
   }
@@ -202,7 +208,11 @@ class MetadataQueueRunner {
         index < maxItems && DateTime.now().isBefore(until);
         index++
       ) {
-        if (_stopped || library.isClosing) break;
+        if (_stopped ||
+            library.isClosing ||
+            !AutoMatchPolicy.globalEnabled(library.metadata)) {
+          break;
+        }
         final work = await library.writer.write(_claim, (
           owner,
           allowOnline,
@@ -210,6 +220,15 @@ class MetadataQueueRunner {
         ));
         if (work == null) break;
         final media = work['media_id'] as String;
+        if (!AutoMatchPolicy.isMediaAllowed(
+          library.db,
+          library.configuration,
+          media,
+        )) {
+          await _finish(media, owner, 'cancelled', error: 'cancelled');
+          library.notifyChanged();
+          continue;
+        }
         _activeMedia = media;
         try {
           await _process(
@@ -296,7 +315,10 @@ class MetadataQueueRunner {
   }
 
   bool _valid(String media, String owner) =>
-      !_stopped && !library.isClosing && queue.owns(media, owner);
+      !_stopped &&
+      !library.isClosing &&
+      queue.owns(media, owner) &&
+      AutoMatchPolicy.isMediaAllowed(library.db, library.configuration, media);
 
   Future<void> _fallbackCover(
     String media,
@@ -339,6 +361,13 @@ class MetadataQueueRunner {
     (String, int, ArtworkDescriptor, String?) a,
   ) {
     final (media, revision, image, pendingJob) = a;
+    if (!AutoMatchPolicy.isMediaAllowed(
+      scope.library,
+      scope.configuration,
+      media,
+    )) {
+      return;
+    }
     final metadata = scope.get<LibraryService>().metadata;
     final applied = metadata.apply(
       media,
@@ -1140,6 +1169,13 @@ class MetadataQueueRunner {
     (String media, MetadataRecord record, int authority) a,
   ) {
     final (media, record, authority) = a;
+    if (!AutoMatchPolicy.isMediaAllowed(
+      scope.library,
+      scope.configuration,
+      media,
+    )) {
+      return;
+    }
     final repo = scope.get<LibraryService>().metadata;
     repo.apply(
       media,

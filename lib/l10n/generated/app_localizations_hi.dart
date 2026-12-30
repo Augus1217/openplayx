@@ -6966,6 +6966,27 @@ class AppLocalizationsHi extends AppLocalizations {
   String get videoCacheUnavailable => 'उपलब्ध नहीं';
 
   @override
+  String get videoCacheAuto => 'अपने-आप (सुझाया गया)';
+
+  @override
+  String get videoCacheAutoDescription =>
+      'डिवाइस की खाली जगह के हिसाब से बदलता है। कैश भर जाने पर सबसे लंबे समय से इस्तेमाल न हुआ वीडियो डेटा अपने-आप हट जाता है।';
+
+  @override
+  String get videoCacheFree => 'डिवाइस में खाली जगह';
+
+  @override
+  String get videoCacheActiveLimit => 'अभी लागू सीमा';
+
+  @override
+  String get videoCacheLowSpace =>
+      'डिवाइस में जगह कम है, इसलिए कैश अपने-आप छोटा कर दिया गया है।';
+
+  @override
+  String get videoCachePaused =>
+      'डिवाइस में जगह कम है, इसलिए कैश करना रोक दिया गया है। प्लेबैक पर कोई असर नहीं पड़ेगा।';
+
+  @override
   String get plInfoDynamicRange => 'स्रोत की डायनैमिक रेंज';
 
   @override
@@ -9016,4 +9037,41 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get serverMetadataFallbackDescription =>
       'सर्वर पर पोस्टर, विवरण, रेटिंग या कलाकार न होने पर अपने आप ऑनलाइन भरें।';
+
+  @override
+  String get scrapePolicySection => 'प्राप्ति नीति';
+
+  @override
+  String get scrapeStorageSection => 'स्टोरेज प्रबंधन';
+
+  @override
+  String get autoFetchMediaInfo =>
+      'मीडिया जानकारी स्वचालित रूप से प्राप्त करें';
+
+  @override
+  String get autoFetchMediaInfoDescription =>
+      'फ़िल्मों और टीवी शो के पोस्टर, सारांश और विवरण स्वचालित रूप से मिलाएँ।';
+
+  @override
+  String get serverMetadataFallbackPausedByGlobal =>
+      'वैश्विक प्राप्ति बंद रहने पर स्वचालित पूरक रुका रहता है।';
+
+  @override
+  String get autoFetchPausedTitle => 'स्वचालित प्राप्ति बंद है';
+
+  @override
+  String get autoFetchPausedDescription =>
+      'सभी सर्वर और फ़ाइल स्रोतों के लिए स्वचालित मिलान रुका हुआ है। मौजूदा जानकारी, सर्वर मेटाडेटा, मैन्युअल मिलान और प्लेबैक प्रभावित नहीं होते।';
+
+  @override
+  String get autoMatchMedia => 'मीडिया स्वचालित रूप से मिलाएँ';
+
+  @override
+  String get autoMatchOffInSettings => 'सेटिंग्स में बंद';
+
+  @override
+  String get autoMatchOffForServer => 'इस सर्वर के लिए बंद';
+
+  @override
+  String get autoMatchOffStatus => 'ऑटो-मैच बंद';
 }

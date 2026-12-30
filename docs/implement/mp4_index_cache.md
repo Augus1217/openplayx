@@ -1,15 +1,14 @@
 # Persistent SMB video cache
 
 SMB playback uses one device-local disk pool for MP4 indexes (`moov`), consumed
-video ranges and SMB pipeline read-ahead, including bytes not yet watched. The
-default quota is 512 MiB. Settings → Video cache shows usage, offers Off / 128 /
-256 / 512 MiB / 1 / 2 / 4 GiB, and provides a confirmed clear action. Reducing the
-quota immediately evicts the least recently used blocks; Off empties the pool
-and disables preparation and further cache writes.
+video ranges and SMB pipeline read-ahead, including bytes not yet watched. Its
+size, eviction order, protection of free space and read-ahead are described in
+[video_cache.md](video_cache.md). Settings → Video cache also offers a confirmed
+clear action; Off empties the pool and disables preparation and further writes.
 
 The pool lives in the app cache directory under `video-pool-v1`. Its SQLite
 index and binary blocks survive ordinary app exits and restarts. There is no
-disk TTL: blocks remain until LRU eviction, explicit clearing, source version
+disk TTL: blocks remain until eviction, explicit clearing, source version
 invalidation or operating-system cache removal. All accounts and sources share
 the size limit, while their cached contents are isolated by a hashed account /
 source / credential namespace. File paths and credentials are not stored in

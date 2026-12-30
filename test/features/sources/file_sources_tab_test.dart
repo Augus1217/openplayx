@@ -291,4 +291,79 @@ void main() {
       },
     );
   }
+
+  testWidgets(
+    'P0-03 & P0-08: server and file-source menus toggle auto-match, show parent block reason, and stop scraping indicator',
+    (tester) async {
+      final db = sqlite3.openInMemory();
+      final cfg = sqlite3.openInMemory();
+      final service = LibraryService(db, configuration: cfg, startSync: false);
+      addTearDown(() {
+        service.close();
+        cfg.dispose();
+        db.dispose();
+      });
+      final fsId = service.addFileSource('s', root: '/movies', name: 'Movies');
+
+      await tester.pumpWidget(
+        TestApp(
+          home: SourcePage(manager: _BrowseSources(), library: service),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Expand NAS row to reveal Movies file source.
+      await tester.tap(find.text('NAS'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(ValueKey('file-source-$fsId')), findsOneWidget);
+
+      // Open child file-source menu and toggle auto-match OFF.
+      await tester.tap(find.byKey(ValueKey('file-source-menu-$fsId')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(ValueKey('file-source-auto-match-$fsId')), findsOneWidget);
+      await tester.tap(find.byKey(ValueKey('file-source-auto-match-$fsId')));
+      await tester.pumpAndSettle();
+
+      expect(service.autoMatchFileSourceEnabled(fsId), isFalse);
+      // Status shows explicit Auto-match off state.
+      final statusText = tester.widget<Text>(
+        find.byKey(ValueKey('file-source-status-$fsId')),
+      );
+      expect(statusText.data, contains('已关闭自动匹配'));
+
+      // Toggle child back ON, then close menu and disable parent server.
+      await tester.tap(find.byKey(ValueKey('file-source-auto-match-$fsId')));
+      await tester.pumpAndSettle();
+      expect(service.autoMatchFileSourceEnabled(fsId), isTrue);
+      // Dismiss menu by tapping outside.
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+
+      // Open parent server menu and toggle server auto-match OFF.
+      await tester.tap(find.byKey(const ValueKey('source-menu-s')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('source-auto-match-s')));
+      await tester.pumpAndSettle();
+      expect(service.autoMatchSourceEnabled('s'), isFalse);
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+
+      // Child menu now shows "Off for this server" and is disabled.
+      await tester.tap(find.byKey(ValueKey('file-source-menu-$fsId')));
+      await tester.pumpAndSettle();
+      expect(find.text('已在此服务器关闭'), findsOneWidget);
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+
+      // Disable global: server menu shows "Off in Settings".
+      await service.setAutoMatchGlobal(false);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('source-menu-s')));
+      await tester.pumpAndSettle();
+      expect(find.text('已在设置中关闭'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpAndSettle();
+    },
+  );
 }

@@ -6452,6 +6452,24 @@ class AppLocalizationsZh extends AppLocalizations {
   String get videoCacheUnavailable => '暂不可用';
 
   @override
+  String get videoCacheAuto => '自动（推荐）';
+
+  @override
+  String get videoCacheAutoDescription => '根据设备可用空间动态调整；缓存满时自动清除最久未使用的视频缓存。';
+
+  @override
+  String get videoCacheFree => '设备可用空间';
+
+  @override
+  String get videoCacheActiveLimit => '当前生效上限';
+
+  @override
+  String get videoCacheLowSpace => '设备空间不足，已自动缩小缓存。';
+
+  @override
+  String get videoCachePaused => '设备空间不足，已暂停缓存，不影响播放。';
+
+  @override
   String get plInfoDynamicRange => '片源动态范围';
 
   @override
@@ -8327,6 +8345,40 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get serverMetadataFallbackDescription => '服务器缺少封面、简介、评分或演员信息时，自动联网补全。';
+
+  @override
+  String get scrapePolicySection => '获取策略';
+
+  @override
+  String get scrapeStorageSection => '存储管理';
+
+  @override
+  String get autoFetchMediaInfo => '自动获取影视资料';
+
+  @override
+  String get autoFetchMediaInfoDescription => '自动匹配电影、电视剧的封面、简介等资料。';
+
+  @override
+  String get serverMetadataFallbackPausedByGlobal => '全局关闭时不执行自动补全。';
+
+  @override
+  String get autoFetchPausedTitle => '自动获取已关闭';
+
+  @override
+  String get autoFetchPausedDescription =>
+      '所有服务器及文件来源的自动匹配均暂停。已有资料、服务器元信息、手动匹配及播放不受影响。';
+
+  @override
+  String get autoMatchMedia => '自动匹配影视资料';
+
+  @override
+  String get autoMatchOffInSettings => '已在设置中关闭';
+
+  @override
+  String get autoMatchOffForServer => '已在此服务器关闭';
+
+  @override
+  String get autoMatchOffStatus => '已关闭自动匹配';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -14776,6 +14828,24 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get videoCacheUnavailable => '暂不可用';
 
   @override
+  String get videoCacheAuto => '自动（推荐）';
+
+  @override
+  String get videoCacheAutoDescription => '根据设备可用空间动态调整；缓存满时自动清除最久未使用的视频缓存。';
+
+  @override
+  String get videoCacheFree => '设备可用空间';
+
+  @override
+  String get videoCacheActiveLimit => '当前生效上限';
+
+  @override
+  String get videoCacheLowSpace => '设备空间不足，已自动缩小缓存。';
+
+  @override
+  String get videoCachePaused => '设备空间不足，已暂停缓存，不影响播放。';
+
+  @override
   String get plInfoDynamicRange => '片源动态范围';
 
   @override
@@ -16651,6 +16721,40 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get serverMetadataFallbackDescription => '服务器缺少封面、简介、评分或演员信息时，自动联网补全。';
+
+  @override
+  String get scrapePolicySection => '获取策略';
+
+  @override
+  String get scrapeStorageSection => '存储管理';
+
+  @override
+  String get autoFetchMediaInfo => '自动获取影视资料';
+
+  @override
+  String get autoFetchMediaInfoDescription => '自动匹配电影、电视剧的封面、简介等资料。';
+
+  @override
+  String get serverMetadataFallbackPausedByGlobal => '全局关闭时不执行自动补全。';
+
+  @override
+  String get autoFetchPausedTitle => '自动获取已关闭';
+
+  @override
+  String get autoFetchPausedDescription =>
+      '所有服务器及文件来源的自动匹配均暂停。已有资料、服务器元信息、手动匹配及播放不受影响。';
+
+  @override
+  String get autoMatchMedia => '自动匹配影视资料';
+
+  @override
+  String get autoMatchOffInSettings => '已在设置中关闭';
+
+  @override
+  String get autoMatchOffForServer => '已在此服务器关闭';
+
+  @override
+  String get autoMatchOffStatus => '已关闭自动匹配';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -23102,6 +23206,24 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get videoCacheUnavailable => '暫時無法使用';
 
   @override
+  String get videoCacheAuto => '自動（建議）';
+
+  @override
+  String get videoCacheAutoDescription => '依裝置可用空間動態調整；快取已滿時，自動清除最久未使用的影片快取。';
+
+  @override
+  String get videoCacheFree => '裝置可用空間';
+
+  @override
+  String get videoCacheActiveLimit => '目前生效上限';
+
+  @override
+  String get videoCacheLowSpace => '裝置空間不足，已自動縮小快取。';
+
+  @override
+  String get videoCachePaused => '裝置空間不足，已暫停快取，不影響播放。';
+
+  @override
   String get plInfoDynamicRange => '片源動態範圍';
 
   @override
@@ -24980,4 +25102,38 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get serverMetadataFallbackDescription => '伺服器缺少封面、簡介、評分或演員資訊時，自動連網補全。';
+
+  @override
+  String get scrapePolicySection => '取得策略';
+
+  @override
+  String get scrapeStorageSection => '儲存管理';
+
+  @override
+  String get autoFetchMediaInfo => '自動取得影視資料';
+
+  @override
+  String get autoFetchMediaInfoDescription => '自動比對電影、影集的封面、簡介等資料。';
+
+  @override
+  String get serverMetadataFallbackPausedByGlobal => '全域關閉時不執行自動補全。';
+
+  @override
+  String get autoFetchPausedTitle => '自動取得已關閉';
+
+  @override
+  String get autoFetchPausedDescription =>
+      '所有伺服器及檔案來源的自動比對均暫停。已有資料、伺服器中繼資料、手動比對及播放不受影響。';
+
+  @override
+  String get autoMatchMedia => '自動比對影視資料';
+
+  @override
+  String get autoMatchOffInSettings => '已在設定中關閉';
+
+  @override
+  String get autoMatchOffForServer => '已在此伺服器關閉';
+
+  @override
+  String get autoMatchOffStatus => '已關閉自動比對';
 }

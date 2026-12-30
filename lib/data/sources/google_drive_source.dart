@@ -10,6 +10,8 @@ class GoogleDriveSource extends CloudFileSource {
     super.session, {
     super.client,
     super.ownsSession,
+    super.cacheNamespace,
+    super.cachePool,
   });
   @override
   String get apiHost => 'www.googleapis.com';

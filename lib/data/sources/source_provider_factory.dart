@@ -28,6 +28,8 @@ SourceCapability createSourceProvider(
           persist: (_) async {},
         ),
     ownsSession: ownsCloudSession,
+    cacheNamespace: cacheNamespace,
+    cachePool: videoCache,
   ),
   SourceKind.dropbox => DropboxSource(
     config,
@@ -38,6 +40,8 @@ SourceCapability createSourceProvider(
           persist: (_) async {},
         ),
     ownsSession: ownsCloudSession,
+    cacheNamespace: cacheNamespace,
+    cachePool: videoCache,
   ),
   SourceKind.googledrive => GoogleDriveSource(
     config,
@@ -48,6 +52,8 @@ SourceCapability createSourceProvider(
           persist: (_) async {},
         ),
     ownsSession: ownsCloudSession,
+    cacheNamespace: cacheNamespace,
+    cachePool: videoCache,
   ),
   SourceKind.local => LocalFolderPlugin(config, background: true),
   SourceKind.smb => SmbPlugin(
@@ -57,12 +63,51 @@ SourceCapability createSourceProvider(
     cacheNamespace: cacheNamespace,
     cachePool: videoCache,
   ),
-  SourceKind.webdav => WebDavPlugin(config, secret),
-  SourceKind.ftp => FtpPlugin(config, secret),
-  SourceKind.sftp => SftpPlugin(config, secret),
-  SourceKind.s3 => S3Plugin(config, secret),
-  SourceKind.plex => PlexPlugin(config, SourceHttp(config, secret)),
-  SourceKind.jellyfin ||
-  SourceKind.emby => JellyfinPlugin(config, SourceHttp(config, secret)),
-  SourceKind.dlna => DlnaPlugin(config),
+  SourceKind.webdav => WebDavPlugin(
+    config,
+    secret,
+    cacheNamespace: cacheNamespace,
+    cachePool: videoCache,
+  ),
+  SourceKind.ftp => FtpPlugin(
+    config,
+    secret,
+    cacheNamespace: cacheNamespace,
+    cachePool: videoCache,
+  ),
+  SourceKind.sftp => SftpPlugin(
+    config,
+    secret,
+    cacheNamespace: cacheNamespace,
+    cachePool: videoCache,
+  ),
+  SourceKind.s3 => S3Plugin(
+    config,
+    secret,
+    cacheNamespace: cacheNamespace,
+    cachePool: videoCache,
+  ),
+  SourceKind.plex => PlexPlugin(
+    config,
+    SourceHttp(
+      config,
+      secret,
+      cacheNamespace: cacheNamespace,
+      cachePool: videoCache,
+    ),
+  ),
+  SourceKind.jellyfin || SourceKind.emby => JellyfinPlugin(
+    config,
+    SourceHttp(
+      config,
+      secret,
+      cacheNamespace: cacheNamespace,
+      cachePool: videoCache,
+    ),
+  ),
+  SourceKind.dlna => DlnaPlugin(
+    config,
+    cacheNamespace: cacheNamespace,
+    cachePool: videoCache,
+  ),
 };

@@ -1240,6 +1240,38 @@ void main() {
       await runtime.dispose();
     }
   });
+
+  test('setPaused suspends metadata scraping during playback and resumes afterward', () async {
+    addToLibrary(library, media);
+    final runtime = MetadataRuntime(
+      library,
+      sources,
+      scheduler: TestScheduler(false),
+      runnerFactory: runner,
+    );
+    try {
+      runtime.setPaused(true);
+      await runtime.start();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(runtime.paused, isTrue);
+      expect(
+        library.metadata.fields(media)['title'],
+        isNot('已识别影片'),
+        reason: 'metadata must not scrape while paused',
+      );
+
+      runtime.setPaused(false);
+      // Wait for debounce (200ms) + batch completion.
+      for (var i = 0; i < 40; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        if (library.metadata.fields(media)['title'] == '已识别影片') break;
+      }
+      expect(runtime.paused, isFalse);
+      expect(library.metadata.fields(media)['title'], '已识别影片');
+    } finally {
+      await runtime.dispose();
+    }
+  });
 }
 
 /// TMDB stand-in whose search titles follow the request language.

@@ -131,13 +131,19 @@ class SourceRowAction {
     required this.onPressed,
     this.key,
     this.destructive = false,
+    this.subtitle,
+    this.switchValue,
+    this.closeOnActivate = true,
   });
 
   final String label;
+  final String? subtitle;
   final IconData icon;
   final VoidCallback? onPressed;
   final Key? key;
   final bool destructive;
+  final bool? switchValue;
+  final bool closeOnActivate;
 }
 
 /// The same discoverable menu for both connection and file-source actions.
@@ -191,6 +197,7 @@ class _SourceActionsMenuState extends State<SourceActionsMenu> {
           MenuItemButton(
             key: action.key,
             autofocus: action == firstEnabled,
+            closeOnActivate: action.closeOnActivate,
             onPressed: enabled ? action.onPressed : null,
             leadingIcon: Icon(
               action.icon,
@@ -201,16 +208,57 @@ class _SourceActionsMenuState extends State<SourceActionsMenu> {
                   ? colors.destructive
                   : colors.popoverForeground,
             ),
-            child: Text(
-              action.label,
-              style: theme.textTheme.small.copyWith(
-                color: action.onPressed == null
-                    ? colors.mutedForeground
-                    : action.destructive
-                    ? colors.destructive
-                    : colors.popoverForeground,
-              ),
-            ),
+            trailingIcon: action.switchValue == null
+                ? null
+                : Padding(
+                    padding: const EdgeInsetsDirectional.only(
+                      start: AppSpacing.md,
+                    ),
+                    child: ExcludeFocus(
+                      child: IgnorePointer(
+                        child: ShadSwitch(
+                          value: action.switchValue!,
+                          enabled: enabled && action.onPressed != null,
+                          onChanged: (_) {},
+                        ),
+                      ),
+                    ),
+                  ),
+            child: action.subtitle == null
+                ? Text(
+                    action.label,
+                    style: theme.textTheme.small.copyWith(
+                      color: action.onPressed == null
+                          ? colors.mutedForeground
+                          : action.destructive
+                          ? colors.destructive
+                          : colors.popoverForeground,
+                    ),
+                  )
+                : Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          action.label,
+                          style: theme.textTheme.small.copyWith(
+                            color: action.onPressed == null
+                                ? colors.mutedForeground
+                                : action.destructive
+                                ? colors.destructive
+                                : colors.popoverForeground,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          action.subtitle!,
+                          style: theme.textTheme.muted.copyWith(fontSize: 12),
+                        ),
+                      ],
+                    ),
+                  ),
           ),
         ],
       ],

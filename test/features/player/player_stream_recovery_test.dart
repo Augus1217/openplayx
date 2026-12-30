@@ -70,6 +70,32 @@ void main() {
       expect(order.last, 'release remux');
     },
   );
+  test('the stream follows the viewer after a pause and a jump, not on opening', () async {
+    final reports = <(int, int, bool)>[];
+    final stream = PlayableStream(
+      Uri.parse('http://localhost/film.mkv'),
+      playhead: (position, duration, {required paused}) =>
+          reports.add((position.inSeconds, duration.inSeconds, paused)),
+    );
+    void at(int seconds, [PlaybackStatus status = PlaybackStatus.playing]) =>
+        backend.value = PlayerSnapshot(
+          status: status,
+          position: Duration(seconds: seconds),
+          duration: const Duration(minutes: 1),
+          canSeek: true,
+        );
+    controller.beginMedia('Test');
+    await controller.openSelection(SourceSelection('Test', stream));
+    at(1);
+    expect(reports, isEmpty); // It may still resume elsewhere.
+    at(2);
+    at(3, PlaybackStatus.paused);
+    at(40, PlaybackStatus.paused);
+    expect(reports, [(3, 60, true), (40, 60, true)]);
+    await controller.releaseStream();
+    at(50);
+    expect(reports, hasLength(2));
+  });
   test('chapters follow the stream that plays', () async {
     List<MediaChapter> chapters(String name) => [
       MediaChapter(Duration.zero, name),

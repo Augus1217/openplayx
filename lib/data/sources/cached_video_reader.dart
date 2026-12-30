@@ -11,9 +11,29 @@ import 'package:smb_connect/src/connect/smb_random_access_file.dart';
 import 'video_cache_pool.dart';
 import '../../core/diagnostics/playback_startup.dart';
 
+/// Follows the reads of one playback, see `VideoCacheSession`.
+abstract interface class VideoReadObserver {
+  /// Around every transfer from the source.
+  void sourceStarted();
+  void sourceFinished(int bytes);
+
+  /// The player got these bytes.
+  void served(int offset, int length, {required bool cached});
+
+  /// Waits for a transfer under way that includes [offset]; false without one.
+  Future<bool> awaitPending(int offset);
+}
+
 /// Lazy source access: cached-only ranges never open an upstream file handle.
 class CachedVideoReader implements RandomAccessFile {
-  CachedVideoReader(this.cache, {required this.open, this.ramp, this.startup});
+  CachedVideoReader(
+    this.cache, {
+    required this.open,
+    this.ramp,
+    this.startup,
+    this.observer,
+  });
+  final VideoReadObserver? observer;
   final PlaybackStartup? startup;
   final VideoCacheFile cache;
   final Future<RandomAccessFile> Function() open;
@@ -39,11 +59,20 @@ class CachedVideoReader implements RandomAccessFile {
     return _source = source is SmbRandomAccessFile
         ? SmbRandomAccessFile(
             source.file,
-            _ObservedController(source.controller, cache, startup),
+            _ObservedController(source.controller, cache, startup, observer),
             0,
             ramp,
           )
         : source;
+  }
+
+  /// Disk failure must not interrupt playback.
+  Future<Uint8List?> _cached(int at, int count) async {
+    try {
+      return await cache.read(at, count);
+    } catch (_) {
+      return null;
+    }
   }
 
   @override
@@ -52,16 +81,17 @@ class CachedVideoReader implements RandomAccessFile {
     RangeError.checkNotNegative(count, 'count');
     if (count == 0 || _position >= cache.length) return Uint8List(0);
     final at = _position;
-    try {
-      final bytes = await cache.read(at, count);
-      if (bytes != null) {
-        _check();
-        _position += bytes.length;
-        startup?.bytes(bytes.length, cached: true);
-        return bytes;
-      }
-    } catch (_) {
-      /* Disk failure must not interrupt playback. */
+    if (observer == null && startup != null) cache.pool.noteRead(cache, at);
+    var cached = await _cached(at, count);
+    if (cached == null && await observer?.awaitPending(at) == true) {
+      cached = await _cached(at, count);
+    }
+    if (cached != null) {
+      _check();
+      _position += cached.length;
+      startup?.bytes(cached.length, cached: true);
+      observer?.served(at, cached.length, cached: true);
+      return cached;
     }
     var wanted = min(count, cache.length - at);
     try {
@@ -74,11 +104,15 @@ class CachedVideoReader implements RandomAccessFile {
     _check();
     if (await source.position() != at) await source.setPosition(at);
     startup?.mark('first_source_read_ms');
-    final bytes = await source.read(wanted);
-    if (source is! SmbRandomAccessFile) {
+    final Uint8List bytes;
+    if (source is SmbRandomAccessFile) {
+      bytes = await source.read(wanted);
+    } else {
+      bytes = await _observed(observer, () => source.read(wanted), (b) => b.length);
       startup?.bytes(bytes.length, cached: false);
     }
     _position += bytes.length;
+    observer?.served(at, bytes.length, cached: false);
     // Touch/reinsert consumed bytes even if an earlier read-ahead block was
     // evicted while it was still in the SMB reader's own memory buffer.
     try {
@@ -130,11 +164,28 @@ class CachedVideoReader implements RandomAccessFile {
       throw UnsupportedError('Read-only video cache');
 }
 
+Future<T> _observed<T>(
+  VideoReadObserver? observer,
+  Future<T> Function() read,
+  int Function(T) size,
+) async {
+  observer?.sourceStarted();
+  var count = 0;
+  try {
+    final result = await read();
+    count = max(0, size(result));
+    return result;
+  } finally {
+    observer?.sourceFinished(count);
+  }
+}
+
 class _ObservedController extends SmbRandomAccessFileController {
-  _ObservedController(this.source, this.cache, this.startup)
+  _ObservedController(this.source, this.cache, this.startup, this.observer)
     : super(source.file, source.tree, source.mode);
   final SmbRandomAccessFileController source;
   final PlaybackStartup? startup;
+  final VideoReadObserver? observer;
   final VideoCacheFile cache;
   @override
   Future<int?> open() => source.open();
@@ -148,7 +199,11 @@ class _ObservedController extends SmbRandomAccessFileController {
   Future<int> read(Uint8List buffer, int offset, int length) async {
     final ticket = cache.pool.generation;
     startup?.mark('first_source_read_ms');
-    final count = await source.read(buffer, offset, length);
+    final count = await _observed(
+      observer,
+      () => source.read(buffer, offset, length),
+      (count) => count,
+    );
     if (count > 0) {
       startup?.bytes(count, cached: false);
       try {

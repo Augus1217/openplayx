@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:sqlite3/sqlite3.dart';
 
 import '../library/library_database.dart';
+import 'auto_match_policy.dart';
 import 'metadata_queue.dart';
 import 'metadata_repository.dart';
 
@@ -20,8 +21,20 @@ abstract final class MetadataReconciler {
     final metadata = MetadataRepository(db, configuration: config);
     final language = metadata.setting('language'),
         tmdbRevision = metadata.setting('tmdbRevision');
+    final globalAutoMatch = AutoMatchPolicy.globalEnabled(metadata);
+    final disabledSources = AutoMatchPolicy.disabledSources(metadata);
+    final disabledFileSources = AutoMatchPolicy.disabledFileSources(metadata);
     final retryRule = metadata.setting('nameRule') != rule;
     final queue = MetadataQueue(db);
+    if (!globalAutoMatch) {
+      LibraryDatabase.transaction(db, () {
+        db.execute(
+          "UPDATE metadata_queue SET state='cancelled',lease_owner=NULL,lease_until=NULL WHERE state IN ('queued','running','waitingConfiguration')",
+        );
+        db.execute('DELETE FROM metadata_dirty');
+      });
+      return 0;
+    }
     var last = '', added = 0;
     while (true) {
       final count = LibraryDatabase.transaction(db, () {
@@ -57,22 +70,41 @@ abstract final class MetadataReconciler {
             revisions[row['source']],
           ]);
         }
+        final allowedInputs = <String, String>{};
+        final disallowedIds = <String>[];
+        for (final id in members) {
+          if (AutoMatchPolicy.isMediaAllowed(
+            db,
+            config,
+            id,
+            global: true,
+            disabledSourceIds: disabledSources,
+            disabledFileSourceIds: disabledFileSources,
+          )) {
+            allowedInputs[id] = MetadataQueue.fingerprint([
+              resources[id] ?? const [],
+              language,
+              tmdbRevision,
+            ]);
+          } else {
+            disallowedIds.add(id);
+          }
+        }
         added += queue.reconcile(
-          {
-            for (final id in members)
-              id: MetadataQueue.fingerprint([
-                resources[id] ?? const [],
-                language,
-                tmdbRevision,
-              ]),
-          },
+          allowedInputs,
           full: false,
           removed: ids.toSet().difference(members),
         );
-        if (retryRule) {
+        if (disallowedIds.isNotEmpty) {
+          db.execute(
+            "UPDATE metadata_queue SET state='cancelled',lease_owner=NULL,lease_until=NULL WHERE media_id IN (SELECT value FROM json_each(?)) AND state IN ('queued','running','waitingConfiguration')",
+            [jsonEncode(disallowedIds)],
+          );
+        }
+        if (retryRule && allowedInputs.isNotEmpty) {
           db.execute(
             "UPDATE metadata_queue SET state='queued',phase=0,attempts=0,next_at=0,error_code=NULL,job_id=NULL,lease_owner=NULL,lease_until=NULL WHERE media_id IN (SELECT value FROM json_each(?)) AND state IN ('unmatched','awaitingSelection','failed') AND NOT EXISTS(SELECT 1 FROM metadata_state s WHERE s.media_id=metadata_queue.media_id AND s.association IS NOT NULL)",
-            [encoded],
+            [jsonEncode(allowedInputs.keys.toList())],
           );
           added += db.updatedRows;
         }

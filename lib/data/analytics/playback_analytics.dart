@@ -64,6 +64,10 @@ class PlaybackAnalytics {
   double _advancedPending = 0;
   static const _playingProofMs = 3000;
   int _discMenu = 0;
+
+  /// Jumps of the viewer that played on, and the time until they did.
+  int _seeks = 0, _seekRecovery = 0;
+  Duration? _seekStarted;
   String? _disc;
 
   /// Too little playback says more about startup than about speed.
@@ -85,6 +89,8 @@ class PlaybackAnalytics {
     _playing = _buffering = _bufferCount = 0;
     _expected = _advanced = _advancedPending = 0;
     _discMenu = 0;
+    _seeks = _seekRecovery = 0;
+    _seekStarted = null;
     _disc = null;
     _frames = null;
     _lastFrames = null;
@@ -147,11 +153,29 @@ class PlaybackAnalytics {
     }
   }
 
+  void _measureSeek(PlayerSnapshot value, Duration now, bool seeking) {
+    if (seeking) {
+      if (_hasPlayed) _seekStarted ??= now;
+      return;
+    }
+    final started = _seekStarted;
+    if (started == null || value.isBuffering) return;
+    _seekStarted = null;
+    // Paused during the jump: nobody waited for it.
+    if (value.status != PlaybackStatus.playing) return;
+    _seeks++;
+    _seekRecovery += (now - started).inMilliseconds;
+  }
+
   Map<String, Object> get _summary => {
     'playback_id': _id!,
     'playing_ms': _playing,
     'buffering_ms': _buffering,
     'buffering_count': _bufferCount,
+    if (_seeks > 0) ...{
+      'seek_count': _seeks,
+      'seek_recovery_ms': _seekRecovery,
+    },
     if (_expected >= _speedSampleMs) ...{
       'expected_media_ms': _expected.round(),
       'advanced_media_ms': _advanced.round(),
@@ -175,10 +199,11 @@ class PlaybackAnalytics {
               .clamp(0, 100),
   };
 
-  void update(PlayerSnapshot value) {
+  void update(PlayerSnapshot value, {bool seeking = false}) {
     if (_id == null) return;
     final now = _clock();
     _measureSpeed(value, now);
+    _measureSeek(value, now, seeking);
     _account(now);
     if (_hasPlayed && value.isBuffering && !_previous.isBuffering) {
       _bufferCount++;

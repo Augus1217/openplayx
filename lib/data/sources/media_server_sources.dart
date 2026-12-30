@@ -19,6 +19,8 @@ import 'playback_warmup.dart';
 import 'source_config.dart';
 import 'source_schema.dart';
 import 'stream_gateway.dart';
+import 'stream_range_reader.dart';
+import 'video_cache_pool.dart';
 import '../../l10n/l10n.dart';
 
 Future<Object?> _decodeLargeMediaJson(String text) =>
@@ -27,8 +29,14 @@ Future<Object?> _decodeLargeMediaJson(String text) =>
 /// Host-owned authenticated network boundary. URLs from a server response must
 /// stay on the configured origin and inside its base path before adding secrets.
 class SourceHttp {
-  SourceHttp(this.config, String token)
-    : _headers = config.kind == SourceKind.plex
+  SourceHttp(
+    this.config,
+    String token, {
+    String cacheNamespace = 'local',
+    VideoCachePool? cachePool,
+  }) : _diskScope = '$cacheNamespace/${config.kind.name}/${config.id}',
+       _videoCache = cachePool ?? VideoCachePool.shared,
+       _headers = config.kind == SourceKind.plex
           ? {
               'X-Plex-Token': token,
               'X-Plex-Client-Identifier': 'openplayx-${config.id}',
@@ -46,6 +54,8 @@ class SourceHttp {
               'Accept': 'application/json',
             };
   final SourceConfig config;
+  final String _diskScope;
+  final VideoCachePool _videoCache;
   final Map<String, String> _headers;
   bool _closed = false;
   final _connections = <_SourceHttpConnection>{};
@@ -478,6 +488,8 @@ class SourceHttp {
     String path, {
     Map<String, String> query = const {},
     String? filename,
+    int? contentLength,
+    Object? cacheVersion,
   }) async {
     var warmUse = 'ready';
     if (_spare == null) {
@@ -497,8 +509,57 @@ class SourceHttp {
         ? spare
         : await _connect(playback: true);
     try {
+      final targetUri = uri(path, query, connection.address);
+      if (_videoCache.enabled &&
+          contentLength != null &&
+          contentLength > 0 &&
+          cacheVersion != null) {
+        final cachePath = query['MediaSourceId'] != null
+            ? '$path#${query['MediaSourceId']}'
+            : path;
+        VideoCacheFile? disk;
+        try {
+          disk = await _videoCache.file(
+            scope: _diskScope,
+            path: cachePath,
+            version: [cachePath, cacheVersion, contentLength],
+            length: contentLength,
+          );
+        } catch (_) {
+          disk = null;
+        }
+        if (disk != null) {
+          final cached = await openCachedVideoStream(
+            cacheFile: disk,
+            config: config,
+            length: contentLength,
+            filename: filename,
+            startup: PlaybackStartup.current,
+            openSource: () => Future.value(
+              httpRangeRandomAccessFile(
+                client: connection.client,
+                uri: targetUri,
+                length: contentLength,
+                timeout: Duration(seconds: config.requestTimeoutSeconds),
+                headers: _headers,
+              ),
+            ),
+          );
+          return PlayableStream(
+            cached.uri,
+            playhead: cached.playhead,
+            release: () async {
+              try {
+                await cached.release();
+              } finally {
+                connection.close();
+              }
+            },
+          );
+        }
+      }
       final stream = await StreamGateway.http(
-        uri(path, query, connection.address),
+        targetUri,
         _headers,
         filename: filename,
         sharedClient: connection.client,
@@ -1250,6 +1311,8 @@ class JellyfinPlugin
             'PlaySessionId': ?sessionId,
           },
           filename: 'media.${source['Container'] ?? 'bin'}',
+          contentLength: (source['Size'] as num?)?.toInt(),
+          cacheVersion: source['ETag'] ?? item?['Etag'],
         );
       } else {
         final raw = source['TranscodingUrl'] as String?;
@@ -1298,6 +1361,7 @@ class JellyfinPlugin
       handle = PlayableStream(
         opened.uri,
         playbackMethod: method,
+        playhead: opened.playhead,
         fallback: !fallback && method == 'DirectPlay'
             ? () => _playback(
                 id,
@@ -1554,9 +1618,12 @@ class JellyfinPlugin
       '${item['MediaType'] == 'Audio' ? 'Audio' : 'Videos'}/$id/stream',
       query: {'Static': 'true', 'MediaSourceId': selected['Id'] as String},
       filename: 'media.${selected['Container'] ?? item['Container'] ?? 'bin'}',
+      contentLength: (selected['Size'] as num?)?.toInt(),
+      cacheVersion: selected['ETag'] ?? item['Etag'],
     );
     return PlayableStream(
       stream.uri,
+      playhead: stream.playhead,
       lighter: item['MediaType'] != 'Video'
           ? null
           : (lines) => _lighter(id, item, '${selected['Id']}', lines),
@@ -2042,7 +2109,12 @@ class PlexPlugin
     if (parts.length > 1) {
       throw PluginException('unsupported', appStrings.errMultiPartUnsupported);
     }
-    final opened = await http.stream(parts.single['key'] as String);
+    final singlePart = parts.single;
+    final opened = await http.stream(
+      singlePart['key'] as String,
+      contentLength: (singlePart['size'] as num?)?.toInt(),
+      cacheVersion: singlePart['id'] ?? singlePart['file'],
+    );
     final metadata = json['MediaContainer']['Metadata'] as List;
     final ratingKey = metadata.length == 1
         ? (metadata.single as Map)['ratingKey']?.toString()
@@ -2085,6 +2157,7 @@ class PlexPlugin
     return PlayableStream(
       opened.uri,
       playbackMethod: playbackMethod,
+      playhead: opened.playhead,
       fallback: fallback,
       lighter: lighter,
       progress: (at, length, {required paused, required completed}) async {

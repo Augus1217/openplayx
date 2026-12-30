@@ -22,16 +22,17 @@ class Cache extends VideoCachePool {
   int used = 4 * 1024 * 1024,
       limit = VideoCachePool.defaultLimitBytes,
       clears = 0;
+  int? free = 40 * 1024 * 1024 * 1024;
   bool fail = false;
   final events = StreamController<void>.broadcast();
   @override
   Stream<void> get changes => events.stream;
   @override
-  Future<VideoCacheStats> stats() async => VideoCacheStats(used, limit, 1);
+  Future<VideoCacheStats> stats() async => VideoCacheStats(used, limit, 1, freeBytes: free);
   @override
   Future<void> setLimit(int bytes) async {
-    limit = bytes;
-    used = min(used, bytes);
+    limit = bytes < 0 ? 2 * 1024 * 1024 * 1024 : bytes;
+    used = min(used, limit);
     events.add(null);
   }
 
@@ -77,7 +78,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('512 MB'), findsOneWidget);
+      expect(find.text('自动（推荐）'), findsOneWidget);
+      expect(find.text('40.0 GB'), findsOneWidget);
+      expect(find.text('2.0 GB'), findsOneWidget);
       expect(find.text('4.0 MB'), findsOneWidget);
       final row = tester.widget<SettingsChoiceRow<int>>(
         find.byKey(const ValueKey('video-cache-limit')),
@@ -86,6 +89,20 @@ void main() {
       await tester.pumpAndSettle();
       expect(configuration.videoCacheQuotaMb(), 1024);
       expect(find.text('1 GB'), findsOneWidget);
+      cache
+        ..free = 1200 * 1024 * 1024
+        ..limit = 176 * 1024 * 1024
+        ..events.add(null);
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+      expect(find.text('176.0 MB'), findsOneWidget);
+      expect(find.text('设备空间不足，已自动缩小缓存。'), findsOneWidget);
+      cache
+        ..limit = 0
+        ..events.add(null);
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+      expect(find.text('设备空间不足，已暂停缓存，不影响播放。'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('video-cache-clear')));
       await tester.pumpAndSettle();
       expect(find.text('清理视频缓存？'), findsOneWidget);
@@ -101,7 +118,10 @@ void main() {
       }
       await tester.pumpAndSettle();
       expect(cache.clears, 1);
-      expect(find.text('0 B'), findsOneWidget);
+      expect(
+        tester.widget<Text>(find.byKey(const ValueKey('video-cache-used'))).data,
+        '0 B',
+      );
       expect(find.text('视频缓存已清理。'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     });

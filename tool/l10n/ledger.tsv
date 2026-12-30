@@ -2036,6 +2036,12 @@ videoCacheCleared	a3d8206dc	af51c62a7	a3f7a5fe8	a15b404e1	af7f10f7d	a82ea3ff9	ab
 videoCacheClearFailed	ad8e65abb	a5adfe332	a1da47f39	aa427c2ea	afc41b3c9	a55710c40	a881e048d	af742a0aa	a2ecf74a2
 videoCacheDisabled	a0dda0f79	ac0566155	aab76b1bd	a78c50673	a20039438	ac10d8118	a313fc4b0	a4aff7ce0	abd6ef508
 videoCacheUnavailable	a8b0e10f1	aa8131b00	a06e83adf	a4d0b2092	a0d91681c	aca348178	af7e4cc02	adb907ece	ae169039a
+videoCacheAuto	ab18d16b2	aaab5f59e	a9240d65c	a5c20d589	a278dfb62	a278dfb62	afd20516f	a5abb31bd	a0227799f
+videoCacheAutoDescription	a6dc82ed8	a3ac8850d	ad74f68b0	ade0cd9f4	aed7cd164	a83bb7529	a6bb9f43a	a4f505a6e	a1b93a0d7
+videoCacheFree	a193fda79	a635d5232	a8b634a83	a54a8e10e	a2b799676	abaccb05b	ad962c5af	a02a64244	a3f409a09
+videoCacheActiveLimit	a5352f7d0	a69d4067c	a055b0592	a4f90315b	abd67d991	a40bcc454	a28ddd3bb	aa95a2cc7	a250771f2
+videoCacheLowSpace	ab915c809	a4eba6448	a98673590	a7cb499a6	ac05de566	a0025fb9c	a4ccd32d9	a9fb3b891	adffb0272
+videoCachePaused	a580f3b6b	a07f1bb86	a1495c047	a9ed6a3ef	aff53d898	a9b4122a7	a6080b3fb	a0c5c2e09	a348d6564
 plInfoDynamicRange	a10f2cee2	ac03510a1	a53c58186	a2840d20e	aab928960	ad5499fc9	a5f014aa4	afc8cc84a	ab7b506b4
 plInfoVideoOutput	ab9a1ee73	a6eb6d4e9	a63d3e9ac	ab13bff4e	afc2419f1	a96bf60d3	a759355a3	ac22b8f39	acdfb1e38
 plInfoRenderer	afdb53991	a0c77688a	a5dcfd260	a1a0953eb	ab5e8e2b8	ab5e8e2b8	a78e684bc	a09e43118	a6b3b6778
@@ -2615,3 +2621,14 @@ serverMetadataPriorityServer	ae22f3075	aaa6f65b3	a58cc885d	a2b32f8d3	adbb5d934	a
 serverMetadataPriorityApp	a4492c8ea	a7e42c6ac	abd700887	a5f94d1de	a2466c98f	a7b2a65ac	a3a35a246	a7edfe394	a4118e3be
 serverMetadataFallback	a4f534ac2	afa2bfa32	af97c2f23	a6bec4306	a56cdac64	a50e67ca4	a7ac48dc4	a93a706e6	a12a8fde3
 serverMetadataFallbackDescription	a7a6c855d	a635d4fba	ab66b97f7	a1d2c5eea	a0c88d4dc	a81d9b355	aea3d9573	a8cac63ca	aa39ebb54
+scrapePolicySection	a153ee1f2	ade618d54	a4a964f39	a75f8e4e2	a05a5dbfb	a5eb2c64b	a4088f654	abade1954	a7262e0c8
+scrapeStorageSection	a0d06d372	a80e1dca6	af5792c42	a7687cea3	a25755ada	a25f4f050	aa27371d5	a409c2bd1	aa41d2f7e
+autoFetchMediaInfo	ab7585a3c	ae083379e	af38e342a	a262fb1bc	ad195aedc	ae870ea90	ac3f7a707	ad3fd0521	a4b0746f5
+autoFetchMediaInfoDescription	ab0dcad5a	a1ed1fd50	a52612336	a88234560	aaf317031	a3213167b	accf5caed	ac38b46cb	a477f3e8f
+serverMetadataFallbackPausedByGlobal	a9af6a485	a4b8ebbd1	a7041fded	aa64318ab	ade182f95	adc747893	af4fde859	a63a2791f	a867f9aa9
+autoFetchPausedTitle	a1a30679d	a85919b50	a9a8fa32b	a1ee46e5e	a61738f6a	af5cb2591	a1c98ca19	a130b6114	ac544bb9c
+autoFetchPausedDescription	a25305f0e	aaad2ea38	a1be1b3b5	a7921c13f	a1c99fb7d	add463c1a	a571a87b7	ae7acb815	a63840b61
+autoMatchMedia	ac2dde50f	a4a24bcfe	a99ae7faf	a486223ee	a98ea68fc	a6c10a708	a876a573d	a3d275f54	a6f08460a
+autoMatchOffInSettings	a2d5ec400	ac315cf38	a58b7f077	aea1f4f35	ad6a290f0	a5cd7f04c	abec7e0e7	aa9470c42	ab093a139
+autoMatchOffForServer	aa1c49cd2	a7ca1eae6	ab968d937	a7746c1ca	a3954298d	a9659329f	a9f2a7a33	a4350c0f6	adf63db71
+autoMatchOffStatus	af7549a96	a7ebe91f3	a9f1cbde2	a0b3687c6	a2efee8c9	aabdb220e	a2755b4a7	a434a2f9c	a76534318

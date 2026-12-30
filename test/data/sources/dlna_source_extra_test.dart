@@ -1,10 +1,12 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
 import 'package:openplayx/data/sources/dlna_source.dart';
 import 'package:openplayx/data/sources/source_config.dart';
+import 'package:openplayx/data/sources/video_cache_pool.dart';
 
 void main() {
   late HttpServer server;
@@ -235,5 +237,108 @@ void main() {
       'i:aud1',
     ]);
     expect(browsePage.entries.last.size, 50000);
+  });
+
+  test('DlnaPlugin caches range-capable HTTP media in VideoCachePool and serves repeat seeks locally', () async {
+    final payload = Uint8List.fromList(List.generate(128 * 1024, (i) => i % 251));
+    var getCount = 0;
+    final mediaServer = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => mediaServer.close(force: true));
+    mediaServer.listen((req) async {
+      req.response.headers.set(HttpHeaders.acceptRangesHeader, 'bytes');
+      if (req.method == 'HEAD') {
+        req.response.statusCode = HttpStatus.ok;
+        req.response.headers.contentLength = payload.length;
+        await req.response.close();
+        return;
+      }
+      getCount++;
+      final range = req.headers.value(HttpHeaders.rangeHeader);
+      var start = 0;
+      var end = payload.length - 1;
+      if (range != null && range.startsWith('bytes=')) {
+        final parts = range.substring(6).split('-');
+        start = int.parse(parts[0]);
+        if (parts.length > 1 && parts[1].isNotEmpty) {
+          end = int.parse(parts[1]).clamp(start, payload.length - 1);
+        }
+        req.response.statusCode = HttpStatus.partialContent;
+        req.response.headers.set(
+          HttpHeaders.contentRangeHeader,
+          'bytes $start-$end/${payload.length}',
+        );
+      } else {
+        req.response.statusCode = HttpStatus.ok;
+      }
+      req.response.headers.contentLength = end - start + 1;
+      req.response.add(payload.sublist(start, end + 1));
+      await req.response.close();
+    });
+
+    final didl = '''
+<DIDL-Lite xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <item id="vid_cached">
+    <dc:title>OldMovie.mpg</dc:title>
+    <res protocolInfo="http-get:*:video/mpeg:*" size="${payload.length}">http://127.0.0.1:${mediaServer.port}/OldMovie.mpg</res>
+  </item>
+</DIDL-Lite>''';
+    final escaped = const HtmlEscape().convert(didl);
+    browseXml =
+        '''
+<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/">
+  <s:Body><u:BrowseResponse xmlns:u="urn:schemas-upnp-org:service:ContentDirectory:1">
+    <Result>$escaped</Result>
+    <NumberReturned>1</NumberReturned>
+    <TotalMatches>1</TotalMatches>
+  </u:BrowseResponse></s:Body>
+</s:Envelope>''';
+
+    final cacheDir = await Directory.systemTemp.createTemp('opx-dlna-cache-');
+    addTearDown(() async {
+      if (await cacheDir.exists()) await cacheDir.delete(recursive: true);
+    });
+    final pool = VideoCachePool(
+      directory: () async => cacheDir,
+      limitBytes: 16 * 1024 * 1024,
+    );
+    addTearDown(pool.close);
+
+    final plugin = DlnaPlugin(config(), cachePool: pool);
+    addTearDown(plugin.dispose);
+    final ctx = CallContext.forInstance('dlna-1');
+
+    final stream = await plugin.resolve(
+      const ResolveRequest(ResourceRef('dlna-1', 'i:vid_cached')),
+      ctx,
+    );
+    addTearDown(stream.release);
+    // Routed through local StreamGateway with active VideoCacheSession read-ahead.
+    expect(stream.uri.port, isNot(mediaServer.port));
+    expect(stream.playhead, isNotNull);
+
+    final http = HttpClient();
+    addTearDown(() => http.close(force: true));
+
+    Future<List<int>> fetchRange(int start, int end) async {
+      final req = await http.getUrl(stream.uri);
+      req.headers.set(HttpHeaders.rangeHeader, 'bytes=$start-$end');
+      final res = await req.close();
+      expect(res.statusCode, HttpStatus.partialContent);
+      return res.expand((c) => c).toList();
+    }
+
+    // First read fetches from DLNA server and populates VideoCachePool.
+    final first = await fetchRange(0, 65535);
+    expect(first, payload.sublist(0, 65536));
+    expect(getCount, 1);
+
+    // Second read of the same range is served entirely from local disk cache.
+    final second = await fetchRange(0, 65535);
+    expect(second, payload.sublist(0, 65536));
+    expect(getCount, 1);
+
+    // Cache stats reflect the stored DLNA blocks.
+    final stats = await pool.stats();
+    expect(stats.bytes, greaterThan(0));
   });
 }

@@ -142,6 +142,15 @@ typedef PlaybackProgressReport = Future<void> Function(
   required bool completed,
 });
 
+/// Where the player is, every few seconds and after a jump, for a stream that
+/// prepares what comes next. Unlike [PlaybackProgressReport] it stays on this
+/// device.
+typedef PlayheadReport = void Function(
+  Duration position,
+  Duration duration, {
+  required bool paused,
+});
+
 class PlayableStream {
   PlayableStream(
     this.uri, {
@@ -150,6 +159,7 @@ class PlayableStream {
     this.lighter,
     this.playbackMethod,
     this.progress,
+    this.playhead,
     this.startup,
     this.previews,
     this.chapters = const [],
@@ -169,6 +179,7 @@ class PlayableStream {
   final Future<PlayableStream> Function(int lines)? lighter;
   final String? playbackMethod;
   final PlaybackProgressReport? progress;
+  final PlayheadReport? playhead;
 
   /// Thumbnails for the timeline, when the source has them. They belong to
   /// this handle and must not be used after its release.
@@ -199,6 +210,11 @@ class PlayableStream {
     try {
       await progress!(position, duration, paused: paused, completed: completed);
     } catch (_) {}
+  }
+
+  /// Passes the position to [playhead].
+  void follow(Duration position, Duration duration, {required bool paused}) {
+    if (!_released) playhead?.call(position, duration, paused: paused);
   }
 
   Future<void> release() async {

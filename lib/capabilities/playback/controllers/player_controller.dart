@@ -1010,6 +1010,7 @@ class PlayerController extends ChangeNotifier {
     _mediaEpoch++;
     final stream = _stream;
     _stream = null;
+    _followed = null;
     previews.open(null);
     _openChapters(const []);
     await stream?.release();
@@ -1041,7 +1042,7 @@ class PlayerController extends ChangeNotifier {
     }
     if (snapshot.status == PlaybackStatus.opening) _presentationReady = true;
     if (snapshot.status != PlaybackStatus.error || _streamRecovery == null) {
-      _analytics.update(snapshot);
+      _analytics.update(snapshot, seeking: waitingForSeek);
     }
     // Resuming history consumes the progress update, not the status change.
     // A paused backend may emit no more events after this seek, so the view
@@ -1053,6 +1054,7 @@ class PlayerController extends ChangeNotifier {
           (snapshot.status == PlaybackStatus.playing ||
               snapshot.status == PlaybackStatus.paused)) {
         _lastPlayablePosition = tools.confirmedPosition;
+        _followStream(snapshot);
       }
       tools.onPlayback(snapshot);
     }
@@ -1099,6 +1101,37 @@ class PlayerController extends ChangeNotifier {
     if (_state.background && snapshot.status == PlaybackStatus.playing) {
       unawaited(command(backend.pause));
     }
+  }
+
+  static const _followInterval = Duration(seconds: 2);
+  final _sinceFollowed = Stopwatch();
+  (PlayableStream, PlaybackStatus, Duration)? _followed;
+
+  /// Tells the stream where the viewer is: regularly, and at once after a
+  /// jump or a pause. New media only starts the clock: it opens at the start
+  /// and may still go on from the saved position.
+  void _followStream(PlayerSnapshot snapshot) {
+    final stream = _stream;
+    if (stream?.playhead == null || snapshot.duration <= Duration.zero) return;
+    final position = snapshot.position;
+    if (_followed case (final old, final status, final at)
+        when old == stream &&
+            status == snapshot.status &&
+            _sinceFollowed.elapsed < _followInterval &&
+            (position - at).abs() < const Duration(seconds: 10)) {
+      return;
+    }
+    final opened = _followed?.$1 != stream;
+    _followed = (stream!, snapshot.status, position);
+    _sinceFollowed
+      ..reset()
+      ..start();
+    if (opened) return;
+    stream.follow(
+      position,
+      snapshot.duration,
+      paused: snapshot.status != PlaybackStatus.playing,
+    );
   }
 
   /// A manual retry must wait for any automatic fallback using the same backend.

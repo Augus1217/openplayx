@@ -7168,6 +7168,27 @@ class AppLocalizationsRu extends AppLocalizations {
   String get videoCacheUnavailable => 'Недоступно';
 
   @override
+  String get videoCacheAuto => 'Автоматически (рекомендуется)';
+
+  @override
+  String get videoCacheAutoDescription =>
+      'Подстраивается под свободное место на устройстве. При заполнении автоматически удаляются данные, которые не использовались дольше всего.';
+
+  @override
+  String get videoCacheFree => 'Свободно на устройстве';
+
+  @override
+  String get videoCacheActiveLimit => 'Действующий лимит';
+
+  @override
+  String get videoCacheLowSpace =>
+      'На устройстве мало места, поэтому кэш автоматически уменьшен.';
+
+  @override
+  String get videoCachePaused =>
+      'На устройстве мало места, поэтому кэширование приостановлено. На воспроизведение это не влияет.';
+
+  @override
   String get plInfoDynamicRange => 'Динамический диапазон источника';
 
   @override
@@ -9240,4 +9261,40 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get serverMetadataFallbackDescription =>
       'Автоматически дополнять отсутствующие постеры, описания, оценки и актёров.';
+
+  @override
+  String get scrapePolicySection => 'Политика загрузки';
+
+  @override
+  String get scrapeStorageSection => 'Хранилище';
+
+  @override
+  String get autoFetchMediaInfo => 'Автоматически загружать метаданные';
+
+  @override
+  String get autoFetchMediaInfoDescription =>
+      'Автоматически подбирать постеры, описания и детали для фильмов и сериалов.';
+
+  @override
+  String get serverMetadataFallbackPausedByGlobal =>
+      'Автодополнение приостановлено, пока глобальная загрузка выключена.';
+
+  @override
+  String get autoFetchPausedTitle => 'Автозагрузка выключена';
+
+  @override
+  String get autoFetchPausedDescription =>
+      'Автоматическое сопоставление приостановлено для всех серверов и источников. Существующие данные, метаданные сервера, ручной подбор и воспроизведение не затронуты.';
+
+  @override
+  String get autoMatchMedia => 'Автоподбор медиа';
+
+  @override
+  String get autoMatchOffInSettings => 'Выключено в настройках';
+
+  @override
+  String get autoMatchOffForServer => 'Выключено для этого сервера';
+
+  @override
+  String get autoMatchOffStatus => 'Автоподбор выкл.';
 }

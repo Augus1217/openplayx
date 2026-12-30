@@ -7143,6 +7143,27 @@ class AppLocalizationsEs extends AppLocalizations {
   String get videoCacheUnavailable => 'No disponible';
 
   @override
+  String get videoCacheAuto => 'Automático (recomendado)';
+
+  @override
+  String get videoCacheAutoDescription =>
+      'Se adapta al espacio libre del dispositivo. Cuando se llena la caché, se borran automáticamente los datos de vídeo que llevan más tiempo sin usarse.';
+
+  @override
+  String get videoCacheFree => 'Espacio libre en el dispositivo';
+
+  @override
+  String get videoCacheActiveLimit => 'Límite vigente';
+
+  @override
+  String get videoCacheLowSpace =>
+      'Queda poco espacio en el dispositivo, así que la caché se ha reducido automáticamente.';
+
+  @override
+  String get videoCachePaused =>
+      'Queda poco espacio en el dispositivo, así que la caché está en pausa. La reproducción no se ve afectada.';
+
+  @override
   String get plInfoDynamicRange => 'Rango dinámico de la fuente';
 
   @override
@@ -9224,4 +9245,41 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get serverMetadataFallbackDescription =>
       'Completa automáticamente pósteres, sinopsis, calificaciones o reparto cuando falten en el servidor.';
+
+  @override
+  String get scrapePolicySection => 'Política de obtención';
+
+  @override
+  String get scrapeStorageSection => 'Almacenamiento';
+
+  @override
+  String get autoFetchMediaInfo =>
+      'Obtener información multimedia automáticamente';
+
+  @override
+  String get autoFetchMediaInfoDescription =>
+      'Coincidir automáticamente pósteres, sinopsis y detalles de películas y series.';
+
+  @override
+  String get serverMetadataFallbackPausedByGlobal =>
+      'El complemento automático se pausa cuando la obtención global está desactivada.';
+
+  @override
+  String get autoFetchPausedTitle => 'Obtención automática desactivada';
+
+  @override
+  String get autoFetchPausedDescription =>
+      'La coincidencia automática está pausada para todos los servidores y fuentes. Los datos existentes, la info del servidor, la coincidencia manual y la reproducción no se ven afectados.';
+
+  @override
+  String get autoMatchMedia => 'Coincidir medios automáticamente';
+
+  @override
+  String get autoMatchOffInSettings => 'Desactivado en Ajustes';
+
+  @override
+  String get autoMatchOffForServer => 'Desactivado en este servidor';
+
+  @override
+  String get autoMatchOffStatus => 'Coincidencia auto desactivada';
 }

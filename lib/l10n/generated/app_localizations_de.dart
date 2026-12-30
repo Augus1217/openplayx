@@ -7148,6 +7148,27 @@ class AppLocalizationsDe extends AppLocalizations {
   String get videoCacheUnavailable => 'Nicht verfügbar';
 
   @override
+  String get videoCacheAuto => 'Automatisch (empfohlen)';
+
+  @override
+  String get videoCacheAutoDescription =>
+      'Passt sich dem freien Speicherplatz des Geräts an. Ist der Cache voll, werden die am längsten ungenutzten Videodaten automatisch entfernt.';
+
+  @override
+  String get videoCacheFree => 'Freier Speicherplatz auf dem Gerät';
+
+  @override
+  String get videoCacheActiveLimit => 'Aktuell geltendes Limit';
+
+  @override
+  String get videoCacheLowSpace =>
+      'Der Speicherplatz auf dem Gerät ist knapp, daher wurde der Cache automatisch verkleinert.';
+
+  @override
+  String get videoCachePaused =>
+      'Der Speicherplatz auf dem Gerät ist knapp, daher pausiert der Cache. Die Wiedergabe ist nicht betroffen.';
+
+  @override
   String get plInfoDynamicRange => 'Dynamikumfang der Quelle';
 
   @override
@@ -9223,4 +9244,40 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get serverMetadataFallbackDescription =>
       'Fehlende Poster, Beschreibungen, Bewertungen oder Besetzung automatisch ergänzen.';
+
+  @override
+  String get scrapePolicySection => 'Abrufstrategie';
+
+  @override
+  String get scrapeStorageSection => 'Speicherverwaltung';
+
+  @override
+  String get autoFetchMediaInfo => 'Medieninfos automatisch abrufen';
+
+  @override
+  String get autoFetchMediaInfoDescription =>
+      'Poster, Inhaltsangaben und Details für Filme und Serien automatisch abrufen.';
+
+  @override
+  String get serverMetadataFallbackPausedByGlobal =>
+      'Bei globaler Deaktivierung erfolgt keine automatische Ergänzung.';
+
+  @override
+  String get autoFetchPausedTitle => 'Automatischer Abruf ist aus';
+
+  @override
+  String get autoFetchPausedDescription =>
+      'Die automatische Zuordnung ist für alle Server und Dateiquellen pausiert. Vorhandene Daten, Serverinfos, manuelle Zuordnung und Wiedergabe bleiben unberührt.';
+
+  @override
+  String get autoMatchMedia => 'Medien automatisch zuordnen';
+
+  @override
+  String get autoMatchOffInSettings => 'In Einstellungen deaktiviert';
+
+  @override
+  String get autoMatchOffForServer => 'Für diesen Server deaktiviert';
+
+  @override
+  String get autoMatchOffStatus => 'Auto-Zuordnung aus';
 }
