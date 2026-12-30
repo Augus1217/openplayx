@@ -347,6 +347,10 @@ void main() {
 
     final authEx = mapSmbFailure(SmbAuthException('bad credentials'));
     expect(authEx?.code, 'authRequired');
+
+    expect(mapSmbFailure(SmbException.code(0xC0000034))?.code, 'notFound');
+    expect(mapSmbFailure(SmbException.code(0xC000003A))?.code, 'notFound');
+    expect(mapSmbFailure(SmbException.code(0xC00000CC))?.code, 'notFound');
   });
 
   test('SMB guest verification fails early when all visible shares deny access', () async {

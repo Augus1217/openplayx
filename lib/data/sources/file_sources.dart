@@ -661,16 +661,27 @@ class SmbPlugin
         request,
       );
     }
-    final files = await _access.run((connection) async {
-      final folder = await connection.file(path);
-      if (!folder.isExists) {
-        throw PluginException('notFound', appStrings.errFileNotFound);
-      }
-      if (!folder.isDirectory()) {
-        throw PluginException('invalidInput', appStrings.errChooseFolder);
-      }
-      return connection.listFiles(folder);
-    });
+    final List<SmbFile> files;
+    try {
+      files = await _access.run((connection) async {
+        final folder = await connection.file(path);
+        if (!folder.isExists) {
+          throw PluginException('notFound', appStrings.errFileNotFound);
+        }
+        if (!folder.isDirectory()) {
+          throw PluginException('invalidInput', appStrings.errChooseFolder);
+        }
+        return connection.listFiles(folder);
+      });
+    } on PluginException {
+      rethrow;
+    } on SmbException catch (error) {
+      throw _smbFailure(error) ??
+          PluginException(
+            'networkUnavailable',
+            appStrings.errCannotConnectService,
+          );
+    }
     return _pages.store(
       path,
       files
@@ -1366,11 +1377,19 @@ PluginException? _smbFailure(SmbException error) {
   }
   const ntStatusAccessDenied = 0xC0000022;
   const ntStatusLogonFailure = 0xC000006D;
+  const ntStatusObjectNameNotFound = 0xC0000034;
+  const ntStatusObjectPathNotFound = 0xC000003A;
+  const ntStatusBadNetworkName = 0xC00000CC;
   if (error.statusCode == ntStatusAccessDenied) {
     return PluginException('permissionDenied', appStrings.errPathDenied);
   }
   if (error.statusCode == ntStatusLogonFailure) {
     return PluginException('authRequired', appStrings.errSignInFailed);
+  }
+  if (error.statusCode == ntStatusObjectNameNotFound ||
+      error.statusCode == ntStatusObjectPathNotFound ||
+      error.statusCode == ntStatusBadNetworkName) {
+    return PluginException('notFound', appStrings.errFileNotFound);
   }
   return switch (error.message) {
     'NT_STATUS_ACCESS_DENIED' || 'Access is denied.' => PluginException(
@@ -1381,6 +1400,12 @@ PluginException? _smbFailure(SmbException error) {
     'Logon failure: unknown user name or bad password.' => PluginException(
       'authRequired',
       appStrings.errSignInFailed,
+    ),
+    'NT_STATUS_OBJECT_NAME_NOT_FOUND' ||
+    'NT_STATUS_OBJECT_PATH_NOT_FOUND' ||
+    'NT_STATUS_BAD_NETWORK_NAME' => PluginException(
+      'notFound',
+      appStrings.errFileNotFound,
     ),
     _ => null,
   };

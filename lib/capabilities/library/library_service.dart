@@ -1163,11 +1163,12 @@ class LibraryService {
       }
       final scanRoot = await config.resolveScanRoot();
       final revision = config.revision;
+      final rootNode = b['root'] as String? ?? '';
       batch = await write(_beginScan, (
         fileSource,
         batch,
         revision,
-        b['root'] as String? ?? '',
+        rootNode,
       ));
       var requests = 0;
       while (true) {
@@ -1180,10 +1181,25 @@ class LibraryService {
         await _waitWhileScansPaused();
         if (_closeRequested) throw StateError(appStrings.errLibraryClosing);
         if (++requests % 100 == 0) await Future<void>.delayed(Duration.zero);
-        final page = await sources.browse(
-          source,
-          BrowseRequest(node: node, offset: offset, forLibraryScan: true),
-        );
+        final BrowseResult page;
+        try {
+          page = await sources.browse(
+            source,
+            BrowseRequest(node: node, offset: offset, forLibraryScan: true),
+          );
+        } on PluginException catch (error) {
+          // A single unreadable or vanished child folder (e.g. a restricted
+          // NAS subfolder or broken symlink) must not abort the entire scan.
+          // Only the scan root itself or transport/auth failures abort.
+          final isChildNode = nodeId != rootNode;
+          final skippable =
+              error.code == 'permissionDenied' || error.code == 'notFound';
+          if (isChildNode && skippable) {
+            await write(_advanceScanNode, (offset, 1, fileSource, nodeId));
+            continue;
+          }
+          rethrow;
+        }
         await sources.reload();
         if (!sources.configs.any(
               (c) => c.id == source && c.enabled && c.revision == revision,
@@ -1364,6 +1380,11 @@ class LibraryService {
         final relative = normalized.startsWith('$root/')
             ? normalized.substring(root.length + 1)
             : normalized;
+        if (config.isFileSource &&
+            entry.isFolder &&
+            SourceConfig.isSystemIgnoredFolder(entry.name)) {
+          continue;
+        }
         if (config.isFileSource && config.excludedFromScan(relative)) {
           continue;
         }

@@ -87,6 +87,53 @@ void main() {
       throwsFormatException,
     );
   });
+
+  test(
+    'SMB address normalizes cifs://, backslashes, stray spaces, and spaces in share names without double-encoding',
+    () {
+      expect(
+        SourceConnection.address(SourceKind.smb, 'cifs://fritz.box/FRITZ.NAS'),
+        'smb://fritz.box/FRITZ.NAS',
+      );
+      expect(
+        SourceConnection.address(SourceKind.smb, 'CIFS://192.168.178.1'),
+        'smb://192.168.178.1',
+      );
+      expect(
+        SourceConnection.address(SourceKind.smb, r'smb://192.168.178.1\Movies'),
+        'smb://192.168.178.1/Movies',
+      );
+      expect(
+        SourceConnection.address(SourceKind.smb, 'smb:// 192.168.178.1'),
+        'smb://192.168.178.1',
+      );
+      final withSpaces = SourceConnection.address(
+        SourceKind.smb,
+        r'\\192.168.178.1\My Movies\Filme 4K',
+      );
+      expect(withSpaces, 'smb://192.168.178.1/My%20Movies/Filme%204K');
+      expect(Uri.parse(withSpaces).pathSegments, ['My Movies', 'Filme 4K']);
+
+      final parsed = SourceConnection.fromConfig(
+        SourceConfig(
+          id: 'smb-space',
+          kind: SourceKind.smb,
+          name: 'NAS',
+          address: withSpaces,
+        ),
+      );
+      expect(parsed.path, 'My Movies/Filme 4K');
+      expect(
+        SourceConnection.address(
+          SourceKind.smb,
+          parsed.host,
+          port: '${parsed.port}',
+          path: parsed.path,
+        ),
+        withSpaces,
+      );
+    },
+  );
   test(
     'media server sign-in distinguishes bad credentials and denied access',
     () async {

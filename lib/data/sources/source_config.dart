@@ -503,6 +503,27 @@ class SourceConfig {
         (directory && (relative.isEmpty || root.startsWith('$relative/'))),
   );
 
+  /// Common OS/NAS system, recycle-bin, and metadata directories that should
+  /// never be traversed during file-source library scans.
+  static bool isSystemIgnoredFolder(String name) {
+    final lower = name.trim().toLowerCase();
+    return _systemIgnoredFolders.contains(lower) ||
+        lower.startsWith('.trash-');
+  }
+
+  static const _systemIgnoredFolders = <String>{
+    '#recycle',
+    '#snapshot',
+    '@eadir',
+    '@recycle',
+    r'$recycle.bin',
+    'system volume information',
+    '.appledouble',
+    '.spotlight-v100',
+    '.trashes',
+    '.fseventsd',
+  };
+
   bool excludedFromScan(String relative) => scanExclusions.any((pattern) {
     if (pattern.endsWith('/**') &&
         relative == pattern.substring(0, pattern.length - 3)) {

@@ -21,7 +21,7 @@ class SourceConnection {
       port: uri.hasPort
           ? uri.port
           : config.kind.standardPort ?? (uri.port == 0 ? 80 : uri.port),
-      path: uri.path.replaceFirst(RegExp(r'^/+'), ''),
+      path: uri.pathSegments.where((s) => s.isNotEmpty).join('/'),
       https: uri.scheme == 'https',
     );
   }
@@ -36,9 +36,18 @@ class SourceConnection {
     if (raw.isEmpty) {
       throw FormatException(appStrings.errServerAddressRequired);
     }
-    final text = kind == SourceKind.smb && !raw.contains('://')
-        ? raw.replaceAll('\\', '/').replaceFirst(RegExp(r'^/+'), '')
-        : raw;
+    var text = raw.replaceFirstMapped(
+      RegExp(r'^([a-zA-Z][a-zA-Z0-9+.-]*://)\s+'),
+      (m) => m[1]!,
+    );
+    if (kind == SourceKind.smb) {
+      text = text
+          .replaceFirst(RegExp(r'^cifs://', caseSensitive: false), 'smb://')
+          .replaceAll('\\', '/');
+      if (!text.contains('://')) {
+        text = text.replaceFirst(RegExp(r'^/+'), '');
+      }
+    }
     final pasted = text.contains('://');
     final uri = Uri.tryParse(
       pasted
@@ -62,10 +71,10 @@ class SourceConnection {
         (number == null || number < 1 || number > 65535)) {
       throw FormatException(appStrings.errPortRange);
     }
-    final selectedPath = path.trim().isEmpty
+    final rawPath = path.trim().isEmpty
         ? uri.path
-        : '/${path.trim().replaceFirst(RegExp(r'^/+'), '')}';
-    if (selectedPath
+        : '/${(kind == SourceKind.smb ? path.trim().replaceAll('\\', '/') : path.trim()).replaceFirst(RegExp(r'^/+'), '')}';
+    if (rawPath
         .split('/')
         .any(
           (s) =>
@@ -73,6 +82,14 @@ class SourceConnection {
         )) {
       throw FormatException(appStrings.errPathDots);
     }
+    final segments = path.trim().isEmpty
+        ? uri.pathSegments.where((s) => s.isNotEmpty).toList()
+        : (kind == SourceKind.smb
+                  ? path.trim().replaceAll('\\', '/')
+                  : path.trim())
+              .split('/')
+              .where((s) => s.isNotEmpty)
+              .toList();
     final int? selectedPort;
     if (!kind.isHttp) {
       // smb/ftp/sftp: keep the URL clean when the standard port is used.
@@ -92,7 +109,10 @@ class SourceConnection {
       scheme: uri.scheme,
       host: uri.host,
       port: selectedPort,
-      path: selectedPath,
+      path: segments.isEmpty
+          ? (kind == SourceKind.dlna && uri.path == '/' ? '/' : null)
+          : null,
+      pathSegments: segments.isEmpty ? null : segments,
       query: uri.hasQuery ? uri.query : null,
     ).toString();
     return kind == SourceKind.dlna

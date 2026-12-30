@@ -1198,4 +1198,166 @@ void main() {
     expect(service.scansPaused, isFalse);
     expect(service.db.select('SELECT * FROM scan_tasks'), isEmpty);
   });
+
+  test(
+    'scan skips inaccessible or missing child folders instead of aborting',
+    () async {
+      final binding = service.addFileSource('s', root: '/Media', name: 'Media');
+      final browsed = <String>[];
+      sources.handler = (request) async {
+        final node = request.node?.id ?? '';
+        browsed.add(node);
+        return switch (node) {
+          '/Media' => const BrowseResult([
+            SourceEntry(
+              ResourceRef('s', '/Media/00_Restricted'),
+              '00_Restricted',
+              isFolder: true,
+            ),
+            SourceEntry(
+              ResourceRef('s', '/Media/01_Vanished'),
+              '01_Vanished',
+              isFolder: true,
+            ),
+            SourceEntry(
+              ResourceRef('s', '/Media/Movies'),
+              'Movies',
+              isFolder: true,
+            ),
+          ]),
+          '/Media/00_Restricted' => throw const PluginException(
+            'permissionDenied',
+            'Access denied',
+          ),
+          '/Media/01_Vanished' => throw const PluginException(
+            'notFound',
+            'Not found',
+          ),
+          '/Media/Movies' => const BrowseResult([
+            SourceEntry(
+              ResourceRef('s', '/Media/Movies/Arrival.mkv'),
+              'Arrival.mkv',
+              isFolder: false,
+            ),
+          ]),
+          _ => const BrowseResult([]),
+        };
+      };
+
+      await service.scan(binding, sources);
+
+      expect(browsed, [
+        '/Media',
+        '/Media/00_Restricted',
+        '/Media/01_Vanished',
+        '/Media/Movies',
+      ]);
+      expect(service.db.select('SELECT * FROM scan_tasks'), isEmpty);
+      expect(
+        service.db.select('SELECT title FROM media').map((r) => r['title']),
+        ['Arrival.mkv'],
+      );
+    },
+  );
+
+  test(
+    'scan still fails when scan root itself is denied or network drops on child',
+    () async {
+      final rootDenied = service.addFileSource('s', root: '/Private');
+      sources.handler = (_) async =>
+          throw const PluginException('permissionDenied', 'Access denied');
+      await expectLater(
+        service.scan(rootDenied, sources),
+        throwsA(
+          isA<PluginException>().having((e) => e.code, 'code', 'permissionDenied'),
+        ),
+      );
+
+      final netDrop = service.addFileSource('s', root: '/Share');
+      sources.handler = (request) async {
+        if (request.node?.id == '/Share') {
+          return const BrowseResult([
+            SourceEntry(ResourceRef('s', '/Share/Sub'), 'Sub', isFolder: true),
+          ]);
+        }
+        throw const PluginException('networkUnavailable', 'Connection lost');
+      };
+      await expectLater(
+        service.scan(netDrop, sources),
+        throwsA(
+          isA<PluginException>().having(
+            (e) => e.code,
+            'code',
+            'networkUnavailable',
+          ),
+        ),
+      );
+    },
+  );
+
+  test('scan ignores common OS and NAS system folders by default', () async {
+    final binding = service.addFileSource('s', root: '/Share', name: 'Share');
+    final browsed = <String>[];
+    sources.handler = (request) async {
+      final node = request.node?.id ?? '';
+      browsed.add(node);
+      if (node == '/Share') {
+        return const BrowseResult([
+          SourceEntry(
+            ResourceRef('s', '/Share/#recycle'),
+            '#recycle',
+            isFolder: true,
+          ),
+          SourceEntry(
+            ResourceRef('s', '/Share/@eaDir'),
+            '@eaDir',
+            isFolder: true,
+          ),
+          SourceEntry(
+            ResourceRef('s', r'/Share/$RECYCLE.BIN'),
+            r'$RECYCLE.BIN',
+            isFolder: true,
+          ),
+          SourceEntry(
+            ResourceRef('s', '/Share/System Volume Information'),
+            'System Volume Information',
+            isFolder: true,
+          ),
+          SourceEntry(
+            ResourceRef('s', '/Share/.Trash-1000'),
+            '.Trash-1000',
+            isFolder: true,
+          ),
+          SourceEntry(
+            ResourceRef('s', '/Share/.AppleDouble'),
+            '.AppleDouble',
+            isFolder: true,
+          ),
+          SourceEntry(
+            ResourceRef('s', '/Share/Movies'),
+            'Movies',
+            isFolder: true,
+          ),
+        ]);
+      }
+      if (node == '/Share/Movies') {
+        return const BrowseResult([
+          SourceEntry(
+            ResourceRef('s', '/Share/Movies/Dune.mkv'),
+            'Dune.mkv',
+            isFolder: false,
+          ),
+        ]);
+      }
+      fail('Should not browse system folder: $node');
+    };
+
+    await service.scan(binding, sources);
+
+    expect(browsed, ['/Share', '/Share/Movies']);
+    expect(
+      service.db.select('SELECT title FROM media').map((r) => r['title']),
+      ['Dune.mkv'],
+    );
+  });
 }

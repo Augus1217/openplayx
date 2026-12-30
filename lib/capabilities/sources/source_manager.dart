@@ -1548,6 +1548,10 @@ class SourceManager {
                       config.rootPath.replaceFirst(RegExp(r'/+$'), '').length,
                     )
                     .replaceFirst(RegExp(r'^/+'), '');
+          if (entry.isFolder &&
+              SourceConfig.isSystemIgnoredFolder(entry.name)) {
+            continue;
+          }
           if (config.excludedFromScan(relative)) continue;
           if (entry.isFolder) {
             if (visited.add(entry.ref.id)) queue.add(entry.ref);
