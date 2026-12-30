@@ -1590,6 +1590,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get dlnaNoDevices => '没有找到媒体服务器，可以手动填写设备描述地址。';
 
   @override
+  String get lanDiscoveryNoServices => '没有在局域网中找到服务，可以手动填写服务地址。';
+
+  @override
   String get dlnaDevice => '设备';
 
   @override
@@ -6644,6 +6647,30 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get spacePasswordAnonymousSkipHint =>
       '未关联邮箱且未设置空间密码时，丢失所有已加入设备后将无法恢复空间。之后可在空间设置中关联邮箱。';
+
+  @override
+  String get sourceAuthentication => '身份验证';
+
+  @override
+  String get sourceAccountAndPassword => '账号和密码';
+
+  @override
+  String get sourceGuestAccess => '访客访问';
+
+  @override
+  String get sourceAddressDnsFailed => '无法解析此主机名。请检查拼写，或改用服务器 IP 地址。';
+
+  @override
+  String get sourceAddressProtocolMismatch => '此地址未按所选来源类型响应。请检查地址和端口。';
+
+  @override
+  String get sourceSftpFingerprint => 'SSH 主机密钥指纹（可选）';
+
+  @override
+  String get sourceSftpFingerprintInvalid => '请输入 OpenSSH 格式的 SHA256 主机密钥指纹。';
+
+  @override
+  String get sourceSftpFingerprintMismatch => 'SSH 主机密钥与已配置的指纹不匹配。请核实服务器身份。';
 
   @override
   String get flowNext => '继续';
@@ -9887,6 +9914,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get dlnaNoDevices => '没有找到媒体服务器，可以手动填写设备描述地址。';
 
   @override
+  String get lanDiscoveryNoServices => '没有在局域网中找到服务，可以手动填写服务地址。';
+
+  @override
   String get dlnaDevice => '设备';
 
   @override
@@ -14943,6 +14973,30 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
       '未关联邮箱且未设置空间密码时，丢失所有已加入设备后将无法恢复空间。之后可在空间设置中关联邮箱。';
 
   @override
+  String get sourceAuthentication => '身份验证';
+
+  @override
+  String get sourceAccountAndPassword => '账号和密码';
+
+  @override
+  String get sourceGuestAccess => '访客访问';
+
+  @override
+  String get sourceAddressDnsFailed => '无法解析此主机名。请检查拼写，或改用服务器 IP 地址。';
+
+  @override
+  String get sourceAddressProtocolMismatch => '此地址未按所选来源类型响应。请检查地址和端口。';
+
+  @override
+  String get sourceSftpFingerprint => 'SSH 主机密钥指纹（可选）';
+
+  @override
+  String get sourceSftpFingerprintInvalid => '请输入 OpenSSH 格式的 SHA256 主机密钥指纹。';
+
+  @override
+  String get sourceSftpFingerprintMismatch => 'SSH 主机密钥与已配置的指纹不匹配。请核实服务器身份。';
+
+  @override
   String get flowNext => '继续';
 
   @override
@@ -18183,6 +18237,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get dlnaNoDevices => '沒有找到媒體伺服器，可以手動填寫裝置描述位址。';
+
+  @override
+  String get lanDiscoveryNoServices => '沒有在區域網路中找到服務，可以手動填寫伺服器位址。';
 
   @override
   String get dlnaDevice => '裝置';
@@ -23240,6 +23297,30 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get spacePasswordAnonymousSkipHint =>
       '若未連結電子郵件也未設定空間密碼，遺失所有已加入的裝置後就無法找回空間。之後可在空間設定中連結電子郵件。';
+
+  @override
+  String get sourceAuthentication => '身分驗證';
+
+  @override
+  String get sourceAccountAndPassword => '帳號和密碼';
+
+  @override
+  String get sourceGuestAccess => '訪客存取';
+
+  @override
+  String get sourceAddressDnsFailed => '無法解析此主機名稱。請檢查拼寫，或改用伺服器 IP 位址。';
+
+  @override
+  String get sourceAddressProtocolMismatch => '此位址未依選取的來源類型回應。請檢查位址和連接埠。';
+
+  @override
+  String get sourceSftpFingerprint => 'SSH 主機金鑰指紋（選填）';
+
+  @override
+  String get sourceSftpFingerprintInvalid => '請輸入 OpenSSH 格式的 SHA256 主機金鑰指紋。';
+
+  @override
+  String get sourceSftpFingerprintMismatch => 'SSH 主機金鑰與已設定的指紋不符。請確認伺服器身分。';
 
   @override
   String get flowNext => '繼續';

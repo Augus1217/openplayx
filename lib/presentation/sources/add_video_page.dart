@@ -11,6 +11,7 @@ import '../../data/analytics/onboarding_analytics.dart';
 import '../../data/sources/cloud_oauth.dart';
 import '../../data/sources/source_config.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../shared/adaptive/app_experience.dart';
 import '../shared/adaptive/app_page.dart';
 import '../shared/components/feedback/app_feedback.dart';
 import '../shared/components/settings/settings_section.dart';
@@ -158,7 +159,7 @@ class _AddVideoPageState extends State<AddVideoPage> {
   Future<bool> _add(SourceKind kind) async {
     if (_busy) return false;
     _analytics.selected(kind.name);
-    final voiceDraft = _voiceDraft;
+    final voiceDraft = AppExperience.isTelevision(context) ? _voiceDraft : null;
     _voiceDraft = null;
     setState(() => _busy = true);
     final added = await Navigator.of(context).push<bool>(
@@ -194,7 +195,9 @@ class _AddVideoPageState extends State<AddVideoPage> {
   Future<void> _fillByVoice() async {
     if (_busy) return;
     final draft = await showSourceVoiceDialog(context, widget.voice);
-    if (draft == null || !mounted) return;
+    if (draft == null || !mounted || !AppExperience.isTelevision(context)) {
+      return;
+    }
     setState(() => _voiceDraft = draft.hasFields ? draft : null);
     final kind = draft.kind;
     if (kind == null) return;
@@ -236,6 +239,7 @@ class _AddVideoPageState extends State<AddVideoPage> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final isTelevision = AppExperience.isTelevision(context);
     return AppPage(
       title: Text(l.addSource),
       pageContext: const PageContextData(pageType: 'add_video'),
@@ -261,7 +265,7 @@ class _AddVideoPageState extends State<AddVideoPage> {
                           child: Text(l.retry),
                         ),
                       ),
-                    if (_voiceSupported)
+                    if (isTelevision && _voiceSupported)
                       SettingsSection(
                         children: [
                           SettingsRow(
@@ -273,7 +277,7 @@ class _AddVideoPageState extends State<AddVideoPage> {
                           ),
                         ],
                       ),
-                    if (_voiceDraft != null)
+                    if (isTelevision && _voiceDraft != null)
                       Padding(
                         padding: const EdgeInsets.only(bottom: AppSpacing.md),
                         child: AppAlert(

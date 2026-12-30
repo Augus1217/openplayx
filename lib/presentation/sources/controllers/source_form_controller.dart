@@ -11,6 +11,7 @@ import '../../../core/capabilities/source_capability.dart';
 import '../../../data/analytics/onboarding_analytics.dart';
 import '../../../data/remote_access/remote_config.dart';
 import '../../../data/sources/dlna_source.dart';
+import '../../../data/sources/lan_service_discovery.dart';
 import '../../../data/sources/source_config.dart';
 import '../../../data/sources/android_saf_access.dart';
 import '../../../data/sources/source_connection.dart';
@@ -62,6 +63,7 @@ class SourceFormController extends ChangeNotifier {
     this.chooseDirectory,
     this.checkLocalFolderHasVideos,
     this.discoverDlna,
+    this.discoverLan,
     this.signInCloud,
     this.cloudProviderFactory,
     required this.onFailure,
@@ -134,9 +136,28 @@ class SourceFormController extends ChangeNotifier {
     username.addListener(_notify);
     password.addListener(_notify);
     if (initial == null) {
-      for (final field in [address, username, password, manualToken]) {
+      for (final (field, key) in [
+        (name, 'name'),
+        (address, 'address'),
+        (port, 'port'),
+        (path, 'path'),
+        (domain, 'domain'),
+        (username, 'username'),
+        (password, 'password'),
+        (manualToken, 'token'),
+        (localEndpoint, 'local_endpoint'),
+        (localFingerprint, 'local_fingerprint'),
+      ]) {
         field.addListener(() {
-          if (field.text.isNotEmpty) _analytics.reached(SourceFormStep.input);
+          if (field.text.trim().isEmpty) return;
+          final fieldName = switch ((_kind, key)) {
+            (SourceKind.local, 'address') => 'folder',
+            (SourceKind.s3, 'username') => 'access_key',
+            (SourceKind.s3, 'password') => 'secret_key',
+            (SourceKind.sftp, 'domain') => 'host_fingerprint',
+            _ => key,
+          };
+          _analytics.populated(_kind.name, fieldName);
         });
       }
       _analytics.opened(_kind.name);
@@ -163,6 +184,8 @@ class SourceFormController extends ChangeNotifier {
   final Future<String?> Function()? chooseDirectory;
   final Future<bool?> Function(String path)? checkLocalFolderHasVideos;
   final Future<List<DlnaDevice>> Function()? discoverDlna;
+  final Future<List<DiscoveredLanService>> Function(SourceKind kind)?
+  discoverLan;
   final Future<CloudTokens?> Function(SourceKind kind)? signInCloud;
   final CloudFileSource Function(
     SourceConfig config,
@@ -248,6 +271,17 @@ class SourceFormController extends ChangeNotifier {
   DlnaDevice? get device => _device;
   bool _searching = false;
   bool get searching => _searching;
+  List<DiscoveredLanService>? _lanServices;
+  List<DiscoveredLanService>? get lanServices => _lanServices;
+  DiscoveredLanService? _lanService;
+  DiscoveredLanService? get lanService => _lanService;
+  bool _lanSearching = false;
+  bool get lanSearching => _lanSearching;
+  int _lanSearchGeneration = 0;
+  bool get supportsLanDiscovery =>
+      LanServiceDiscovery.supports(_kind) &&
+      _preset == null &&
+      !_remoteEnabled;
   LocalFolderPickStatus _localPickStatus = LocalFolderPickStatus.idle;
   LocalFolderPickStatus get localPickStatus => _localPickStatus;
   String? get localFolderName {
@@ -310,6 +344,10 @@ class SourceFormController extends ChangeNotifier {
     _https = false;
     _devices = null;
     _device = null;
+    _lanServices = null;
+    _lanService = null;
+    _lanSearching = false;
+    _lanSearchGeneration++;
     _localPickStatus = LocalFolderPickStatus.idle;
     _filledByVoice = false;
     _heard.clear();
@@ -340,6 +378,10 @@ class SourceFormController extends ChangeNotifier {
       );
     }
     _preset = preset;
+    _lanServices = null;
+    _lanService = null;
+    _lanSearching = false;
+    _lanSearchGeneration++;
     if (preset == null) {
       final saved = _customWebdavDraft;
       address.text = saved?.address ?? '';
@@ -422,9 +464,7 @@ class SourceFormController extends ChangeNotifier {
 
   /// Splits a pasted URL (or Windows UNC SMB path) into host, port, path and HTTPS.
   void normalizeAddress({bool notify = true}) {
-    if (_kind.oauth ||
-        _kind == SourceKind.local ||
-        _kind == SourceKind.dlna) {
+    if (_kind.oauth || _kind == SourceKind.local || _kind == SourceKind.dlna) {
       return;
     }
     final raw = address.text.trim();
@@ -458,6 +498,7 @@ class SourceFormController extends ChangeNotifier {
 
   void toggleAdvanced() {
     _advanced = !_advanced;
+    if (_advanced) _analytics.detail(_kind.name, 'advanced_opened');
     if (_advanced) normalizeAddress(notify: false);
     _notify();
   }
@@ -475,12 +516,23 @@ class SourceFormController extends ChangeNotifier {
 
   void selectServer(PlexServer server) {
     _server = server;
+    _analytics.detail(_kind.name, 'server_selected', field: 'server');
     _notify();
   }
 
   void selectDevice(DlnaDevice? device) {
     _device = device;
     if (device != null) address.text = device.location.toString();
+    _notify();
+  }
+
+  void selectLanService(DiscoveredLanService service) {
+    _lanService = service;
+    address.text = service.address;
+    _https = service.https;
+    port.text = service.port == null ? '' : '${service.port}';
+    path.text = service.path;
+    _analytics.detail(_kind.name, 'server_selected', field: 'server');
     _notify();
   }
 
@@ -550,7 +602,11 @@ class SourceFormController extends ChangeNotifier {
     // A blank name stays blank: it displays as "type · address". Only a
     // server the user picked from sign-in discovery brings its own name.
     final defaultName =
-        _server?.name ?? _device?.name ?? initial?.remote?.serviceName ?? '';
+        _server?.name ??
+        _device?.name ??
+        _lanService?.name ??
+        initial?.remote?.serviceName ??
+        '';
     final config =
         _saved ??
         initial ??
@@ -664,6 +720,12 @@ class SourceFormController extends ChangeNotifier {
           await (chooseDirectory?.call() ?? SourceManager.pickLocalFolder());
       if (_disposed) return;
       if (picked == null) {
+        _analytics.detail(
+          _kind.name,
+          'folder_picker',
+          field: 'folder',
+          status: 'cancelled',
+        );
         if (address.text.trim().isEmpty) {
           _localPickStatus = LocalFolderPickStatus.cancelled;
           _notify();
@@ -675,13 +737,29 @@ class SourceFormController extends ChangeNotifier {
           await (checkLocalFolderHasVideos?.call(picked) ??
               _defaultCheckLocalFolderHasVideos(picked));
       if (_disposed) return;
+      _analytics.detail(
+        _kind.name,
+        'folder_picker',
+        field: 'folder',
+        status: 'success',
+        reason: hasVideos == false ? 'no_videos' : null,
+      );
       _localPickStatus = hasVideos == false
           ? LocalFolderPickStatus.emptyOrNoVideos
           : LocalFolderPickStatus.ready;
       _notify();
     } catch (error) {
       if (_disposed) return;
-      if (_isPermissionError(error)) {
+      final denied = _isPermissionError(error);
+      _analytics.detail(
+        _kind.name,
+        'folder_picker',
+        field: 'folder',
+        status: 'failed',
+        error: error,
+        reason: denied ? 'access_denied' : null,
+      );
+      if (denied) {
         _localPickStatus = LocalFolderPickStatus.permissionDenied;
         _notify();
       } else {
@@ -702,6 +780,7 @@ class SourceFormController extends ChangeNotifier {
 
   Future<void> loginPlex({bool linkCodeOnly = false}) async {
     _analytics.reached(SourceFormStep.signIn);
+    _analytics.detail(_kind.name, 'authorization', field: 'account');
     final generation = ++_loginGeneration;
     _busy = true;
     _authorizing = true;
@@ -738,9 +817,22 @@ class SourceFormController extends ChangeNotifier {
         throw PluginException('notFound', appStrings.noPlexServers);
       }
       _servers = found;
-      if (found.length == 1) _server = found.single;
+      _analytics.detail(
+        _kind.name,
+        'authorization',
+        field: 'account',
+        status: 'success',
+      );
+      if (found.length == 1) selectServer(found.single);
     } catch (error) {
       if (current()) {
+        _analytics.detail(
+          _kind.name,
+          'authorization',
+          field: 'account',
+          status: 'failed',
+          error: error,
+        );
         onFailure(
           error is PluginException
               ? error.message
@@ -803,6 +895,7 @@ class SourceFormController extends ChangeNotifier {
 
   Future<void> loginCloud() async {
     _analytics.reached(SourceFormStep.signIn);
+    _analytics.detail(_kind.name, 'authorization', field: 'account');
     final generation = ++_loginGeneration;
     final previousStatus = _cloudAuthStatus;
     _busy = true;
@@ -813,6 +906,12 @@ class SourceFormController extends ChangeNotifier {
       final tokens = await _signInCloud();
       if (_disposed || generation != _loginGeneration) return;
       if (tokens == null) {
+        _analytics.detail(
+          _kind.name,
+          'authorization',
+          field: 'account',
+          status: 'cancelled',
+        );
         _cloudAuthStatus = previousStatus;
         return;
       }
@@ -825,6 +924,12 @@ class SourceFormController extends ChangeNotifier {
           await _loadCloudFolders();
           _cloudAuthStatus = CloudAuthStatus.authorized;
           _cloudJustAuthorized = true;
+          _analytics.detail(
+            _kind.name,
+            'authorization',
+            field: 'account',
+            status: 'success',
+          );
           return;
         } on PluginException {
           if (_disposed || generation != _loginGeneration) return;
@@ -835,8 +940,21 @@ class SourceFormController extends ChangeNotifier {
       await _loadCloudFolders();
       _cloudAuthStatus = CloudAuthStatus.authorized;
       _cloudJustAuthorized = true;
+      _analytics.detail(
+        _kind.name,
+        'authorization',
+        field: 'account',
+        status: 'success',
+      );
     } catch (error) {
       if (!_disposed && generation == _loginGeneration) {
+        _analytics.detail(
+          _kind.name,
+          'authorization',
+          field: 'account',
+          status: 'failed',
+          error: error,
+        );
         if (error is PluginException && error.code == 'authRequired') {
           _cloudAuthStatus = CloudAuthStatus.expiredOrRevoked;
         } else {
@@ -873,11 +991,7 @@ class SourceFormController extends ChangeNotifier {
             );
       provider = cloudProviderFactory != null
           ? cloudProviderFactory!(_draft(), session, ownsSession: !shared)
-          : manager.createCloudPreview(
-              _draft(),
-              session,
-              ownsSession: !shared,
-            );
+          : manager.createCloudPreview(_draft(), session, ownsSession: !shared);
       final folder = await provider.root();
       _cloudDriveId = await provider.accountId ?? '';
       final acctName = await provider.accountName;
@@ -977,26 +1091,122 @@ class SourceFormController extends ChangeNotifier {
       final found = await (discoverDlna?.call() ?? DlnaDiscovery.search());
       if (_disposed) return;
       _devices = found;
+      _analytics.detail(
+        _kind.name,
+        'discovery',
+        field: 'server',
+        status: found.isEmpty ? 'failed' : 'success',
+        reason: found.isEmpty ? 'no_servers' : null,
+      );
       if (found.length == 1) selectDevice(found.single);
-    } catch (_) {
-      if (!_disposed) _devices = const [];
+    } catch (error) {
+      if (!_disposed) {
+        _devices = const [];
+        _analytics.detail(
+          _kind.name,
+          'discovery',
+          field: 'server',
+          status: 'failed',
+          error: error,
+        );
+      }
     } finally {
       _searching = false;
       _notify();
     }
   }
 
-  /// Tests and saves the connection; true once saved.
-  Future<bool> save() async {
-    final attempt = _attempt = Stopwatch()..start();
+  Future<void> searchLanServices() async {
+    if (!supportsLanDiscovery || _lanSearching) return;
+    final gen = ++_lanSearchGeneration;
+    final kind = _kind;
+    _lanSearching = true;
+    _notify();
+    try {
+      final found = await (discoverLan?.call(kind) ??
+          LanServiceDiscovery.search(kind));
+      if (_disposed || gen != _lanSearchGeneration) return;
+      _lanServices = found;
+      _analytics.detail(
+        kind.name,
+        'discovery',
+        field: 'server',
+        status: found.isEmpty ? 'failed' : 'success',
+        reason: found.isEmpty ? 'no_servers' : null,
+      );
+    } catch (error) {
+      if (!_disposed && gen == _lanSearchGeneration) {
+        _lanServices = const [];
+        _analytics.detail(
+          kind.name,
+          'discovery',
+          field: 'server',
+          status: 'failed',
+          error: error,
+        );
+      }
+    } finally {
+      if (!_disposed && gen == _lanSearchGeneration) {
+        _lanSearching = false;
+        _notify();
+      }
+    }
+  }
+
+  /// Validates the first step without attempting sign-in or saving.
+  Future<String?> checkAddress() async {
     _busy = true;
     _notify();
     try {
       if (_remoteEnabled && _remoteProxy == null) {
         throw FormatException(appStrings.remoteNoProxies);
       }
+      final draft = _draft();
+      await manager.checkDraftAddress(draft);
+      return _disposed ? null : draft.address;
+    } catch (error) {
+      if (!_disposed) {
+        onFailure(
+          error is FormatException
+              ? error.message
+              : error is PluginException
+              ? error.message
+              : appStrings.errExtUnreachable,
+        );
+      }
+      return null;
+    } finally {
+      _busy = false;
+      _notify();
+    }
+  }
+
+  /// Tests and saves the connection; true once saved.
+  Future<bool> save({bool guest = false, bool keepPassword = false}) async {
+    final attempt = _attempt = Stopwatch()..start();
+    final sourceType = _kind.name;
+    _analytics.detail(sourceType, 'submit');
+    var stage = 'validation';
+    String? field;
+
+    Future<void> testConnection(SourceConfig draft, String secret) async {
+      stage = 'connection_test';
+      field = null;
+      await manager.testDraft(draft, secret);
+      _analytics.detail(sourceType, stage, status: 'success');
+    }
+
+    _busy = true;
+    _notify();
+    try {
+      if (_remoteEnabled && _remoteProxy == null) {
+        field = 'remote_proxy';
+        throw FormatException(appStrings.remoteNoProxies);
+      }
       var secret = '';
       if (_kind == SourceKind.plex && !_manualPlex && _server != null) {
+        stage = 'connection_test';
+        field = 'server';
         final connected = await signIn.connectPlex(id, _server!);
         if (_disposed) return false;
         _fillConnection(
@@ -1009,16 +1219,23 @@ class SourceFormController extends ChangeNotifier {
         );
         _plexToken = _server!.token;
       }
-      if (_kind.oauth) await _loadCloudFolders();
+      if (_kind.oauth) {
+        stage = 'connection_test';
+        field = 'folder';
+        await _loadCloudFolders();
+      }
+      stage = 'validation';
+      field = 'address';
       var draft = _draft();
+      if (guest) draft = draft.copyWith(username: '', hasSecret: false);
       switch (_kind) {
         case SourceKind.onedrive ||
             SourceKind.dropbox ||
             SourceKind.googledrive:
           secret = _cloudTokens?.encode() ?? '';
-          await manager.testDraft(draft, secret);
+          await testConnection(draft, secret);
         case SourceKind.local || SourceKind.dlna:
-          await manager.testDraft(draft, '');
+          await testConnection(draft, '');
         case SourceKind.smb ||
             SourceKind.webdav ||
             SourceKind.ftp ||
@@ -1026,25 +1243,28 @@ class SourceFormController extends ChangeNotifier {
           if (_kind == SourceKind.webdav && _preset != null) {
             if (username.text.trim().isEmpty ||
                 (password.edited.isEmpty && initial?.hasSecret != true)) {
+              field = username.text.trim().isEmpty ? 'username' : 'password';
               throw FormatException(appStrings.webdavPresetCredentialsRequired);
             }
           }
-          secret = password.edited;
-          await manager.testDraft(draft, secret);
+          secret = guest ? '' : password.edited;
+          await testConnection(draft, secret);
         case SourceKind.s3:
           if (_s3AccessMode == S3AccessMode.publicAccess) {
             draft = draft.copyWith(username: '', hasSecret: false);
             secret = '';
           } else {
             if (username.text.trim().isEmpty) {
+              field = 'access_key';
               throw FormatException(appStrings.s3AccessKeyRequired);
             }
             if (password.edited.isEmpty && initial?.hasSecret != true) {
+              field = 'secret_key';
               throw FormatException(appStrings.s3SecretKeyRequired);
             }
             secret = password.edited;
           }
-          await manager.testDraft(draft, secret);
+          await testConnection(draft, secret);
         case SourceKind.jellyfin || SourceKind.emby:
           final initial = _saved ?? this.initial;
           final reauthenticate =
@@ -1055,35 +1275,48 @@ class SourceFormController extends ChangeNotifier {
               draft.address != initial.address ||
               draft.remote?.proxy != initial.remote?.proxy;
           if (reauthenticate) {
+            stage = 'authorization';
+            field = null;
             final session = await signIn.jellyfin(
               manager.withRemoteRoute(draft),
               password.text,
             );
+            _analytics.detail(sourceType, stage, status: 'success');
             draft = draft.copyWith(userId: session.userId, clearExpiry: true);
             secret = session.token;
           }
-          await manager.testDraft(draft, secret);
+          await testConnection(draft, secret);
         case SourceKind.plex:
           secret = _manualPlex ? manualToken.edited : _plexToken ?? '';
           if (initial?.hasSecret != true && secret.isEmpty) {
+            field = _manualPlex ? 'token' : 'account';
             throw PluginException(
               'authRequired',
               _manualPlex ? appStrings.enterToken : appStrings.signInPlexFirst,
             );
           }
-          await manager.testDraft(draft, secret);
+          await testConnection(draft, secret);
       }
       if (_disposed) return false;
       _attempt = null;
+      stage = 'save';
+      field = null;
       await manager.save(draft, secret);
       _analytics.attempted(_kind.name, attempt.elapsed);
       _saved = manager.configs.where((c) => c.id == id).firstOrNull;
-      password.clear();
+      if (!_disposed && !keepPassword) password.clear();
       return !_disposed;
     } catch (error) {
       // Closing the form has already reported an attempt that it gave up.
       if (!_disposed || _attempt == null) {
-        _analytics.attempted(_kind.name, attempt.elapsed, error: error);
+        _analytics.detail(
+          sourceType,
+          stage,
+          field: field,
+          status: 'failed',
+          error: error,
+        );
+        _analytics.attempted(sourceType, attempt.elapsed, error: error);
       }
       if (!_disposed) {
         if (_kind.oauth &&
@@ -1111,6 +1344,21 @@ class SourceFormController extends ChangeNotifier {
   void dispose() {
     if (_attempt case final attempt?) {
       _analytics.attempted(_kind.name, attempt.elapsed, cancelled: true);
+    }
+    if (!_busy && !canSave) {
+      final fields = switch (_kind) {
+        SourceKind.local => ['folder'],
+        SourceKind.dlna => ['address'],
+        SourceKind.plex => [_servers.isEmpty ? 'account' : 'server'],
+        SourceKind.s3 => [
+          if (username.text.trim().isEmpty) 'access_key',
+          if (password.text.trim().isEmpty) 'secret_key',
+        ],
+        _ => ['account'],
+      };
+      for (final field in fields) {
+        _analytics.detail(_kind.name, 'blocked_on_exit', field: field);
+      }
     }
     _analytics.closed(_kind.name);
     _disposed = true;

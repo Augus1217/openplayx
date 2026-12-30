@@ -103,6 +103,32 @@ void main() {
   });
 
   test(
+    'switching an authenticated source to guest clears its credential',
+    () async {
+      final host = manager();
+      addTearDown(host.dispose);
+      const source = SourceConfig(
+        id: 'smb',
+        kind: SourceKind.smb,
+        name: '',
+        address: 'smb://nas',
+        username: 'viewer',
+      );
+      await host.save(source, 'stored-password');
+      final signedIn = host.configs.single;
+      expect(await host.storedSecret(source.id), 'stored-password');
+
+      await host.save(signedIn.copyWith(username: '', hasSecret: false), '');
+      expect(host.configs.single.hasSecret, isFalse);
+      expect(await host.storedSecret(source.id), isNull);
+
+      await host.save(host.configs.single.copyWith(username: 'viewer'), '');
+      expect(host.configs.single.hasSecret, isTrue);
+      expect(await host.storedSecret(source.id), isEmpty);
+    },
+  );
+
+  test(
     'a revision conflict saves neither the stale config nor its credential',
     () async {
       final first = manager();

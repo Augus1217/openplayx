@@ -1718,6 +1718,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'لم يُعثر على خوادم وسائط. يمكنك إدخال عنوان URL لوصف الجهاز يدويًا.';
 
   @override
+  String get lanDiscoveryNoServices =>
+      'لم يتم العثور على خدمات في شبكتك المحلية. يمكنك إدخال عنوان الخادم يدويًا.';
+
+  @override
   String get dlnaDevice => 'الجهاز';
 
   @override
@@ -7286,6 +7290,34 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get spacePasswordAnonymousSkipHint =>
       'دون بريد إلكتروني مرتبط أو كلمة مرور للمساحة، يعني فقدان جميع الأجهزة المنضمة تعذّر استعادة هذه المساحة. يمكنك ربط بريد إلكتروني لاحقًا من إعدادات المساحة.';
+
+  @override
+  String get sourceAuthentication => 'المصادقة';
+
+  @override
+  String get sourceAccountAndPassword => 'اسم المستخدم وكلمة المرور';
+
+  @override
+  String get sourceGuestAccess => 'دخول كضيف';
+
+  @override
+  String get sourceAddressDnsFailed =>
+      'تعذّر العثور على عنوان اسم المضيف هذا. تحقّق من كتابته أو جرّب عنوان IP للخادم.';
+
+  @override
+  String get sourceAddressProtocolMismatch =>
+      'لم يستجب هذا العنوان وفق نوع المصدر المحدد. تحقّق من العنوان والمنفذ.';
+
+  @override
+  String get sourceSftpFingerprint => 'بصمة مفتاح مضيف SSH (اختيارية)';
+
+  @override
+  String get sourceSftpFingerprintInvalid =>
+      'أدخل بصمة SHA256 لمفتاح المضيف بتنسيق OpenSSH.';
+
+  @override
+  String get sourceSftpFingerprintMismatch =>
+      'مفتاح مضيف SSH لا يطابق البصمة المضبوطة. تحقّق من هوية الخادم.';
 
   @override
   String get flowNext => 'متابعة';

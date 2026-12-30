@@ -105,6 +105,37 @@ class SourceFormAnalytics {
     );
   }
 
+  final _populatedFields = <(String, String)>{};
+
+  void populated(String sourceType, String field) {
+    reached(SourceFormStep.input);
+    if (_populatedFields.add((sourceType, field))) {
+      detail(sourceType, 'field_populated', field: field);
+    }
+  }
+
+  void detail(
+    String sourceType,
+    String stage, {
+    String? field,
+    String? status,
+    Object? error,
+    String? reason,
+  }) {
+    if (editing || _closed) return;
+    unawaited(
+      AnalyticsService.instance.capture('source_form_detail', {
+        'source_type': sourceType,
+        'source_stage': stage,
+        'source_field': ?field,
+        'status': ?status,
+        if (error != null) 'error_category': onboardingFailureCategory(error),
+        'failure_reason':
+            ?(reason ?? (error == null ? null : failureReason(error))),
+      }),
+    );
+  }
+
   void reached(SourceFormStep step) {
     if (step == SourceFormStep.input) _inputStarted = true;
     if (step.index > _step.index) _step = step;

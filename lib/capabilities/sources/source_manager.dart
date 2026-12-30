@@ -25,6 +25,7 @@ import '../../data/sources/video_cache_pool.dart';
 import '../../core/diagnostics/playback_startup.dart';
 import '../../data/sources/mp4_index_cache.dart';
 import '../../data/sources/source_config.dart';
+import '../../data/sources/source_address_probe.dart';
 import '../../data/remote_access/remote_transport.dart';
 import '../../data/remote_access/remote_access_service.dart';
 import '../../data/remote_access/discovered_source.dart';
@@ -414,6 +415,12 @@ class SourceManager {
   Future<void> saveAwaitingSignIn(SourceConfig config) =>
       _save(config, '', awaitingSignIn: true);
 
+  bool _clearsDraftSecret(SourceConfig config, SourceConfig? previous) =>
+      config.kind.optionalCredential &&
+      config.username.isEmpty &&
+      !config.hasSecret &&
+      previous?.hasSecret == true;
+
   Future<void> _save(
     SourceConfig config,
     String secret, {
@@ -448,11 +455,12 @@ class SourceManager {
         saved = saved.copyWith(bookmark: bookmark);
       }
     }
+    final clearSecret = secret.isEmpty && _clearsDraftSecret(config, previous);
     String? newSecret;
     if (config.kind != SourceKind.local &&
         config.kind != SourceKind.dlna &&
         (secret.isNotEmpty ||
-            previous == null &&
+            previous?.hasSecret != true &&
                 (config.kind.optionalCredential ||
                     config.kind == SourceKind.sftp) &&
                 config.username.isNotEmpty)) {
@@ -471,6 +479,7 @@ class SourceManager {
       saved,
       expectedRevision: config.revision,
       secret: newSecret,
+      clearSecret: clearSecret,
     );
     _state?.reset(
       saved.id,
@@ -1405,6 +1414,10 @@ class SourceManager {
   Future<void> testConnection(String id) async =>
       browse(id, const BrowseRequest(limit: 1));
 
+  /// Probes the draft endpoint without authenticating, saving, or browsing.
+  Future<void> checkDraftAddress(SourceConfig draft) =>
+      probeSourceAddress(withRemoteRoute(draft));
+
   /// Checks a connection without saving it. The form reports the attempt.
   Future<void> testDraft(SourceConfig draft, String secret) async {
     SourceSchemas.validate(draft);
@@ -1417,7 +1430,7 @@ class SourceManager {
     );
     final value = secret.isNotEmpty
         ? secret
-        : existing == null
+        : existing == null || _clearsDraftSecret(draft, existing)
         ? ''
         : await _credentials.readForHost(existing) ?? '';
     if (config.kind.requiresSecret && value.isEmpty) {
@@ -1431,10 +1444,13 @@ class SourceManager {
       cloudSession: sharedSession ? await cloudTokenSession(existing) : null,
       ownsCloudSession: !sharedSession,
     );
-    final operation = provider.browse(
-      const BrowseRequest(limit: 1),
-      CallContext.forInstance(config.id),
-    );
+    final callContext = CallContext.forInstance(config.id);
+    final Future<Object?> operation =
+        provider is SmbPlugin &&
+            config.username.trim().isEmpty &&
+            value.isEmpty
+        ? provider.verifyGuestAccess(callContext)
+        : provider.browse(const BrowseRequest(limit: 1), callContext);
     // Timeout does not prematurely tear down an operation still using a handle.
     final completed = operation.whenComplete(
       () => (provider as Plugin).dispose(),

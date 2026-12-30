@@ -3166,6 +3166,12 @@ abstract class AppLocalizations {
   /// **'No media servers found. You can enter the device description URL manually.'**
   String get dlnaNoDevices;
 
+  /// No description provided for @lanDiscoveryNoServices.
+  ///
+  /// In en, this message translates to:
+  /// **'No services found on your local network. You can enter the server address manually.'**
+  String get lanDiscoveryNoServices;
+
   /// No description provided for @dlnaDevice.
   ///
   /// In en, this message translates to:
@@ -12699,6 +12705,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Without linked email or a space password, losing all joined devices means this space cannot be recovered. You can link email later in space settings.'**
   String get spacePasswordAnonymousSkipHint;
+
+  /// No description provided for @sourceAuthentication.
+  ///
+  /// In en, this message translates to:
+  /// **'Authentication'**
+  String get sourceAuthentication;
+
+  /// No description provided for @sourceAccountAndPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Username and password'**
+  String get sourceAccountAndPassword;
+
+  /// No description provided for @sourceGuestAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Guest access'**
+  String get sourceGuestAccess;
+
+  /// No description provided for @sourceAddressDnsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not resolve this hostname. Check the spelling or try the server IP address.'**
+  String get sourceAddressDnsFailed;
+
+  /// No description provided for @sourceAddressProtocolMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'This address did not respond as the selected source type. Check the address and port.'**
+  String get sourceAddressProtocolMismatch;
+
+  /// No description provided for @sourceSftpFingerprint.
+  ///
+  /// In en, this message translates to:
+  /// **'SSH host key fingerprint (optional)'**
+  String get sourceSftpFingerprint;
+
+  /// No description provided for @sourceSftpFingerprintInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an OpenSSH SHA256 host key fingerprint.'**
+  String get sourceSftpFingerprintInvalid;
+
+  /// No description provided for @sourceSftpFingerprintMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The SSH host key does not match the configured fingerprint. Verify the server identity.'**
+  String get sourceSftpFingerprintMismatch;
 
   /// No description provided for @flowNext.
   ///

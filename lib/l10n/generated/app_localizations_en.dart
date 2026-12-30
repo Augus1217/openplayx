@@ -1692,6 +1692,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'No media servers found. You can enter the device description URL manually.';
 
   @override
+  String get lanDiscoveryNoServices =>
+      'No services found on your local network. You can enter the server address manually.';
+
+  @override
   String get dlnaDevice => 'Device';
 
   @override
@@ -7218,6 +7222,34 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get spacePasswordAnonymousSkipHint =>
       'Without linked email or a space password, losing all joined devices means this space cannot be recovered. You can link email later in space settings.';
+
+  @override
+  String get sourceAuthentication => 'Authentication';
+
+  @override
+  String get sourceAccountAndPassword => 'Username and password';
+
+  @override
+  String get sourceGuestAccess => 'Guest access';
+
+  @override
+  String get sourceAddressDnsFailed =>
+      'Could not resolve this hostname. Check the spelling or try the server IP address.';
+
+  @override
+  String get sourceAddressProtocolMismatch =>
+      'This address did not respond as the selected source type. Check the address and port.';
+
+  @override
+  String get sourceSftpFingerprint => 'SSH host key fingerprint (optional)';
+
+  @override
+  String get sourceSftpFingerprintInvalid =>
+      'Enter an OpenSSH SHA256 host key fingerprint.';
+
+  @override
+  String get sourceSftpFingerprintMismatch =>
+      'The SSH host key does not match the configured fingerprint. Verify the server identity.';
 
   @override
   String get flowNext => 'Continue';

@@ -64,6 +64,7 @@ AI 和插件激活漏斗使用七天转化窗口。AI 从本安装第一次接�
 - `playback_progress`、`playback_finished` 增加实际播放速度：`expected_media_ms` 是出画后按倍速应走的时长，`advanced_media_ms` 是实际走的时长，`playback_speed_percent` 是两者之比，正常约为 100。跳转、暂停、缓冲不计入，不足 5 秒时省略。解码或渲染跟不上时，缓冲仍为 0，但该值明显低于 100。
 - 同两个事件增加 `shown_frames`、`dropped_frames`，每 5 秒采样一次，取最后一次；播放器不提供计数时省略或为 0。
 - `platform` 新增 `android_tv`：Android 电视和盒子不再与手机同报 `android`。旧版本仍为 `android`，历史数据可用 PostHog 的 `$device_type = TV` 辅助区分。
+- `source_form_detail`：新增表单按来源类型记录首次填入的字段（含自动或语音填充），以及文件夹选择、发现、授权、校验、连接测试、保存异常和退出时缺少的条件。仅记录固定字段名和归类后的结果。
 - `source_picker_closed`：离开来源类型列表时记录，`selected` 为是否点过某个类型（`source_type` 是最后点的），`focused_source_type` 是遥控器或键盘最后停在的类型，`scroll_percent` 是列表最远看到的比例。
 - 电视端的 `screen_usage` 增加 `key_count`，即这段停留内的遥控器按键次数，只计数，不记录按了什么键。
 

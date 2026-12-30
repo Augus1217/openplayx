@@ -19,6 +19,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import '../../app_test_host.dart';
+import 'source_flow_test.dart' show continueSourceForm;
 
 class _GroupBSources extends SourceManager {
   _GroupBSources({
@@ -78,6 +79,9 @@ class _GroupBSources extends SourceManager {
     _appStatuses[id] = SourceApplicationStatus.ready;
     _authStatuses[id] = SourceAuthorization.verified;
   }
+
+  @override
+  Future<void> checkDraftAddress(SourceConfig config) async {}
 
   @override
   Future<void> testDraft(SourceConfig config, String secret) async {}
@@ -671,11 +675,19 @@ void main() {
           );
           await tester.pumpAndSettle();
 
-          // Fill address with custom port + credentials + domain.
+          // The first step keeps custom ports and paths from pasted URIs.
           await tester.enterText(
             find.byKey(const ValueKey('地址')),
             'smb://192.168.1.10:4450/Movies',
           );
+          await tester.tap(find.byKey(const ValueKey('advanced-smb')));
+          await tester.pumpAndSettle();
+          expect(find.byKey(const ValueKey('端口')), findsOneWidget);
+          expect(
+            find.byKey(const ValueKey('smb-port-restriction-error')),
+            findsNothing,
+          );
+          await continueSourceForm(tester);
           await tester.enterText(find.byKey(const ValueKey('用户名')), 'alice');
           await tester.enterText(
             find.descendant(
@@ -684,21 +696,16 @@ void main() {
             ),
             'secret123',
           );
-          await tester.tap(find.byKey(const ValueKey('advanced-smb')));
+          final domain = find.byKey(const ValueKey('工作组（可选）'));
+          if (domain.evaluate().isEmpty) {
+            await tester.tap(find.byKey(const ValueKey('advanced-smb')));
+            await tester.pumpAndSettle();
+          }
+          await tester.enterText(domain, 'WORKGROUP');
           await tester.pumpAndSettle();
-          await tester.enterText(
-            find.byKey(const ValueKey('工作组（可选）')),
-            'WORKGROUP',
-          );
-          await tester.pumpAndSettle();
-
-          expect(
-            find.byKey(const ValueKey('smb-port-restriction-error')),
-            findsNothing,
-          );
-          expect(find.byKey(const ValueKey('端口')), findsOneWidget);
 
           // Submit succeeds with custom port preserved in URI.
+          await tester.ensureVisible(find.byKey(const ValueKey('source-save')));
           await tester.tap(find.byKey(const ValueKey('source-save')));
           await tester.pumpAndSettle();
           expect(sources.savedDrafts, hasLength(1));

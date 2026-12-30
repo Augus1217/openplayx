@@ -243,6 +243,30 @@ void main() {
   });
 
   test(
+    'SFTP accepts an optional OpenSSH host fingerprint in saved settings',
+    () {
+      const source = SourceConfig(
+        id: 'sftp',
+        kind: SourceKind.sftp,
+        name: '',
+        address: 'sftp://nas',
+        username: 'viewer',
+      );
+      const fingerprint = 'SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+      expect(source.validate, returnsNormally);
+      final restored = SourceConfig.fromJson(
+        source.copyWith(domain: fingerprint).toJson(),
+      );
+      expect(restored.validate, returnsNormally);
+      expect(restored.domain, fingerprint);
+      expect(
+        source.copyWith(domain: 'wrong-format').validate,
+        throwsFormatException,
+      );
+    },
+  );
+
+  test(
     'WebDAV redirect probe and playback never leak credentials across origins',
     () async {
       final cdn = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);

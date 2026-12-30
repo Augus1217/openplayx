@@ -2,6 +2,7 @@
     xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE"/>
     <!-- Android TV: launchable from the TV home screen; touch is optional so
          TV devices (and Google Play for TV) do not filter the app out. -->
     <uses-feature android:name="android.software.leanback" android:required="false"/>

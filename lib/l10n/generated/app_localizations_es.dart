@@ -1730,6 +1730,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se encontraron servidores multimedia. Puede introducir manualmente la URL de descripción del dispositivo.';
 
   @override
+  String get lanDiscoveryNoServices =>
+      'No se encontraron servicios en tu red local. Puedes introducir la dirección del servidor manualmente.';
+
+  @override
   String get dlnaDevice => 'Dispositivo';
 
   @override
@@ -7350,6 +7354,35 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get spacePasswordAnonymousSkipHint =>
       'Sin un correo electrónico vinculado ni una contraseña del espacio, si pierde todos los dispositivos unidos no podrá recuperar este espacio. Puede vincular un correo más adelante en Ajustes del espacio.';
+
+  @override
+  String get sourceAuthentication => 'Autenticación';
+
+  @override
+  String get sourceAccountAndPassword => 'Usuario y contraseña';
+
+  @override
+  String get sourceGuestAccess => 'Acceso de invitado';
+
+  @override
+  String get sourceAddressDnsFailed =>
+      'No se pudo resolver el nombre de host. Revisa cómo está escrito o usa la dirección IP del servidor.';
+
+  @override
+  String get sourceAddressProtocolMismatch =>
+      'Esta dirección no respondió como el tipo de fuente seleccionado. Revisa la dirección y el puerto.';
+
+  @override
+  String get sourceSftpFingerprint =>
+      'Huella de la clave de host SSH (opcional)';
+
+  @override
+  String get sourceSftpFingerprintInvalid =>
+      'Introduce una huella SHA256 de la clave de host en formato OpenSSH.';
+
+  @override
+  String get sourceSftpFingerprintMismatch =>
+      'La clave de host SSH no coincide con la huella configurada. Verifica la identidad del servidor.';
 
   @override
   String get flowNext => 'Continuar';

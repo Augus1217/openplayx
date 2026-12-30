@@ -1615,6 +1615,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get dlnaNoDevices => 'メディアサーバーが見つかりませんでした。デバイス記述URLを手動で入力できます。';
 
   @override
+  String get lanDiscoveryNoServices =>
+      'ローカルネットワーク上にサービスが見つかりませんでした。サーバーアドレスを手動で入力できます。';
+
+  @override
   String get dlnaDevice => 'デバイス';
 
   @override
@@ -6824,6 +6828,34 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get spacePasswordAnonymousSkipHint =>
       'メールアドレスの連携もスペースのパスワードもない場合、参加済みのデバイスをすべて失うと、このスペースは復元できません。メールアドレスは、後でスペースの設定から連携できます。';
+
+  @override
+  String get sourceAuthentication => '認証';
+
+  @override
+  String get sourceAccountAndPassword => 'ユーザー名とパスワード';
+
+  @override
+  String get sourceGuestAccess => 'ゲストアクセス';
+
+  @override
+  String get sourceAddressDnsFailed =>
+      'ホスト名を解決できませんでした。入力を確認するか、サーバーの IP アドレスを指定してください。';
+
+  @override
+  String get sourceAddressProtocolMismatch =>
+      'このアドレスは選択したソースの種類に対応する応答を返しませんでした。アドレスとポートを確認してください。';
+
+  @override
+  String get sourceSftpFingerprint => 'SSH ホスト鍵のフィンガープリント（任意）';
+
+  @override
+  String get sourceSftpFingerprintInvalid =>
+      'OpenSSH 形式の SHA256 ホスト鍵フィンガープリントを入力してください。';
+
+  @override
+  String get sourceSftpFingerprintMismatch =>
+      'SSH ホスト鍵が設定済みのフィンガープリントと一致しません。サーバーの身元を確認してください。';
 
   @override
   String get flowNext => '続ける';

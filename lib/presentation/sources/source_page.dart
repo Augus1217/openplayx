@@ -710,9 +710,14 @@ class _SourcePageState extends State<SourcePage> {
             expanded: expanded,
             leading: SourceKindIcon(source.kind),
             subtitle: Text(
-              '${source.kind == SourceKind.local ? l.localSource : source.typeLabel}'
-              '${discovered == null ? '' : ' · ${discovered.connectorName}'}'
-              '${files == null ? '' : ' · ${l.sourceFileCount(bindings.length)}'}',
+              [
+                source.kind == SourceKind.local
+                    ? l.localSource
+                    : source.typeLabel,
+                if (_sourceEndpointLabel(source) case final endpoint?) endpoint,
+                if (discovered != null) discovered.connectorName,
+                if (files != null) l.sourceFileCount(bindings.length),
+              ].join(' · '),
             ),
             status: Row(
               mainAxisSize: MainAxisSize.min,
@@ -825,6 +830,25 @@ class _SourcePageState extends State<SourcePage> {
         ],
       ),
     );
+  }
+
+  String? _sourceEndpointLabel(SourceConfig source) {
+    if (source.kind == SourceKind.local ||
+        source.kind.oauth ||
+        source.remote?.accountId != null) {
+      return null;
+    }
+    final uri = Uri.tryParse(source.address);
+    if (uri == null || uri.host.isEmpty) return null;
+    if (source.displayName.toLowerCase().contains(uri.host.toLowerCase())) {
+      return null;
+    }
+    final standardPort =
+        source.kind.standardPort ?? (uri.scheme == 'https' ? 443 : 80);
+    if (uri.hasPort && uri.port != standardPort) {
+      return '${uri.host}:${uri.port}';
+    }
+    return uri.host;
   }
 
   /// File sources whose connection no longer exists stay removable.

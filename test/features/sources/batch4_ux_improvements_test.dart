@@ -17,7 +17,7 @@ import 'package:openplayx/presentation/sources/widgets/source_kind_icon.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../app_test_host.dart';
-import 'source_flow_test.dart' show MemorySources;
+import 'source_flow_test.dart' show MemorySources, continueSourceForm;
 
 class _FakeCloudSource extends CloudFileSource {
   _FakeCloudSource(
@@ -521,6 +521,11 @@ void main() {
         find.textContaining('https://webdav.123pan.cn/webdav'),
         findsWidgets,
       );
+      await tester.enterText(
+        find.byKey(const ValueKey('地址')),
+        'https://webdav.123pan.cn/webdav',
+      );
+      await continueSourceForm(tester);
       expect(find.text('必填，请填写该网盘的 WebDAV 账号。'), findsOneWidget);
       expect(find.text('必填，请填写 WebDAV 应用密码。'), findsOneWidget);
       expect(find.text('匿名访问时，用户名和密码都留空'), findsNothing);
@@ -543,25 +548,19 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Defaults to credentials mode with Secret Access Key + Chinese explanation
+        expect(find.text('Access Key ID'), findsNothing);
+        await tester.enterText(
+          find.byType(EditableText).at(0),
+          'https://s3.example.com/bucket',
+        );
+        await continueSourceForm(tester);
+
+        // Credentials mode explains the required keys.
         expect(find.text('凭据访问'), findsOneWidget);
         expect(find.text('公开访问'), findsOneWidget);
         expect(find.text('Access Key ID'), findsOneWidget);
         expect(find.text('Secret Access Key'), findsOneWidget);
         expect(find.text('私有访问密钥，用于请求签名（必填）。'), findsOneWidget);
-        expect(
-          tester
-              .widget<ShadButton>(find.byKey(const ValueKey('source-save')))
-              .enabled,
-          isFalse,
-        );
-
-        // Enter address only -> still disabled in credentials mode
-        await tester.enterText(
-          find.byType(EditableText).at(0),
-          'https://s3.example.com/bucket',
-        );
-        await tester.pumpAndSettle();
         expect(
           tester
               .widget<ShadButton>(find.byKey(const ValueKey('source-save')))

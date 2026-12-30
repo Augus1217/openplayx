@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,6 +14,7 @@ import 'package:openplayx/assistant/voice/voice_service.dart';
 import 'package:openplayx/data/sources/source_config.dart';
 import 'package:openplayx/l10n/app_locale.dart';
 import 'package:openplayx/presentation/settings/app_theme_controller.dart';
+import 'package:openplayx/presentation/shared/adaptive/app_experience.dart';
 import 'package:openplayx/presentation/shared/components/forms/secret_input.dart';
 import 'package:openplayx/presentation/shared/components/forms/settings_text_input.dart';
 import 'package:openplayx/presentation/sources/add_video_page.dart';
@@ -182,20 +184,39 @@ void main() {
   late FakeRecognizer recognizer;
   late SourceVoice voice;
   late MemorySources sources;
+  late int recorderLookups;
   setUp(() {
     recorder = FakeRecorder();
     recognizer = FakeRecognizer()..draft = heard;
-    voice = SourceVoice(recorder: () => recorder, recognizer: () => recognizer);
+    recorderLookups = 0;
+    voice = SourceVoice(
+      recorder: () {
+        recorderLookups++;
+        return recorder;
+      },
+      recognizer: () => recognizer,
+    );
     sources = MemorySources();
   });
 
   Finder key(String value) => find.byKey(ValueKey(value));
 
-  Future<void> pump(WidgetTester tester, Widget page) async {
+  Future<void> pump(
+    WidgetTester tester,
+    Widget page, {
+    bool television = true,
+  }) async {
     tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(390, 1600);
+    tester.view.physicalSize = television
+        ? const Size(1280, 720)
+        : const Size(390, 1600);
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(TestApp(home: page));
+    await tester.pumpWidget(
+      AppExperience(
+        television: television,
+        child: TestApp(home: page),
+      ),
+    );
     await tester.pumpAndSettle();
   }
 
@@ -245,6 +266,7 @@ void main() {
     expect(field(tester, '192.168.1.10'), '192.168.1.10');
     // A port other than the usual one is shown for checking too.
     expect(field(tester, '8920'), '8920');
+    await tap(tester, 'source-continue');
     expect(field(tester, 'admin'), 'admin');
     final secret = find.byType(SecretInput);
     expect(tester.widget<SecretInput>(secret).controller.text, 'K#3');
@@ -268,7 +290,7 @@ void main() {
     expect(recorder.starts, 0);
     expect(recognizer.calls, 0);
     expect(key('source-voice-filled'), findsNothing);
-    expect(key('source-save'), findsOneWidget);
+    expect(key('source-continue'), findsOneWidget);
   });
 
   testWidgets('cancelling while recording sends nothing', (tester) async {
@@ -364,6 +386,7 @@ void main() {
     await tap(tester, 'source-voice-finish');
     await tester.pumpAndSettle();
     expect(field(tester, 'typed.local'), 'typed.local');
+    await tap(tester, 'source-continue');
     expect(field(tester, 'new'), 'new');
   });
 
@@ -380,7 +403,10 @@ void main() {
         voiceDraft: heard,
       ),
     );
+    await tap(tester, 'source-continue');
     await tester.enterText(find.byType(SecretInput), 'typed secret');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
     recognizer.draft = const SourceVoiceDraft(username: 'admin-2');
     await tap(tester, 'source-voice-fill');
     await tap(tester, 'source-voice-confirm');
@@ -391,8 +417,9 @@ void main() {
       'port': '8920',
       'username': 'admin',
     });
-    expect(field(tester, 'admin-2'), 'admin-2');
     expect(field(tester, '192.168.1.10'), '192.168.1.10');
+    await tap(tester, 'source-continue');
+    expect(field(tester, 'admin-2'), 'admin-2');
   });
 
   testWidgets('hidden without a recorder and where it cannot help', (
@@ -406,6 +433,25 @@ void main() {
     expect(key('source-voice-fill'), findsNothing);
   });
 
+  for (final platform in [TargetPlatform.android, TargetPlatform.macOS]) {
+    testWidgets('source voice is unavailable on $platform', (tester) async {
+      debugDefaultTargetPlatformOverride = platform;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+
+      await pump(
+        tester,
+        AddVideoPage(sources: sources, voice: voice),
+        television: false,
+      );
+      expect(key('add-video-voice'), findsNothing);
+      await tap(tester, 'add-video-smb');
+      await tester.pumpAndSettle();
+      expect(find.byType(SourceInstanceForm), findsOneWidget);
+      expect(key('source-voice-fill'), findsNothing);
+      expect(recorderLookups, 0);
+    });
+  }
+
   testWidgets('the add page opens the heard type, filled in', (tester) async {
     await pump(tester, AddVideoPage(sources: sources, voice: voice));
     await tap(tester, 'add-video-voice');
@@ -414,6 +460,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(SourceInstanceForm), findsOneWidget);
     expect(key('source-voice-filled'), findsOneWidget);
+    await tap(tester, 'source-continue');
     expect(field(tester, 'admin'), 'admin');
     expect(sources.saved, isEmpty);
   });
@@ -468,14 +515,17 @@ void main() {
       for (final locale in appLanguageNames.keys) {
         final tag = locale.toLanguageTag();
         await tester.pumpWidget(
-          OpenPlayXApp(
-            key: UniqueKey(),
-            appearance: AppThemeController(initialLanguage: tag),
-            home: SourceInstanceForm(
-              manager: sources,
-              initialKind: SourceKind.jellyfin,
-              providerSelected: true,
-              voice: voice,
+          AppExperience(
+            television: true,
+            child: OpenPlayXApp(
+              key: UniqueKey(),
+              appearance: AppThemeController(initialLanguage: tag),
+              home: SourceInstanceForm(
+                manager: sources,
+                initialKind: SourceKind.jellyfin,
+                providerSelected: true,
+                voice: voice,
+              ),
             ),
           ),
         );

@@ -1741,6 +1741,10 @@ class AppLocalizationsRu extends AppLocalizations {
       'Медиасерверы не найдены. URL-адрес описания устройства можно ввести вручную.';
 
   @override
+  String get lanDiscoveryNoServices =>
+      'Службы в локальной сети не найдены. Вы можете ввести адрес сервера вручную.';
+
+  @override
   String get dlnaDevice => 'Устройство';
 
   @override
@@ -7376,6 +7380,35 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get spacePasswordAnonymousSkipHint =>
       'Если не привязать электронную почту и не задать пароль пространства, после потери всех подключенных устройств восстановить пространство будет невозможно. Привязать почту можно позже в настройках пространства.';
+
+  @override
+  String get sourceAuthentication => 'Аутентификация';
+
+  @override
+  String get sourceAccountAndPassword => 'Имя пользователя и пароль';
+
+  @override
+  String get sourceGuestAccess => 'Гостевой доступ';
+
+  @override
+  String get sourceAddressDnsFailed =>
+      'Не удалось разрешить имя хоста. Проверьте написание или укажите IP-адрес сервера.';
+
+  @override
+  String get sourceAddressProtocolMismatch =>
+      'Адрес не ответил так, как ожидается для выбранного типа источника. Проверьте адрес и порт.';
+
+  @override
+  String get sourceSftpFingerprint =>
+      'Отпечаток ключа хоста SSH (необязательно)';
+
+  @override
+  String get sourceSftpFingerprintInvalid =>
+      'Введите отпечаток SHA256 ключа хоста в формате OpenSSH.';
+
+  @override
+  String get sourceSftpFingerprintMismatch =>
+      'Ключ хоста SSH не совпадает с заданным отпечатком. Проверьте подлинность сервера.';
 
   @override
   String get flowNext => 'Продолжить';

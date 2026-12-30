@@ -1693,6 +1693,10 @@ class AppLocalizationsHi extends AppLocalizations {
       'कोई मीडिया सर्वर नहीं मिला। आप डिवाइस विवरण URL खुद डाल सकते हैं।';
 
   @override
+  String get lanDiscoveryNoServices =>
+      'आपके लोकल नेटवर्क पर कोई सेवा नहीं मिली। आप सर्वर पता मैन्युअल रूप से दर्ज कर सकते हैं।';
+
+  @override
   String get dlnaDevice => 'डिवाइस';
 
   @override
@@ -7172,6 +7176,34 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get spacePasswordAnonymousSkipHint =>
       'लिंक किए गए ईमेल या स्पेस पासवर्ड के बिना, शामिल किए गए सभी डिवाइस खो जाने पर यह स्पेस वापस नहीं पाया जा सकता। आप बाद में स्पेस सेटिंग में ईमेल लिंक कर सकते हैं।';
+
+  @override
+  String get sourceAuthentication => 'प्रमाणीकरण';
+
+  @override
+  String get sourceAccountAndPassword => 'उपयोगकर्ता नाम और पासवर्ड';
+
+  @override
+  String get sourceGuestAccess => 'अतिथि पहुँच';
+
+  @override
+  String get sourceAddressDnsFailed =>
+      'इस होस्ट का पता नहीं मिला। नाम की वर्तनी जाँचें या सर्वर का IP पता डालें।';
+
+  @override
+  String get sourceAddressProtocolMismatch =>
+      'इस पते से चुने गए स्रोत प्रकार के अनुसार जवाब नहीं मिला। पता और पोर्ट जाँचें।';
+
+  @override
+  String get sourceSftpFingerprint => 'SSH होस्ट कुंजी फ़िंगरप्रिंट (वैकल्पिक)';
+
+  @override
+  String get sourceSftpFingerprintInvalid =>
+      'OpenSSH फ़ॉर्मैट में होस्ट कुंजी का SHA256 फ़िंगरप्रिंट डालें।';
+
+  @override
+  String get sourceSftpFingerprintMismatch =>
+      'SSH होस्ट कुंजी सेट किए गए फ़िंगरप्रिंट से मेल नहीं खाती। सर्वर की पहचान सत्यापित करें।';
 
   @override
   String get flowNext => 'जारी रखें';

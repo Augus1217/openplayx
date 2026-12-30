@@ -28,6 +28,8 @@ class MemorySources extends SourceManager {
   @override
   Future<void> reload() async {}
   @override
+  Future<void> checkDraftAddress(SourceConfig config) async {}
+  @override
   Future<void> testDraft(SourceConfig config, String secret) async {}
   @override
   Future<void> save(SourceConfig config, String secret) async {
@@ -67,6 +69,13 @@ class MemorySources extends SourceManager {
   );
 }
 
+Future<void> continueSourceForm(WidgetTester tester) async {
+  final next = find.byKey(const ValueKey('source-continue'));
+  await tester.ensureVisible(next);
+  await tester.tap(next);
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets(
     'configure SMB, edit it, recover browse failure and play selected file',
@@ -91,14 +100,15 @@ void main() {
       await tester.pumpAndSettle();
       final fields = find.byType(EditableText);
       await tester.enterText(fields.at(0), 'smb://localhost/media');
-      await tester.enterText(fields.at(1), 'viewer');
-      await tester.enterText(fields.at(2), 'password');
-      expect(tester.widget<EditableText>(fields.at(2)).obscureText, isTrue);
+      await continueSourceForm(tester);
+      await tester.enterText(fields.at(0), 'viewer');
+      await tester.enterText(fields.at(1), 'password');
+      expect(tester.widget<EditableText>(fields.at(1)).obscureText, isTrue);
       expect(find.text('名称（可选）'), findsNothing);
       await tester.ensureVisible(find.byKey(const ValueKey('advanced-smb')));
       await tester.tap(find.byKey(const ValueKey('advanced-smb')));
       await tester.pumpAndSettle();
-      await tester.enterText(fields.at(3), 'NAS');
+      await tester.enterText(find.byKey(const ValueKey('名称（可选）')), 'NAS');
       await tester.tap(find.byKey(const ValueKey('advanced-smb')));
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.byKey(const ValueKey('source-save')));

@@ -6,6 +6,7 @@ import 'package:xml/xml.dart';
 
 import '../../core/capabilities/source_capability.dart';
 import 'file_sources.dart';
+import 'lan_service_discovery.dart';
 import 'network_file_sources.dart';
 import 'source_config.dart';
 import 'source_schema.dart';
@@ -27,50 +28,62 @@ class DlnaDiscovery {
   static Future<List<DlnaDevice>> search({
     Duration timeout = const Duration(seconds: 3),
   }) async {
-    final socket = await RawDatagramSocket.bind(InternetAddress.anyIPv4, 0);
+    if (Platform.environment.containsKey('FLUTTER_TEST')) {
+      return const <DlnaDevice>[];
+    }
     final locations = <Uri>{};
     Object? sendError;
-    final subscription = socket.listen(
-      (event) {
-        if (event != RawSocketEvent.read) return;
-        final datagram = socket.receive();
-        if (datagram == null) return;
-        final text = utf8.decode(datagram.data, allowMalformed: true);
-        for (final line in const LineSplitter().convert(text)) {
-          final colon = line.indexOf(':');
-          if (colon < 0 ||
-              line.substring(0, colon).trim().toLowerCase() != 'location') {
-            continue;
-          }
-          final uri = Uri.tryParse(line.substring(colon + 1).trim());
-          if (uri != null &&
-              ['http', 'https'].contains(uri.scheme) &&
-              uri.host.isNotEmpty) {
-            locations.add(uri);
-          }
-        }
-      },
-      // Send failures (e.g. iOS without the multicast entitlement, or no
-      // Wi-Fi: "No route to host") arrive as stream errors, not as throws
-      // from send(). Unhandled, they reach the zone and crash the app.
-      onError: (Object error) => sendError ??= error,
-    );
-    final message = utf8.encode(
-      'M-SEARCH * HTTP/1.1\r\n'
-      'HOST: 239.255.255.250:1900\r\n'
-      'MAN: "ssdp:discover"\r\n'
-      'MX: 2\r\n'
-      'ST: $_target\r\n\r\n',
-    );
-    final group = InternetAddress('239.255.255.250');
+    final sweepFuture = LanServiceDiscovery.sweepSubnetPort(8200);
+    RawDatagramSocket? socket;
+    StreamSubscription<RawSocketEvent>? subscription;
     try {
+      socket = await RawDatagramSocket.bind(InternetAddress.anyIPv4, 0);
+      subscription = socket.listen(
+        (event) {
+          if (event != RawSocketEvent.read) return;
+          final datagram = socket?.receive();
+          if (datagram == null) return;
+          final text = utf8.decode(datagram.data, allowMalformed: true);
+          for (final line in const LineSplitter().convert(text)) {
+            final colon = line.indexOf(':');
+            if (colon < 0 ||
+                line.substring(0, colon).trim().toLowerCase() != 'location') {
+              continue;
+            }
+            final uri = Uri.tryParse(line.substring(colon + 1).trim());
+            if (uri != null &&
+                ['http', 'https'].contains(uri.scheme) &&
+                uri.host.isNotEmpty) {
+              locations.add(uri);
+            }
+          }
+        },
+        // Send failures (e.g. iOS without the multicast entitlement, or no
+        // Wi-Fi: "No route to host") arrive as stream errors, not as throws
+        // from send(). Unhandled, they reach the zone and crash the app.
+        onError: (Object error) => sendError ??= error,
+      );
+      final message = utf8.encode(
+        'M-SEARCH * HTTP/1.1\r\n'
+        'HOST: 239.255.255.250:1900\r\n'
+        'MAN: "ssdp:discover"\r\n'
+        'MX: 2\r\n'
+        'ST: $_target\r\n\r\n',
+      );
+      final group = InternetAddress('239.255.255.250');
       for (var i = 0; i < 2; i++) {
         socket.send(message, group, 1900);
       }
       await Future<void>.delayed(timeout);
+    } catch (error) {
+      sendError ??= error;
     } finally {
-      await subscription.cancel();
-      socket.close();
+      await subscription?.cancel();
+      socket?.close();
+    }
+    final sweptHosts = await sweepFuture;
+    for (final ip in sweptHosts) {
+      locations.add(Uri(scheme: 'http', host: ip, port: 8200, path: '/rootDesc.xml'));
     }
     if (locations.isEmpty && sendError != null) {
       throw PluginException(
@@ -100,7 +113,9 @@ class DlnaDiscovery {
           }
         }),
       );
-      return devices.whereType<DlnaDevice>().toList();
+      final list = devices.whereType<DlnaDevice>().toList()
+        ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+      return list;
     } finally {
       client.close(force: true);
     }

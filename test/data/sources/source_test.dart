@@ -7,6 +7,9 @@ import 'package:openplayx/data/sources/file_sources.dart';
 import 'package:openplayx/data/sources/media_server_sources.dart';
 import 'package:openplayx/data/sources/source_config.dart';
 import 'package:openplayx/data/sources/stream_gateway.dart';
+// ignore: implementation_imports
+import 'package:smb_connect/src/exceptions.dart'
+    show SmbAuthException, SmbException;
 
 void main() {
   test('local browsing pages, resolves files, rejects cross-instance and symlink escape', () async {
@@ -327,4 +330,117 @@ void main() {
       );
     },
   );
+
+  test('SMB failure mapping classifies access denied and logon failure', () {
+    final deniedByCode = mapSmbFailure(
+      SmbException.code(0xC0000022, 'Access is denied.'),
+    );
+    expect(deniedByCode?.code, 'permissionDenied');
+
+    final deniedByMessage = mapSmbFailure(SmbException('Access is denied.'));
+    expect(deniedByMessage?.code, 'permissionDenied');
+
+    final logonByCode = mapSmbFailure(
+      SmbException.code(0xC000006D, 'Logon failure'),
+    );
+    expect(logonByCode?.code, 'authRequired');
+
+    final authEx = mapSmbFailure(SmbAuthException('bad credentials'));
+    expect(authEx?.code, 'authRequired');
+  });
+
+  test('SMB guest verification fails early when all visible shares deny access', () async {
+    final config = SourceConfig(
+      id: 'smb-guest',
+      kind: SourceKind.smb,
+      name: 'SMB',
+      address: 'smb://192.168.1.211',
+    );
+    final context = CallContext.forInstance(config.id);
+
+    final allDenied = _FakeSmbPlugin(
+      config,
+      onBrowse: (request) async {
+        if (request.node == null) {
+          return BrowseResult([
+            SourceEntry(
+              ResourceRef(config.id, '/torrents'),
+              'torrents',
+              isFolder: true,
+            ),
+            SourceEntry(
+              ResourceRef(config.id, '/movie'),
+              'movie',
+              isFolder: true,
+            ),
+          ]);
+        }
+        throw PluginException('permissionDenied', 'denied');
+      },
+    );
+    await expectLater(
+      allDenied.verifyGuestAccess(context),
+      throwsA(
+        isA<PluginException>().having((e) => e.code, 'code', 'authRequired'),
+      ),
+    );
+
+    final oneAllowed = _FakeSmbPlugin(
+      config,
+      onBrowse: (request) async {
+        if (request.node == null) {
+          return BrowseResult([
+            SourceEntry(
+              ResourceRef(config.id, '/private'),
+              'private',
+              isFolder: true,
+            ),
+            SourceEntry(
+              ResourceRef(config.id, '/public'),
+              'public',
+              isFolder: true,
+            ),
+          ]);
+        }
+        if (request.node?.id == '/private') {
+          throw PluginException('permissionDenied', 'denied');
+        }
+        return const BrowseResult([]);
+      },
+    );
+    await expectLater(oneAllowed.verifyGuestAccess(context), completes);
+
+    final emptyShares = _FakeSmbPlugin(
+      config,
+      onBrowse: (_) async => const BrowseResult([]),
+    );
+    await expectLater(emptyShares.verifyGuestAccess(context), completes);
+
+    final scopedDenied = _FakeSmbPlugin(
+      SourceConfig(
+        id: 'smb-scoped',
+        kind: SourceKind.smb,
+        name: 'SMB',
+        address: 'smb://192.168.1.211/torrents',
+      ),
+      onBrowse: (_) async => throw PluginException('permissionDenied', 'denied'),
+    );
+    await expectLater(
+      scopedDenied.verifyGuestAccess(CallContext.forInstance('smb-scoped')),
+      throwsA(
+        isA<PluginException>().having((e) => e.code, 'code', 'authRequired'),
+      ),
+    );
+  });
+}
+
+class _FakeSmbPlugin extends SmbPlugin {
+  _FakeSmbPlugin(SourceConfig config, {required this.onBrowse})
+    : super(config, '');
+
+  final Future<BrowseResult> Function(BrowseRequest request) onBrowse;
+
+  @override
+  Future<BrowseResult> browse(BrowseRequest request, CallContext context) =>
+      onBrowse(request);
 }

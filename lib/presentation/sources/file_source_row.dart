@@ -121,6 +121,16 @@ Future<void> _remove(
 }
 
 /// One file source, shown as a child of its connection.
+bool _shouldShowRoot(SourceConfig? connection, String root) {
+  if (connection != null &&
+      !connection.isFileSource &&
+      root.isNotEmpty &&
+      !root.startsWith('/')) {
+    return false;
+  }
+  return true;
+}
+
 class FileSourceRow extends StatelessWidget {
   const FileSourceRow({
     super.key,
@@ -200,12 +210,14 @@ class FileSourceRow extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            root.isEmpty ? l.sourceRootFolder : root,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
-          const SizedBox(height: AppSpacing.xs),
+          if (_shouldShowRoot(connection, root)) ...[
+            Text(
+              root.isEmpty ? l.sourceRootFolder : root,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+            const SizedBox(height: AppSpacing.xs),
+          ],
           Text(
             '$status${f.error == null ? '' : ' · ${ScanStatus.error(f.error)}'}',
             key: ValueKey('file-source-status-$id'),

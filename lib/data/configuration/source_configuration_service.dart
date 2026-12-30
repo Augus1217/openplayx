@@ -107,12 +107,13 @@ class SourceConfigurationService {
     return List.unmodifiable(configs);
   }
 
-  /// Saves [config]; [secret] replaces the saved password or token, null
-  /// keeps it.
+  /// Saves [config]. A supplied [secret] replaces the saved credential.
+  /// [clearSecret] removes the credential in the same transaction.
   SourceConfig save(
     SourceConfig config, {
     required int expectedRevision,
     String? secret,
+    bool clearSecret = false,
   }) {
     SourceSchemas.validate(config);
     return _transaction(() {
@@ -130,8 +131,9 @@ class SourceConfigurationService {
           appStrings.errConfigChangedElsewhereEdit,
         );
       }
-      final stored =
-          secret ?? (rows.isEmpty ? null : rows.first['secret'] as String?);
+      final stored = clearSecret
+          ? null
+          : secret ?? (rows.isEmpty ? null : rows.first['secret'] as String?);
       final saved = config.copyWith(
         revision: revision + 1,
         hasSecret: _usableSecret(stored),

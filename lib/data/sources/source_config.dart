@@ -174,6 +174,8 @@ class SourceConfig {
   final String cloudRootId;
   String get typeLabel => SourcePreset.byId(presetId)?.label ?? kind.label;
   final String username;
+
+  /// Protocol-specific setting: SMB domain, S3 region, or SFTP host key pin.
   final String domain;
   final String userId;
   final String? bookmark;
@@ -416,6 +418,11 @@ class SourceConfig {
     }
     if (id.isEmpty || address.trim().isEmpty) {
       throw FormatException(appStrings.errAddressRequired);
+    }
+    if (kind == SourceKind.sftp &&
+        domain.isNotEmpty &&
+        !RegExp(r'^SHA256:[A-Za-z0-9+/]{43}$').hasMatch(domain)) {
+      throw FormatException(appStrings.sourceSftpFingerprintInvalid);
     }
     if (requestTimeoutSeconds < 1 ||
         requestTimeoutSeconds > 120 ||

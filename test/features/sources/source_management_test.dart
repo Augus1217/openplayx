@@ -15,7 +15,7 @@ import 'package:openplayx/presentation/sources/source_page.dart';
 import 'package:openplayx/presentation/sources/source_instance_form.dart';
 import 'package:openplayx/data/sources/source_sign_in.dart';
 
-import 'source_flow_test.dart' show MemorySources;
+import 'source_flow_test.dart' show MemorySources, continueSourceForm;
 
 import 'package:sqlite3/sqlite3.dart';
 
@@ -86,8 +86,8 @@ void main() {
       await tester.tap(find.text('Jellyfin').last);
       await tester.pumpAndSettle();
       expect(find.byKey(ValueKey('地址')), findsOneWidget);
-      expect(find.byKey(ValueKey('用户名')), findsOneWidget);
-      expect(find.byKey(ValueKey('密码')), findsOneWidget);
+      expect(find.byKey(ValueKey('用户名')), findsNothing);
+      expect(find.byKey(ValueKey('密码')), findsNothing);
       expect(find.textContaining('用户 ID'), findsNothing);
       expect(find.textContaining('API Key'), findsNothing);
       expect(find.byKey(ValueKey('端口')), findsNothing);
@@ -211,6 +211,7 @@ void main() {
       await tester.tap(find.text('Jellyfin').last);
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(ValueKey('地址')), '192.168.1.20');
+      await continueSourceForm(tester);
       await tester.enterText(find.byKey(ValueKey('用户名')), 'viewer');
       await tester.enterText(find.byKey(ValueKey('密码')), 'user-password');
       await tester.ensureVisible(find.text('添加'));
@@ -260,9 +261,10 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('plex-manual')));
       await tester.pumpAndSettle();
       await tester.enterText(
-        find.byKey(ValueKey('服务器地址')),
+        find.byKey(ValueKey('地址')),
         'http://192.168.1.211:13240',
       );
+      await continueSourceForm(tester);
       await tester.ensureVisible(find.text('添加'));
       await tester.tap(find.text('添加'));
       await tester.pumpAndSettle();
@@ -366,8 +368,6 @@ void main() {
     await tester.tap(find.text('Jellyfin').last);
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const ValueKey('地址')), '192.168.1.211');
-    await tester.enterText(find.byKey(const ValueKey('用户名')), 'viewer');
-    await tester.enterText(find.byKey(const ValueKey('密码')), 'media-password');
     expect(find.byKey(const ValueKey('remote-switch')), findsNothing);
     await tester.ensureVisible(find.text('高级'));
     await tester.tap(find.text('高级'));
@@ -379,6 +379,9 @@ void main() {
     await tester.pumpAndSettle();
     // The kind's own proxy is preselected; no JSON is pasted per source.
     expect(find.text('jellyfin · 18096'), findsOneWidget);
+    await continueSourceForm(tester);
+    await tester.enterText(find.byKey(const ValueKey('用户名')), 'viewer');
+    await tester.enterText(find.byKey(const ValueKey('密码')), 'media-password');
     await tester.ensureVisible(find.text('添加'));
     await tester.tap(find.text('添加'));
     await tester.pumpAndSettle();

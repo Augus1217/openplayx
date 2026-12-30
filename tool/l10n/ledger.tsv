@@ -507,6 +507,7 @@ remotePathHint	a754171ca	acbdb5191	a24b19a81	a644c452b	a8182cfef	a13433bb6	a3de2
 dlnaSearch	a18353367	a5b54ca97	affa2a156	a39424a43	aec1ed076	a6e327c45	a2383ed26	a983dac7f	accb0c039
 dlnaSearching	ace20209b	aa0541480	aaa923ec1	a22cd928e	add3b9896	a24f02bd0	a47c98b41	a2713de78	a27719faa
 dlnaNoDevices	adf962f7c	acd2eed44	a763b3c1b	a4fc216fe	ab568551d	a105ae63f	a23b38e56	ab06bc49b	a5c78f35e
+lanDiscoveryNoServices	ab3a834ea	adbb27793	a7547270e	ae9f1e318	a47e087e0	af0ca0884	a2d014d1f	a9b658eb5	ac8cf4940
 dlnaDevice	a8c684321	a0df71789	a3aa9acad	a54ebd7db	a492be9ef	a492be9ef	a3c10fd4f	a8718d236	a069ecc8a
 dlnaAddress	a647a2668	a33676cc9	a7525f2d8	af4d11d0b	a79034aa0	af8a7ae5b	a65ce8759	af754080c	a8981b747
 dlnaAddressHelp	a8b895310	a0921b4f1	a9505f354	a9665167a	ad0011498	a5006a14b	a0973dc07	a281097c7	aa045654c
@@ -2096,6 +2097,14 @@ spacePasswordSkipHint	af6c90df4	a971c9588	a766018d4	a51d62ba1	a6f2e26fe	a3b68867
 extLocalToken	a2e3edc2e	a643dadeb	ac21ae285	ab78ce72a	a4db54ae3	a683b64de	ac432aa51	a7676bedd	a8540d449
 extLocalTokenHint	a0f2151ad	aba3409b3	a4db59beb	a58d66140	a1e983642	a4f813993	a5d7283d5	a54add4c7	a3952591f
 spacePasswordAnonymousSkipHint	a8f2a474a	a83a4b147	ab5235416	a77d009f4	a8de4a319	ac440449c	a3fc1a87d	a35593ba5	ae161698a
+sourceAuthentication	abf58a3b0	aee695033	ac0cb768e	a2d3e8378	a41613e2b	adb124acc	a347dd069	a89d524ee	a2f99546d
+sourceAccountAndPassword	a0b7c0109	af41646ec	aa7ff1894	aa3359f6d	a57418051	a73560f0a	a01ec1245	a22b62a4d	aa6e8bad3
+sourceGuestAccess	ad313af61	a164e2e0c	a7089cf2e	aac595923	ae9e34765	ac36ec7ca	a0eb67d1f	a3877a41f	a367ae6f9
+sourceAddressDnsFailed	aabf0af14	a4889cfec	a3b1ea293	a012c18f8	adf9d580d	aaac31122	aad965d9a	a07d4b230	a1aac537e
+sourceAddressProtocolMismatch	aa26076f6	aeb31cbf8	a8181a963	aeea5028f	a435e86dc	ae3486dbd	ab81f59ba	a2cdae257	a4eca4a9a
+sourceSftpFingerprint	a87c32377	a35702797	ad61955fa	a91c55acb	ada57444e	a3655f83d	a0f62c2e6	afb77ab8c	a851c192b
+sourceSftpFingerprintInvalid	ad1dc50d4	a8654e91b	a959d3076	a6530eb52	a2bc7168b	a994863c6	ae02274f9	a78d199a8	aa076df93
+sourceSftpFingerprintMismatch	a52baec23	a1b7a2598	a08b7b41f	a78d39a8a	a33d14a40	aab643ef3	a534b4ce5	ad7f5a2bc	a5c37c0c0
 flowNext	a37b7c066	a9a12f0de	a1b983440	ac917760d	a88868349	a88868349	ae6742035	a9863d578	ae9ef75c0
 flowDetails	afacf4adc	a60706452	a3b979399	af01affd7	a69728906	aa8b46236	addd91eb0	af53496fd	a20f06b91
 flowEmailTitle	ae8fa44fd	a5913cbea	a074f8675	a685e7a19	a422117a3	aad1defe0	abd8a5321	a815fc5a2	aacee59ac

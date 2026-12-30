@@ -1730,6 +1730,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Aucun serveur multimédia trouvé. Vous pouvez saisir manuellement l’URL de description de l’appareil.';
 
   @override
+  String get lanDiscoveryNoServices =>
+      'Aucun service trouvé sur votre réseau local. Vous pouvez saisir l’adresse du serveur manuellement.';
+
+  @override
   String get dlnaDevice => 'Appareil';
 
   @override
@@ -7360,6 +7364,34 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get spacePasswordAnonymousSkipHint =>
       'Sans adresse e-mail associée ni mot de passe de l’espace, la perte de tous les appareils membres rend cet espace irrécupérable. Vous pourrez associer une adresse e-mail plus tard dans Réglages de l’espace.';
+
+  @override
+  String get sourceAuthentication => 'Authentification';
+
+  @override
+  String get sourceAccountAndPassword => 'Nom d’utilisateur et mot de passe';
+
+  @override
+  String get sourceGuestAccess => 'Accès invité';
+
+  @override
+  String get sourceAddressDnsFailed =>
+      'Impossible de résoudre ce nom d’hôte. Vérifiez la saisie ou essayez l’adresse IP du serveur.';
+
+  @override
+  String get sourceAddressProtocolMismatch =>
+      'Cette adresse n’a pas répondu comme le type de source sélectionné. Vérifiez l’adresse et le port.';
+
+  @override
+  String get sourceSftpFingerprint => 'Empreinte de clé hôte SSH (facultative)';
+
+  @override
+  String get sourceSftpFingerprintInvalid =>
+      'Saisissez une empreinte SHA256 de clé hôte au format OpenSSH.';
+
+  @override
+  String get sourceSftpFingerprintMismatch =>
+      'La clé hôte SSH ne correspond pas à l’empreinte configurée. Vérifiez l’identité du serveur.';
 
   @override
   String get flowNext => 'Continuer';

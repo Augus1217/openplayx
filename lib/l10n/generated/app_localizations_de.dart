@@ -1734,6 +1734,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Keine Medienserver gefunden. Sie können die URL der Gerätebeschreibung manuell eingeben.';
 
   @override
+  String get lanDiscoveryNoServices =>
+      'Im lokalen Netzwerk wurden keine Dienste gefunden. Sie können die Serveradresse manuell eingeben.';
+
+  @override
   String get dlnaDevice => 'Gerät';
 
   @override
@@ -7357,6 +7361,35 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get spacePasswordAnonymousSkipHint =>
       'Ohne verknüpfte E-Mail-Adresse oder Bereichspasswort kann dieser Bereich nicht wiederhergestellt werden, wenn alle beigetretenen Geräte verloren gehen. Sie können später in den Bereichseinstellungen eine E-Mail-Adresse verknüpfen.';
+
+  @override
+  String get sourceAuthentication => 'Authentifizierung';
+
+  @override
+  String get sourceAccountAndPassword => 'Benutzername und Passwort';
+
+  @override
+  String get sourceGuestAccess => 'Gastzugriff';
+
+  @override
+  String get sourceAddressDnsFailed =>
+      'Der Hostname konnte nicht aufgelöst werden. Prüfe die Schreibweise oder verwende die IP-Adresse des Servers.';
+
+  @override
+  String get sourceAddressProtocolMismatch =>
+      'Diese Adresse hat nicht wie der gewählte Quelltyp geantwortet. Prüfe die Adresse und den Port.';
+
+  @override
+  String get sourceSftpFingerprint =>
+      'Fingerabdruck des SSH-Hostschlüssels (optional)';
+
+  @override
+  String get sourceSftpFingerprintInvalid =>
+      'Gib einen SHA256-Fingerabdruck des Hostschlüssels im OpenSSH-Format ein.';
+
+  @override
+  String get sourceSftpFingerprintMismatch =>
+      'Der SSH-Hostschlüssel stimmt nicht mit dem konfigurierten Fingerabdruck überein. Prüfe die Identität des Servers.';
 
   @override
   String get flowNext => 'Weiter';

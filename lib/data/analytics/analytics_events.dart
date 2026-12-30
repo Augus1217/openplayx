@@ -114,6 +114,14 @@ const analyticsEvents = <String, Set<String>>{
     'scroll_percent',
   },
   'source_form_opened': {'source_type'},
+  'source_form_detail': {
+    'source_type',
+    'source_stage',
+    'source_field',
+    'status',
+    'error_category',
+    'failure_reason',
+  },
   'source_connect_attempted': {'source_type', ..._outcome},
   'source_form_closed': {
     'source_type',

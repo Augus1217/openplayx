@@ -15,7 +15,7 @@ import 'package:sqlite3/sqlite3.dart';
 
 import '../../app_test_host.dart';
 import '../player/player_page_test.dart' show FakeBackend;
-import 'source_flow_test.dart' show MemorySources;
+import 'source_flow_test.dart' show MemorySources, continueSourceForm;
 
 class PagedSources extends MemorySources {
   final remaining = Completer<void>();
@@ -32,6 +32,12 @@ class PagedSources extends MemorySources {
       SourceEntry(ResourceRef(id, '/first.mp4'), 'First.mp4', isFolder: false),
     ], nextOffset: 100);
   }
+}
+
+Future<void> _continueWithCredentials(WidgetTester tester) async {
+  await continueSourceForm(tester);
+  await tester.enterText(find.byKey(const ValueKey('用户名')), 'viewer');
+  await tester.enterText(find.byKey(const ValueKey('密码')), 'secret');
 }
 
 void main() {
@@ -67,6 +73,7 @@ void main() {
         find.byType(EditableText).at(0),
         'smb://localhost/Movies',
       );
+      await _continueWithCredentials(tester);
       await tester.ensureVisible(find.byKey(const ValueKey('source-save')));
       await tester.tap(find.byKey(const ValueKey('source-save')));
       await tester.pumpAndSettle();
@@ -179,6 +186,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('add-video-smb')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(EditableText).at(0), 'smb://localhost');
+    await _continueWithCredentials(tester);
     await tester.ensureVisible(find.byKey(const ValueKey('source-save')));
     await tester.tap(find.byKey(const ValueKey('source-save')));
     await tester.pumpAndSettle();

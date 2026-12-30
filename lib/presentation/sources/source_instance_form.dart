@@ -14,6 +14,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../shared/adaptive/app_page.dart';
 import '../shared/components/forms/form_actions.dart';
+import '../shared/components/forms/guided_step_header.dart';
 import '../shared/components/forms/secret_input.dart';
 import '../shared/components/forms/settings_text_input.dart';
 import '../shared/components/settings/settings_section.dart';
@@ -29,6 +30,7 @@ import '../../data/sources/source_config.dart';
 import '../../data/sources/android_saf_access.dart';
 import '../../data/remote_access/remote_config.dart';
 import '../../data/sources/dlna_source.dart';
+import '../../data/sources/lan_service_discovery.dart';
 import '../../capabilities/sources/source_manager.dart';
 import '../../data/sources/source_sign_in.dart';
 import '../shared/components/feedback/app_feedback.dart';
@@ -47,6 +49,7 @@ class SourceInstanceForm extends StatefulWidget {
     this.chooseDirectory,
     this.checkLocalFolderHasVideos,
     this.discoverDlna,
+    this.discoverLan,
     this.signInCloud,
     this.cloudProviderFactory,
     this.onAddToHome,
@@ -79,6 +82,8 @@ class SourceInstanceForm extends StatefulWidget {
   final Future<String?> Function()? chooseDirectory;
   final Future<bool?> Function(String path)? checkLocalFolderHasVideos;
   final Future<List<DlnaDevice>> Function()? discoverDlna;
+  final Future<List<DiscoveredLanService>> Function(SourceKind kind)?
+  discoverLan;
   final Future<CloudTokens?> Function(SourceKind kind)? signInCloud;
   final CloudFileSource Function(
     SourceConfig config,
@@ -102,11 +107,12 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
     chooseDirectory: widget.chooseDirectory,
     checkLocalFolderHasVideos: widget.checkLocalFolderHasVideos,
     discoverDlna: widget.discoverDlna,
+    discoverLan: widget.discoverLan,
     signInCloud: widget.signInCloud,
     cloudProviderFactory: widget.cloudProviderFactory,
     onFailure: (message) {
       if (!mounted) return;
-      if (widget.onAddToHome != null) {
+      if (_guided || widget.onAddToHome != null) {
         setState(() => _failure = message);
       } else {
         showAppToast(context, message, kind: FeedbackKind.error);
@@ -119,7 +125,21 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
       !_c.kind.oauth;
 
   bool get _managed => widget.initial?.remote?.accountId != null;
+  bool get _guided =>
+      _c.initial == null &&
+      !_c.kind.oauth &&
+      _c.kind != SourceKind.local &&
+      _c.kind != SourceKind.dlna &&
+      (_c.kind != SourceKind.plex || _c.manualPlex);
+  bool get _guestAvailable =>
+      _c.kind.optionalCredential &&
+      _c.kind != SourceKind.s3 &&
+      _c.preset == null;
   final _addressFocus = FocusNode();
+  final _scroll = ScrollController();
+  String? _checkedAddress;
+  bool get _credentialsStep => _checkedAddress != null;
+  bool _guest = false;
   late final bool _voiceSupported = _recorderSupported();
   bool _localNetworkRequested = false;
   bool _submitting = false;
@@ -132,6 +152,7 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
     _c.addListener(_changed);
     _c.address.addListener(_onAddressChanged);
     _requestLocalNetworkAfterFrame();
+    _maybeAutoSearchLan();
     if (widget.onAddToHome != null && widget.initialKind == SourceKind.local) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) unawaited(_c.pickDirectory());
@@ -146,7 +167,45 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
     if (mounted) {
       setState(() {});
       _requestLocalNetworkAfterFrame();
+      _maybeAutoSearchLan();
     }
+  }
+
+  void _maybeAutoSearchLan() {
+    if (_c.initial == null &&
+        _c.kind == SourceKind.dlna &&
+        _c.devices == null &&
+        !_c.searching) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted ||
+            _c.initial != null ||
+            _c.kind != SourceKind.dlna ||
+            _c.devices != null ||
+            _c.searching) {
+          return;
+        }
+        unawaited(_c.searchDlna());
+      });
+      return;
+    }
+    if (!_guided ||
+        _credentialsStep ||
+        !_c.supportsLanDiscovery ||
+        _c.lanServices != null ||
+        _c.lanSearching) {
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted ||
+          !_guided ||
+          _credentialsStep ||
+          !_c.supportsLanDiscovery ||
+          _c.lanServices != null ||
+          _c.lanSearching) {
+        return;
+      }
+      unawaited(_c.searchLanServices());
+    });
   }
 
   void _onAddressChanged() {
@@ -179,18 +238,51 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
   void dispose() {
     _c.address.removeListener(_onAddressChanged);
     _addressFocus.dispose();
+    _scroll.dispose();
     _c.dispose();
     super.dispose();
   }
 
+  void _showCredentials([String? address]) {
+    FocusScope.of(context).unfocus();
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+    setState(() {
+      _checkedAddress = address;
+      _failure = null;
+    });
+  }
+
+  Future<void> _continue() async {
+    if (_c.busy || _submitting) return;
+    FocusScope.of(context).unfocus();
+    setState(() => _failure = null);
+    final address = await _c.checkAddress();
+    if (address != null && mounted) _showCredentials(address);
+  }
+
   Future<void> _save() async {
     if (_submitting) return;
+    final guest = _guided && _guestAvailable && _guest;
+    if (_guided &&
+        !guest &&
+        _c.kind != SourceKind.plex &&
+        _c.kind != SourceKind.s3 &&
+        _c.username.text.trim().isEmpty) {
+      setState(() => _failure = l.errKindUsernameRequired(_c.kind.label));
+      return;
+    }
     setState(() {
       _submitting = true;
       _failure = null;
     });
     try {
-      if (!await _c.save() || !mounted) return;
+      if (!await _c.save(
+            guest: guest,
+            keepPassword: widget.onAddToHome != null,
+          ) ||
+          !mounted) {
+        return;
+      }
       if (widget.onAddToHome != null && !await widget.onAddToHome!(_c.id)) {
         return;
       }
@@ -312,10 +404,12 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
       key: ValueKey('advanced-${_c.kind.name}'),
       title: l.advanced,
       control: Icon(open ? AppIcons.collapse : AppIcons.expand, size: 18),
-      onTap: () {
-        if (!open) FocusScope.of(context).unfocus();
-        _c.toggleAdvanced();
-      },
+      onTap: _c.busy || _submitting
+          ? null
+          : () {
+              if (!open) FocusScope.of(context).unfocus();
+              _c.toggleAdvanced();
+            },
     );
   }
 
@@ -336,7 +430,7 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
   /// What a blank name shows: the discovered server's own name, or
   /// "type · address" as the source list displays it.
   String get _nameHint {
-    final found = _c.server?.name ?? _c.device?.name;
+    final found = _c.server?.name ?? _c.device?.name ?? _c.lanService?.name;
     final address = _c.address.text.trim();
     return SourceConfig(
       id: '',
@@ -396,7 +490,9 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
     final status = _c.localPickStatus;
     return [
       SettingsSection(
-        footer: Platform.isAndroid || Platform.isIOS ? l.folderAccessHelp : null,
+        footer: Platform.isAndroid || Platform.isIOS
+            ? l.folderAccessHelp
+            : null,
         children: [
           SettingsRow(
             key: const ValueKey('local-choose-folder'),
@@ -547,23 +643,35 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
     );
   }
 
-  List<Widget> _networkSections() => [
-    if (_c.kind == SourceKind.webdav)
-      SettingsSection(
-        footer: _c.preset?.help,
-        children: [
-          SettingsChoiceRow<String>(
-            title: l.cloudPreset,
-            value: _c.preset?.name ?? '',
-            enabled: !_c.busy && _c.initial == null,
-            options: {
-              '': l.cloudCustom,
-              for (final p in SourcePreset.values) p.name: p.label,
-            },
-            onChanged: (value) => _c.changePreset(SourcePreset.byId(value)),
-          ),
-        ],
+  Widget _webdavPresetSection() => SettingsSection(
+    footer: _c.preset?.help,
+    children: [
+      SettingsChoiceRow<String>(
+        title: l.cloudPreset,
+        value: _c.preset?.name ?? '',
+        enabled: !_c.busy && _c.initial == null,
+        options: {
+          '': l.cloudCustom,
+          for (final p in SourcePreset.values) p.name: p.label,
+        },
+        onChanged: (value) => _c.changePreset(SourcePreset.byId(value)),
       ),
+    ],
+  );
+
+  Widget _addressField() => _field(
+    _c.address,
+    l.address,
+    hint: _c.kind == SourceKind.plex
+        ? 'http://192.168.1.10:32400'
+        : _addressHint,
+    help: _c.preset == null
+        ? null
+        : l.webdavPresetUrlExample(_c.preset!.exampleAddress),
+  );
+
+  List<Widget> _networkSections() => [
+    if (_c.kind == SourceKind.webdav) _webdavPresetSection(),
     if (_c.kind == SourceKind.s3)
       SettingsSection(
         footer: _c.s3AccessMode == S3AccessMode.publicAccess
@@ -573,14 +681,7 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
       ),
     SettingsSection(
       children: [
-        _field(
-          _c.address,
-          l.address,
-          hint: _addressHint,
-          help: _c.kind == SourceKind.webdav && _c.preset != null
-              ? l.webdavPresetUrlExample(_c.preset!.exampleAddress)
-              : null,
-        ),
+        _addressField(),
         if (_c.kind != SourceKind.s3 ||
             _c.s3AccessMode == S3AccessMode.credentials) ...[
           _field(
@@ -597,6 +698,130 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
         ],
       ],
     ),
+  ];
+
+  Widget _failureAlert() => Padding(
+    padding: const EdgeInsets.only(bottom: AppSpacing.md),
+    child: AppAlert.error(title: _failure!),
+  );
+
+  Widget _lanDiscoverySection() {
+    final found = _c.lanServices;
+    return SettingsSection(
+      footer: found != null && found.isEmpty ? l.lanDiscoveryNoServices : null,
+      children: [
+        SettingsRow(
+          key: const ValueKey('source-lan-scan'),
+          title: _c.lanSearching ? l.dlnaSearching : l.dlnaSearch,
+          icon: AppIcons.search,
+          accent: true,
+          onTap: _c.busy || _submitting || _c.lanSearching
+              ? null
+              : _c.searchLanServices,
+        ),
+        for (final service in found ?? const <DiscoveredLanService>[])
+          SettingsRow(
+            key: ValueKey('lan-service-${service.address}'),
+            title: service.name,
+            description: service.subtitle,
+            onTap: _c.busy || _submitting
+                ? null
+                : () {
+                    _c.selectLanService(service);
+                    setState(() => _failure = null);
+                  },
+            control: service.address == _c.lanService?.address
+                ? Icon(
+                    AppIcons.check,
+                    size: 20,
+                    color: ShadTheme.of(context).colorScheme.primary,
+                  )
+                : null,
+          ),
+      ],
+    );
+  }
+
+  List<Widget> _guidedSections() => [
+    GuidedStepHeader(
+      step: _credentialsStep ? 2 : 1,
+      total: 2,
+      title: _credentialsStep ? l.sourceAuthentication : l.serverAddress,
+    ),
+    if (!_credentialsStep) ...[
+      if (_c.kind == SourceKind.webdav) _webdavPresetSection(),
+      if (_c.supportsLanDiscovery) _lanDiscoverySection(),
+      SettingsSection(
+        children: [
+          _addressField(),
+          if (_c.kind == SourceKind.s3) ...[
+            _pathField(),
+            _field(_c.domain, l.s3Region, hint: 'us-east-1'),
+          ],
+        ],
+      ),
+      if (_failure != null) _failureAlert(),
+    ] else ...[
+      SettingsSection(
+        children: [
+          SettingsRow(
+            title: l.address,
+            description: _checkedAddress,
+            onTap: _c.busy || _submitting ? null : () => _showCredentials(),
+          ),
+        ],
+      ),
+      if (_c.kind == SourceKind.s3)
+        SettingsSection(
+          footer: _c.s3AccessMode == S3AccessMode.publicAccess
+              ? l.s3ModePublicHelp
+              : l.s3ModeCredentialsHelp,
+          children: [_s3AccessModeSelector()],
+        ),
+      if (_guestAvailable)
+        SettingsSection(
+          children: [
+            SettingsChoiceRow<bool>(
+              key: const ValueKey('source-auth-mode'),
+              title: l.s3AccessModeLabel,
+              value: _guest,
+              enabled: !_c.busy && !_submitting,
+              options: {
+                false: l.sourceAccountAndPassword,
+                true: l.sourceGuestAccess,
+              },
+              onChanged: (guest) => setState(() {
+                _guest = guest;
+                _failure = null;
+              }),
+            ),
+          ],
+        ),
+      if (_c.kind == SourceKind.plex)
+        SettingsSection(
+          children: [_field(_c.manualToken, l.accessToken, password: true)],
+        )
+      else if ((!_guestAvailable || !_guest) &&
+          (_c.kind != SourceKind.s3 ||
+              _c.s3AccessMode == S3AccessMode.credentials))
+        SettingsSection(
+          children: [
+            _field(
+              _c.username,
+              _c.kind == SourceKind.s3 ? l.s3AccessKey : l.username,
+              help: _c.kind == SourceKind.s3 || _c.preset != null
+                  ? _usernameHelp
+                  : null,
+            ),
+            _field(
+              _c.password,
+              _c.kind == SourceKind.s3 ? l.s3SecretKey : l.password,
+              password: true,
+              help: _passwordHelp,
+            ),
+          ],
+        ),
+    ],
   ];
 
   String get _cloudSignInHelp => switch (_c.kind) {
@@ -812,10 +1037,17 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
           onTap: _c.busy || _c.searching ? null : _c.searchDlna,
         ),
         for (final device in _c.devices ?? const <DlnaDevice>[])
-          _pickRow(
-            device.name,
-            device.location == _c.device?.location,
-            () => _c.selectDevice(device),
+          SettingsRow(
+            title: device.name,
+            description: device.location.toString(),
+            onTap: _c.busy ? null : () => _c.selectDevice(device),
+            control: device.location == _c.device?.location
+                ? Icon(
+                    AppIcons.check,
+                    size: 20,
+                    color: ShadTheme.of(context).colorScheme.primary,
+                  )
+                : null,
           ),
       ],
     ),
@@ -877,17 +1109,11 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
                     ),
                     child: Padding(
                       padding: const EdgeInsets.all(12),
-                      child: QrImageView(
-                        data: loginUri.toString(),
-                        size: 176,
-                      ),
+                      child: QrImageView(data: loginUri.toString(), size: 176),
                     ),
                   ),
                   const SizedBox(height: AppSpacing.md),
-                  Text(
-                    'plex.tv/link',
-                    style: theme.textTheme.muted,
-                  ),
+                  Text('plex.tv/link', style: theme.textTheme.muted),
                   const SizedBox(height: AppSpacing.xs),
                   Text(
                     pinCode,
@@ -949,13 +1175,14 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
         if (_managed) ...[
           if (_c.kind == SourceKind.smb) _field(_c.domain, l.optionalDomain),
         ] else if (_c.kind == SourceKind.plex) ...[
-          _switchRow(
-            l.manualServer,
-            _c.manualPlex,
-            _c.setManualPlex,
-            key: const ValueKey('plex-manual'),
-          ),
-          if (_c.manualPlex) ...[
+          if (!_credentialsStep)
+            _switchRow(
+              l.manualServer,
+              _c.manualPlex,
+              _c.setManualPlex,
+              key: const ValueKey('plex-manual'),
+            ),
+          if (_c.manualPlex && !_guided) ...[
             _field(
               _c.address,
               l.serverAddress,
@@ -969,7 +1196,10 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
               help: _c.initial == null ? null : l.keepCredentials,
             ),
           ],
-          ..._remoteRows(),
+          if (!_credentialsStep) ..._remoteRows(),
+        ] else if (_guided && _credentialsStep) ...[
+          if (_c.kind == SourceKind.smb) _field(_c.domain, l.optionalDomain),
+          if (_c.kind == SourceKind.sftp) _sftpFingerprintField(),
         ] else if (_c.kind != SourceKind.local &&
             _c.kind != SourceKind.dlna &&
             !_c.kind.oauth) ...[
@@ -994,15 +1224,20 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
               hint: _c.https ? '443' : '${_c.kind.defaultPort ?? 80}',
             ),
           ],
-          if (_c.kind == SourceKind.s3)
+          if (!_guided && _c.kind == SourceKind.s3)
             _field(_c.domain, l.s3Region, hint: 'us-east-1'),
-          _pathField(),
-          if (_c.kind == SourceKind.smb) _field(_c.domain, l.optionalDomain),
+          if (!_guided || _c.kind != SourceKind.s3) _pathField(),
+          if (!_guided && _c.kind == SourceKind.smb)
+            _field(_c.domain, l.optionalDomain),
+          if (!_guided && _c.kind == SourceKind.sftp) _sftpFingerprintField(),
           if (_c.kind.mediaBrowser || _c.kind.remoteOnly) ..._remoteRows(),
         ],
       ],
     ],
   );
+
+  Widget _sftpFingerprintField() =>
+      _field(_c.domain, l.sourceSftpFingerprint, hint: 'SHA256:…');
 
   List<Widget> _remoteRows() => [
     _switchRow(
@@ -1075,7 +1310,12 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
   @override
   Widget build(BuildContext context) => PopScope(
     // Leaving mid-save would orphan the request; Plex sign-in can be abandoned.
-    canPop: !_submitting && !(_c.busy && !_c.authorizing),
+    canPop: !_credentialsStep && !_submitting && !(_c.busy && !_c.authorizing),
+    onPopInvokedWithResult: (didPop, result) {
+      if (!didPop && _credentialsStep && !_submitting && !_c.busy) {
+        _showCredentials();
+      }
+    },
     child: AppPage(
       showAssistant: false,
       pageContext: const PageContextData(pageType: 'source_configuration'),
@@ -1087,6 +1327,7 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
             : _kindName(_c.kind),
       ),
       body: SingleChildScrollView(
+        controller: _scroll,
         padding: AppSpacing.page(context),
         child: Center(
           child: ConstrainedBox(
@@ -1104,7 +1345,7 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
                       ),
                     ],
                   )
-                else if (!widget.providerSelected)
+                else if (!widget.providerSelected && !_credentialsStep)
                   SettingsSection(
                     children: [
                       SettingsChoiceRow<SourceKind>(
@@ -1120,11 +1361,21 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
                             kind: _kindName(kind),
                         },
                         leading: (kind) => SourceKindIcon(kind, size: 28),
-                        onChanged: _c.changeKind,
+                        onChanged: (kind) {
+                          _c.changeKind(kind);
+                          setState(() {
+                            _guest = false;
+                            _failure = null;
+                          });
+                        },
                       ),
                     ],
                   ),
-                if (_voiceSupported && _c.canFillByVoice) ..._voiceSection(),
+                if (!_credentialsStep &&
+                    AppExperience.isTelevision(context) &&
+                    _c.canFillByVoice &&
+                    _voiceSupported)
+                  ..._voiceSection(),
                 // A Connector-published Plex server signs in with a token;
                 // the relay already fixes its address.
                 if (_managed && _c.kind == SourceKind.plex)
@@ -1148,6 +1399,8 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
                       _field(_c.password, l.password, password: true),
                     ],
                   )
+                else if (_guided)
+                  ..._guidedSections()
                 else
                   ...switch (_c.kind) {
                     SourceKind.onedrive ||
@@ -1160,11 +1413,8 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
                   },
                 _advancedSection(),
                 const SizedBox(height: AppSpacing.lg),
-                if (_failure != null)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                    child: AppAlert.error(title: _failure!),
-                  ),
+                if (_failure != null && (!_guided || _credentialsStep))
+                  _failureAlert(),
                 if (_plexConnectDisabledReason != null)
                   Padding(
                     padding: const EdgeInsets.only(bottom: AppSpacing.md),
@@ -1176,22 +1426,42 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
                   ),
                 FormActions(
                   status: _c.busy && !_c.authorizing
-                      ? FormStatus.busy(l.saving)
+                      ? FormStatus.busy(
+                          _guided && !_credentialsStep
+                              ? l.diagChecking
+                              : l.saving,
+                        )
                       : null,
                   [
-                    FormAction.primary(
-                      _managed
-                          ? l.connectorSourceLogin
-                          : _choosesFolderAfterConnect
-                          ? l.sourceConnect
-                          : widget.onAddToHome != null
-                          ? l.sourceAddFolderToLibrary
-                          : _c.initial == null
-                          ? l.add
-                          : l.save,
-                      _c.canSave && !_submitting ? _save : null,
-                      key: const ValueKey('source-save'),
-                    ),
+                    if (_credentialsStep &&
+                        !AppExperience.isTelevision(context))
+                      FormAction(
+                        l.back,
+                        _c.busy || _submitting
+                            ? null
+                            : () => _showCredentials(),
+                        key: const ValueKey('source-back'),
+                      ),
+                    if (_guided && !_credentialsStep)
+                      FormAction.primary(
+                        l.flowNext,
+                        _c.busy || _submitting ? null : _continue,
+                        key: const ValueKey('source-continue'),
+                      )
+                    else
+                      FormAction.primary(
+                        _managed
+                            ? l.connectorSourceLogin
+                            : _choosesFolderAfterConnect
+                            ? l.sourceConnect
+                            : widget.onAddToHome != null
+                            ? l.sourceAddFolderToLibrary
+                            : _c.initial == null
+                            ? l.add
+                            : l.save,
+                        _c.canSave && !_submitting ? _save : null,
+                        key: const ValueKey('source-save'),
+                      ),
                   ],
                 ),
               ],

@@ -16,6 +16,7 @@ import 'app_test_host.dart';
 
 class _Manager extends SourceManager {
   Object? failure;
+  Object? saveFailure;
   Completer<void>? pending;
   @override
   Future<void> load() async {}
@@ -28,7 +29,9 @@ class _Manager extends SourceManager {
   }
 
   @override
-  Future<void> save(SourceConfig config, String secret) async {}
+  Future<void> save(SourceConfig config, String secret) async {
+    if (saveFailure case final error?) throw error;
+  }
 }
 
 void main() {
@@ -49,7 +52,16 @@ void main() {
       initialKind: SourceKind.local,
       onFailure: (_) {},
     ).dispose();
-    expect(sent.map((e) => e.$1), ['source_form_opened', 'source_form_closed']);
+    expect(sent.map((e) => e.$1), [
+      'source_form_opened',
+      'source_form_detail',
+      'source_form_closed',
+    ]);
+    expect(last('source_form_detail'), {
+      'source_type': 'local',
+      'source_stage': 'blocked_on_exit',
+      'source_field': 'folder',
+    });
     expect(last('source_form_closed'), {
       'source_type': 'local',
       'form_step': 'opened',
@@ -74,7 +86,15 @@ void main() {
       );
       form.address.text = 'secret-host';
       form.username.text = 'secret-user';
+      form.address.text = 'secret-host-corrected';
       expect(await form.save(), isFalse);
+      expect(last('source_form_detail'), {
+        'source_type': 'smb',
+        'source_stage': 'connection_test',
+        'status': 'failed',
+        'error_category': 'authentication',
+        'failure_reason': 'sign_in_required',
+      });
       expect(last('source_connect_attempted'), {
         'source_type': 'smb',
         'status': 'failed',
@@ -93,7 +113,35 @@ void main() {
         'attempt_count': 2,
         'duration_ms': isA<int>(),
       });
+      final populated = sent
+          .where((e) => e.$2['source_stage'] == 'field_populated')
+          .map((e) => e.$2['source_field']);
+      expect(populated, ['address', 'username']);
       expect('$sent', isNot(contains('secret')));
+    },
+  );
+
+  test(
+    'a failed save is attributed after the connection test passed',
+    () async {
+      final manager = _Manager()
+        ..saveFailure = const PluginException(
+          'accessDenied',
+          'private config path',
+        );
+      final form = SourceFormController(
+        manager: manager,
+        initialKind: SourceKind.smb,
+        onFailure: (_) {},
+      );
+      form.address.text = 'private host';
+      expect(await form.save(), isFalse);
+      form.dispose();
+      final outcomes = sent
+          .where((e) => e.$1 == 'source_form_detail' && e.$2['status'] != null)
+          .map((e) => (e.$2['source_stage'], e.$2['status']));
+      expect(outcomes, [('connection_test', 'success'), ('save', 'failed')]);
+      expect('$sent', isNot(contains('private')));
     },
   );
 

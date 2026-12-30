@@ -998,9 +998,16 @@ class SftpPlugin extends RemoteFilePlugin with RemoteWriteFiles {
       path?.close();
       rethrow;
     }
+    var hostMismatch = false;
     final client = SSHClient(
       socket,
       username: config.username,
+      onVerifyHostKey: config.domain.isEmpty
+          ? null
+          : (_, fingerprint) {
+              hostMismatch = config.domain != utf8.decode(fingerprint);
+              return !hostMismatch;
+            },
       onPasswordRequest: () => _password,
       onUserInfoRequest: (request) => [
         for (final _ in request.prompts) _password,
@@ -1017,6 +1024,12 @@ class SftpPlugin extends RemoteFilePlugin with RemoteWriteFiles {
       await client.authenticated.timeout(timeout);
     } catch (_) {
       client.close();
+      if (hostMismatch) {
+        throw PluginException(
+          'serviceIdentityMismatch',
+          appStrings.sourceSftpFingerprintMismatch,
+        );
+      }
       throw PluginException('authRequired', appStrings.errSftpLogin);
     }
     try {

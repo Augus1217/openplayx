@@ -562,6 +562,54 @@ class SmbPlugin
 
   @override
   PluginManifest get manifest => SourceSchemas.forKind(SourceKind.smb);
+
+  /// Verify that guest access can actually open at least one visible share.
+  ///
+  /// Many Samba servers accept anonymous sessions on `IPC$` and let `listShares`
+  /// succeed, while every actual file share rejects guest `TREE_CONNECT` with
+  /// `NT_STATUS_ACCESS_DENIED`. Probing shares during draft connection test
+  /// surfaces `authRequired` immediately instead of letting the user through to
+  /// the folder picker only to fail there.
+  Future<void> verifyGuestAccess(CallContext context) async {
+    if (_root != '/') {
+      try {
+        await browse(const BrowseRequest(limit: 1), context);
+      } on PluginException catch (error) {
+        if (error.code == 'permissionDenied') {
+          throw PluginException('authRequired', appStrings.errSignInFailed);
+        }
+        rethrow;
+      }
+      return;
+    }
+    final BrowseResult root;
+    try {
+      root = await browse(const BrowseRequest(limit: 50), context);
+    } on PluginException catch (error) {
+      if (error.code == 'permissionDenied') {
+        throw PluginException('authRequired', appStrings.errSignInFailed);
+      }
+      rethrow;
+    }
+    if (root.entries.isEmpty) return;
+    var deniedCount = 0;
+    for (final entry in root.entries.take(10)) {
+      try {
+        await browse(BrowseRequest(node: entry.ref, limit: 1), context);
+        return;
+      } on PluginException catch (error) {
+        if (error.code == 'permissionDenied' || error.code == 'authRequired') {
+          deniedCount++;
+          continue;
+        }
+        rethrow;
+      }
+    }
+    if (deniedCount > 0) {
+      throw PluginException('authRequired', appStrings.errSignInFailed);
+    }
+  }
+
   @override
   Future<BrowseResult> browse(
     BrowseRequest request,
@@ -613,6 +661,9 @@ class SmbPlugin
     }
     final files = await _access.run((connection) async {
       final folder = await connection.file(path);
+      if (!folder.isExists) {
+        throw PluginException('notFound', appStrings.errFileNotFound);
+      }
       if (!folder.isDirectory()) {
         throw PluginException('invalidInput', appStrings.errChooseFolder);
       }
@@ -1283,16 +1334,27 @@ class SmbAccess {
   }
 }
 
+PluginException? mapSmbFailure(SmbException error) => _smbFailure(error);
+
 PluginException? _smbFailure(SmbException error) {
   if (error is SmbAuthException) {
     return PluginException('authRequired', appStrings.errSignInFailed);
   }
+  const ntStatusAccessDenied = 0xC0000022;
+  const ntStatusLogonFailure = 0xC000006D;
+  if (error.statusCode == ntStatusAccessDenied) {
+    return PluginException('permissionDenied', appStrings.errPathDenied);
+  }
+  if (error.statusCode == ntStatusLogonFailure) {
+    return PluginException('authRequired', appStrings.errSignInFailed);
+  }
   return switch (error.message) {
-    'NT_STATUS_ACCESS_DENIED' => PluginException(
+    'NT_STATUS_ACCESS_DENIED' || 'Access is denied.' => PluginException(
       'permissionDenied',
       appStrings.errPathDenied,
     ),
-    'NT_STATUS_LOGON_FAILURE' => PluginException(
+    'NT_STATUS_LOGON_FAILURE' ||
+    'Logon failure: unknown user name or bad password.' => PluginException(
       'authRequired',
       appStrings.errSignInFailed,
     ),
