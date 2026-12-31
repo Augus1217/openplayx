@@ -29,7 +29,9 @@ class DlnaDiscovery {
 
   static Future<List<DlnaDevice>> search({
     Duration timeout = const Duration(seconds: 3),
-  }) async {
+  }) => searchAgainAfterInterruption(() => _searchOnce(timeout));
+
+  static Future<List<DlnaDevice>> _searchOnce(Duration timeout) async {
     if (Platform.environment.containsKey('FLUTTER_TEST')) {
       return const <DlnaDevice>[];
     }

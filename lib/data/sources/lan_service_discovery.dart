@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 
 import 'source_config.dart';
 
@@ -71,6 +72,39 @@ class LanNetwork {
       (await InternetAddress(ip).reverse()).host;
 }
 
+/// Runs [search], and once more if iOS interrupted it.
+///
+/// The first search after installation raises the Local Network prompt, which
+/// makes the app inactive. Connections fail until the user answers, which
+/// usually takes longer than the search, so its result says nothing.
+Future<T> searchAgainAfterInterruption<T>(Future<T> Function() search) async {
+  if (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS) return search();
+  bool active(AppLifecycleState? state) =>
+      state == null || state == AppLifecycleState.resumed;
+  var current = WidgetsBinding.instance.lifecycleState;
+  var interrupted = !active(current);
+  Completer<void>? resumed;
+  final listener = AppLifecycleListener(
+    onStateChange: (state) {
+      current = state;
+      if (active(state)) {
+        resumed?.complete();
+        resumed = null;
+      } else {
+        interrupted = true;
+      }
+    },
+  );
+  try {
+    final result = await search();
+    if (!interrupted) return result;
+    if (!active(current)) await (resumed = Completer<void>()).future;
+  } finally {
+    listener.dispose();
+  }
+  return search();
+}
+
 /// Discovers LAN services for Step 1 of the source setup flow.
 ///
 /// Uses pure-Dart UDP sockets (mDNS unicast-response queries, Jellyfin/Emby
@@ -97,7 +131,12 @@ abstract final class LanServiceDiscovery {
   static Future<List<DiscoveredLanService>> search(
     SourceKind kind, {
     Duration timeout = const Duration(seconds: 2),
-  }) async {
+  }) => searchAgainAfterInterruption(() => _searchOnce(kind, timeout));
+
+  static Future<List<DiscoveredLanService>> _searchOnce(
+    SourceKind kind,
+    Duration timeout,
+  ) async {
     if (debugNetwork == null &&
         Platform.environment.containsKey('FLUTTER_TEST')) {
       return const <DiscoveredLanService>[];
