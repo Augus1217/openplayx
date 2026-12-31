@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
+import 'source_subtitle_file.dart';
 import 'subtitle_language.dart';
 import 'subtitle_state.dart';
 
@@ -17,6 +18,11 @@ sealed class SubtitleChoice {
       playerId: option.playerId,
       name: option.name,
       language: option.language,
+    ),
+    // Its file is a copy that does not outlive the media.
+    SourceSubtitleFile(:final subtitle) => SourceSubtitleChoice(
+      subtitle.id,
+      subtitle.name,
     ),
     ExternalSubtitle(:final file) => ExternalChoice(file),
     RecognizedSubtitleSource(:final saved) => RecognizedChoice(saved.bindingId),
@@ -37,6 +43,10 @@ sealed class SubtitleChoice {
           language: json['language'] as String?,
         ),
         'external' => ExternalChoice(Uri.parse(json['file'] as String)),
+        'source' => SourceSubtitleChoice(
+          json['id'] as String,
+          json['name'] as String? ?? '',
+        ),
         'recognized' => RecognizedChoice(json['binding_id'] as String),
         _ => null,
       };
@@ -112,6 +122,15 @@ class ExternalChoice extends SubtitleChoice {
   final Uri file;
   @override
   Map<String, Object?> toJson() => {'kind': 'external', 'file': '$file'};
+}
+
+/// A subtitle that the source keeps beside the media, read again from there.
+class SourceSubtitleChoice extends SubtitleChoice {
+  const SourceSubtitleChoice(this.id, this.name);
+  final String id;
+  final String name;
+  @override
+  Map<String, Object?> toJson() => {'kind': 'source', 'id': id, 'name': name};
 }
 
 /// A saved recognised subtitle, by binding id.

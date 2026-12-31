@@ -8,6 +8,7 @@ import 'package:smb_connect/smb_connect.dart';
 // ignore: implementation_imports
 import 'package:smb_connect/src/connect/smb_random_access_file.dart';
 
+import 'resuming_reader.dart';
 import 'video_cache_pool.dart';
 import '../../core/diagnostics/playback_startup.dart';
 
@@ -39,6 +40,9 @@ class CachedVideoReader implements RandomAccessFile {
   final Future<RandomAccessFile> Function() open;
   final SmbReadRamp? ramp;
   RandomAccessFile? _source;
+
+  /// The SMB controller under [_source] reports its READs itself.
+  bool _reportsReads = false;
   int _position = 0;
   bool _closed = false;
   void _check() {
@@ -56,14 +60,22 @@ class CachedVideoReader implements RandomAccessFile {
     // The original SMB reader is still lazy: no server handle has opened.
     // Reuse its controller under an observer, preserving its signing, credits
     // and pipelining without changing or forking the pinned dependency.
-    return _source = source is SmbRandomAccessFile
-        ? SmbRandomAccessFile(
-            source.file,
-            _ObservedController(source.controller, cache, startup, observer),
-            0,
-            ramp,
-          )
-        : source;
+    if (source is ResumingReader) {
+      source.wrap(_observe);
+      return _source = source;
+    }
+    return _source = _observe(source);
+  }
+
+  RandomAccessFile _observe(RandomAccessFile source) {
+    if (source is! SmbRandomAccessFile) return source;
+    _reportsReads = true;
+    return SmbRandomAccessFile(
+      source.file,
+      _ObservedController(source.controller, cache, startup, observer),
+      0,
+      ramp,
+    );
   }
 
   /// Disk failure must not interrupt playback.
@@ -105,7 +117,7 @@ class CachedVideoReader implements RandomAccessFile {
     if (await source.position() != at) await source.setPosition(at);
     startup?.mark('first_source_read_ms');
     final Uint8List bytes;
-    if (source is SmbRandomAccessFile) {
+    if (_reportsReads) {
       bytes = await source.read(wanted);
     } else {
       bytes = await _observed(observer, () => source.read(wanted), (b) => b.length);

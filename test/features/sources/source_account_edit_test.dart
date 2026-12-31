@@ -119,6 +119,13 @@ void main() {
         await row(strings.backToParent);
         expect(find.text(strings.backToParent), findsNothing);
         await row(strings.cloudDisconnect);
+        // The row was tapped outside the fake clock, so it goes on there.
+        await tester.runAsync(() async {
+          await tester.tap(find.byKey(const ValueKey('confirm-remove-source')));
+          await tester.pump();
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+        });
+        await tester.pumpAndSettle();
         expect(find.byType(SourceInstanceForm), findsNothing);
         expect(sources.saved.map((s) => s.id), ['other']);
         expect(

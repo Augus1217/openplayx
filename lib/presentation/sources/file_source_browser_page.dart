@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import '../../capabilities/library/file_source.dart';
 import '../../capabilities/playback/playback_launcher.dart';
 
 import 'package:flutter/material.dart';
@@ -14,6 +15,7 @@ import '../shared/components/media/content_row.dart';
 import '../shared/foundations/icons/app_icons.dart';
 import '../shared/foundations/tokens/app_spacing.dart';
 import '../shared/components/feedback/app_feedback.dart';
+import 'file_source_path.dart';
 import 'source_browse_memory.dart';
 import '../shared/components/forms/text_context_menu.dart';
 
@@ -25,6 +27,7 @@ class FileSourceBrowserPage extends StatefulWidget {
     required this.sourceId,
     required this.title,
     this.root,
+    this.rootTrail = const [],
     this.onPlay,
   });
   final SourceManager manager;
@@ -33,6 +36,9 @@ class FileSourceBrowserPage extends StatefulWidget {
 
   /// Where the file source starts; null browses the connection's own root.
   final ResourceRef? root;
+
+  /// The names of the folders down to [root], when its ID is not readable.
+  final List<ScopeStep> rootTrail;
   final ValueChanged<SourceSelection>? onPlay;
   @override
   State<FileSourceBrowserPage> createState() => _FileSourceBrowserPageState();
@@ -206,11 +212,18 @@ class _FileSourceBrowserPageState extends State<FileSourceBrowserPage> {
   }
 
   String get _fullPath {
-    final connectionName = widget.manager.configs
+    final connection = widget.manager.configs
         .where((c) => c.id == widget.sourceId)
-        .firstOrNull
-        ?.displayName;
-    final rootPath = (widget.root?.id ?? '').trim();
+        .firstOrNull;
+    final connectionName = connection?.displayName;
+    final rootPath =
+        (readableScopePath(
+                  widget.root?.id ?? '',
+                  widget.rootTrail,
+                  connection,
+                ) ??
+                '')
+            .trim();
     final normalizedRoot = rootPath.replaceAll(RegExp(r'^/+|/+$'), '');
     final parts = <String>[
       if (connectionName != null &&
@@ -253,21 +266,15 @@ class _FileSourceBrowserPageState extends State<FileSourceBrowserPage> {
       TargetPlatform.linux => true,
       _ => false,
     };
-    final entries = windows
-        ? (_entries.toList()..sort((a, b) {
-            if (a.isFolder != b.isFolder) return a.isFolder ? -1 : 1;
-            final names = a.name.toLowerCase().compareTo(b.name.toLowerCase());
-            return names == 0 ? a.ref.id.compareTo(b.ref.id) : names;
-          }))
-        : _entries;
+    // Every source lists its entries in order: folders first and by name for
+    // files, by the server's own rules for a media server.
+    final entries = _entries;
     final showParentRow = !windows && _folders.isNotEmpty;
     final extensions = widget.manager.scanExtensionsFor(widget.sourceId);
-    final rootName =
-        widget.manager.configs
-            .where((source) => source.id == widget.sourceId)
-            .firstOrNull
-            ?.displayName ??
-        widget.title;
+    final connection = widget.manager.configs
+        .where((source) => source.id == widget.sourceId)
+        .firstOrNull;
+    final rootName = connection?.displayName ?? widget.title;
     return PopScope(
       // Back goes up one folder first, then leaves the browser.
       canPop: _folders.isEmpty,
@@ -368,7 +375,10 @@ class _FileSourceBrowserPageState extends State<FileSourceBrowserPage> {
                 padding: AppSpacing.page(context),
                 itemCount:
                     (showParentRow ? 1 : 0) +
-                    (_entries.isEmpty && !_busy && _error == null
+                    (_entries.isEmpty &&
+                            !_busy &&
+                            _error == null &&
+                            _next == null
                         ? 1
                         : entries.length) +
                     (_next != null ? 1 : 0),
@@ -385,6 +395,7 @@ class _FileSourceBrowserPageState extends State<FileSourceBrowserPage> {
                   if (_entries.isEmpty &&
                       !_busy &&
                       _error == null &&
+                      _next == null &&
                       index == 0) {
                     return ContentRow(title: Text(l.folderEmpty));
                   }
@@ -394,19 +405,11 @@ class _FileSourceBrowserPageState extends State<FileSourceBrowserPage> {
                       child: Text(l.loadMore),
                     );
                   final entry = entries[index];
-                  final isFileSource =
-                      widget.manager.configs
-                          .where((c) => c.id == widget.sourceId)
-                          .firstOrNull
-                          ?.isFileSource ??
-                      true;
-                  // Files outside the scan extensions (pdf, zip, ...) are listed
-                  // for context but can't be played; media servers (Jellyfin,
-                  // Emby, Plex, DLNA) expose display titles without extensions.
+                  // Other files (pdf, zip, ...) are listed for context but
+                  // can't be played.
                   final playable =
                       entry.isFolder ||
-                      !isFileSource ||
-                      matchesScanExtension(entry.name, extensions);
+                      isPlayableEntry(connection, entry, extensions);
                   final row = ContentRow(
                     leading: Icon(
                       entry.isFolder

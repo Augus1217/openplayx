@@ -14,7 +14,9 @@ import '../../core/capabilities/media_chapter.dart';
 import '../../core/capabilities/media_preview_capability.dart';
 import '../../core/capabilities/metadata_capability.dart';
 import '../../core/diagnostics/playback_startup.dart';
+import '../../core/capabilities/source_subtitle.dart';
 import 'file_sources.dart';
+import 'media_server_subtitles.dart';
 import 'playback_warmup.dart';
 import 'source_config.dart';
 import 'source_schema.dart';
@@ -87,7 +89,7 @@ class SourceHttp {
             ..connectionTimeout = Duration(
               seconds: config.requestTimeoutSeconds,
             )
-            ..maxConnectionsPerHost = config.maxConcurrentRequests + 2
+            ..maxConnectionsPerHost = sourceHttpConnections(config)
             // A new connection over a Relay costs several round trips.
             ..idleTimeout = const Duration(seconds: 60));
     remote?.configure(client);
@@ -111,9 +113,7 @@ class SourceHttp {
 
   // Keep headroom above maxConcurrentRequests so foreground playback probes
   // and streams are not blocked behind slow background library scans.
-  late final HttpClient _client = _directClient(
-    config.maxConcurrentRequests + 2,
-  );
+  late final HttpClient _client = _directClient(sourceHttpConnections(config));
 
   /// Playback of a direct source uses [_client] as well, where a thumbnail
   /// could keep it waiting for a free connection.
@@ -207,14 +207,16 @@ class SourceHttp {
             401 => 'authRequired',
             403 => 'permissionDenied',
             404 => 'notFound',
+            429 || 503 => 'rateLimited',
             _ => 'networkUnavailable',
           },
           switch (response.statusCode) {
             401 => appStrings.errSignInFailed,
             403 => appStrings.errPathDenied,
+            404 => appStrings.errFileNotFound,
             _ => appStrings.errMediaServerHttp(response.statusCode),
           },
-          retryable: response.statusCode >= 500,
+          retryable: response.statusCode >= 500 || response.statusCode == 429,
           reason: switch (response.statusCode) {
             401 || 403 || 404 => null,
             final status => httpFailureReason(status),
@@ -238,15 +240,31 @@ class SourceHttp {
     String path, {
     required int maxBytes,
     Map<String, String> query = const {},
+    bool subtitle = false,
+    Future<void>? cancelled,
   }) async {
     final connection = await _connect();
     HttpClientRequest? opened;
-    var completed = false;
+    var completed = false, stopped = false;
+    void checkWanted() {
+      if (!stopped) return;
+      throw PluginException('cancelled', appStrings.errConnectionClosed);
+    }
+
+    if (cancelled != null) {
+      unawaited(
+        cancelled.then((_) {
+          stopped = true;
+          if (!completed) opened?.abort();
+        }),
+      );
+    }
     try {
       final request = await connection.client.getUrl(
         uri(path, query, connection.address),
       );
       opened = request;
+      checkWanted();
       request.followRedirects = false;
       _headers.forEach(request.headers.set);
       final response = await request.close().timeout(
@@ -256,12 +274,21 @@ class SourceHttp {
           throw TimeoutException('Artwork response timed out');
         },
       );
-      if (response.statusCode != 200 ||
-          ![
-            'image/jpeg',
-            'image/png',
-            'image/webp',
-          ].contains(response.headers.contentType?.mimeType)) {
+      final type = response.headers.contentType?.mimeType;
+      if (subtitle && (response.statusCode != 200 || type == 'text/html')) {
+        await response.listen(null).cancel();
+        throw PluginException(
+          response.statusCode == 401 ? 'authRequired' : 'notFound',
+          appStrings.errAttachmentNotFound,
+        );
+      }
+      if (!subtitle &&
+          (response.statusCode != 200 ||
+              !const {
+                'image/jpeg',
+                'image/png',
+                'image/webp',
+              }.contains(type))) {
         await response.listen(null).cancel();
         throw PluginException(
           'invalidArtwork',
@@ -276,6 +303,7 @@ class SourceHttp {
       await for (final chunk in response.timeout(
         Duration(seconds: config.requestTimeoutSeconds),
       )) {
+        checkWanted();
         if (bytes.length + chunk.length > maxBytes) {
           throw PluginException('quotaExceeded', appStrings.errImageTooLarge);
         }
@@ -288,6 +316,14 @@ class SourceHttp {
       connection.close();
     }
   }
+
+  /// A subtitle that the server keeps beside the media.
+  Future<List<int>> subtitle(String path, Future<void> cancelled) => attachment(
+    path,
+    maxBytes: maxSourceSubtitleBytes,
+    subtitle: true,
+    cancelled: cancelled,
+  );
 
   /// A sheet of thumbnails, over the same route and with the same headers as
   /// every other request. Completing [cancelled] ends it at any stage.
@@ -510,53 +546,50 @@ class SourceHttp {
         : await _connect(playback: true);
     try {
       final targetUri = uri(path, query, connection.address);
-      if (_videoCache.enabled &&
-          contentLength != null &&
-          contentLength > 0 &&
-          cacheVersion != null) {
+      if (contentLength != null && contentLength > 0) {
         final cachePath = query['MediaSourceId'] != null
             ? '$path#${query['MediaSourceId']}'
             : path;
         VideoCacheFile? disk;
         try {
-          disk = await _videoCache.file(
-            scope: _diskScope,
-            path: cachePath,
-            version: [cachePath, cacheVersion, contentLength],
-            length: contentLength,
-          );
+          if (_videoCache.enabled && cacheVersion != null) {
+            disk = await _videoCache.file(
+              scope: _diskScope,
+              path: cachePath,
+              version: [cachePath, cacheVersion, contentLength],
+              length: contentLength,
+            );
+          }
         } catch (_) {
           disk = null;
         }
-        if (disk != null) {
-          final cached = await openCachedVideoStream(
-            cacheFile: disk,
-            config: config,
-            length: contentLength,
-            filename: filename,
-            startup: PlaybackStartup.current,
-            openSource: () => Future.value(
-              httpRangeRandomAccessFile(
-                client: connection.client,
-                uri: targetUri,
-                length: contentLength,
-                timeout: Duration(seconds: config.requestTimeoutSeconds),
-                headers: _headers,
-              ),
+        final cached = await openCachedVideoStream(
+          cacheFile: disk,
+          config: config,
+          length: contentLength,
+          filename: filename,
+          startup: PlaybackStartup.current,
+          openSource: () => Future.value(
+            httpRangeRandomAccessFile(
+              client: connection.client,
+              uri: targetUri,
+              length: contentLength,
+              timeout: Duration(seconds: config.requestTimeoutSeconds),
+              headers: _headers,
             ),
-          );
-          return PlayableStream(
-            cached.uri,
-            playhead: cached.playhead,
-            release: () async {
-              try {
-                await cached.release();
-              } finally {
-                connection.close();
-              }
-            },
-          );
-        }
+          ),
+        );
+        return PlayableStream(
+          cached.uri,
+          playhead: cached.playhead,
+          release: () async {
+            try {
+              await cached.release();
+            } finally {
+              connection.close();
+            }
+          },
+        );
       }
       final stream = await StreamGateway.http(
         targetUri,
@@ -639,8 +672,16 @@ class JellyfinPlugin
         RecentCapability,
         MetadataCapability,
         SourceAttachmentCapability,
+        SourceWatchStateCapability,
         SourceWarmupCapability {
-  JellyfinPlugin(this.config, this.http);
+  JellyfinPlugin(this.config, this.http, {Duration? collectionsWait})
+    : _collectionsWait =
+          collectionsWait ??
+          Duration(milliseconds: config.requestTimeoutSeconds * 500);
+
+  /// The longest a scan page may take for the collections of its movies, half
+  /// of what the whole page may take.
+  final Duration _collectionsWait;
 
   @override
   Future<void> warmUp() => http.warmUp('/System/Info/Public');
@@ -661,7 +702,48 @@ class JellyfinPlugin
   Map<String, Map<String, String>>? _movieCollections;
   DateTime? _movieCollectionsAt;
   Future<Map<String, Map<String, String>>>? _movieCollectionsPending;
+
+  /// Movies of a running scan, by the folder they were listed in, that went
+  /// out before their collections were known.
+  final _withoutCollections = <String?, List<Map<String, dynamic>>>{};
+
+  /// Series the server found no metadata for, see [_unscraped].
+  final _unscrapedSeries = <String>{};
   bool _closed = false;
+
+  @override
+  Future<void> setWatched(
+    List<ResourceRef> resources,
+    bool watched,
+    CallContext context,
+  ) async {
+    final ids = <String>{};
+    for (final ref in resources) {
+      checkOwnership(config.id, ref, context);
+      ids.add(ref.id.startsWith('version:') ? ref.id.split(':')[1] : ref.id);
+    }
+    for (final id in ids) {
+      await http.request(
+        'Users/${Uri.encodeComponent(config.userId)}/PlayedItems/${Uri.encodeComponent(id)}',
+        method: watched ? 'POST' : 'DELETE',
+      );
+    }
+  }
+
+  /// Waits for the collections while the page that began with [elapsed] has
+  /// time left. A large server needs longer to list them than one page may
+  /// take; loading goes on and later pages find the result. False when they
+  /// are not known yet.
+  Future<bool> _awaitMovieCollections(Stopwatch elapsed) async {
+    final loading = _ensureMovieCollections();
+    final left = _collectionsWait - elapsed.elapsed;
+    try {
+      await loading.timeout(left.isNegative ? Duration.zero : left);
+      return true;
+    } on TimeoutException {
+      return _movieCollections != null;
+    }
+  }
 
   Future<Map<String, Map<String, String>>> _ensureMovieCollections() {
     final cached = _movieCollections;
@@ -735,14 +817,18 @@ class JellyfinPlugin
         offset += count;
       }
 
-      final map = <String, Map<String, String>>{};
-      for (final boxSet in boxSets) {
+      // A few at a time: one after the other takes minutes for hundreds of
+      // collections, all at once would keep the server from everything else.
+      final members = List.filled(boxSets.length, const <String>[]);
+      var nextBoxSet = 0;
+      Future<List<String>> moviesOf(String boxSet) async {
+        final movies = <String>[];
         var childOffset = 0;
         while (true) {
           final children = await http.json(
             'Users/${Uri.encodeComponent(config.userId)}/Items',
             {
-              'ParentId': boxSet.itemId,
+              'ParentId': boxSet,
               'IncludeItemTypes': 'Movie',
               'StartIndex': '$childOffset',
               'Limit': '${_collectionsPageSize + 1}',
@@ -761,15 +847,32 @@ class JellyfinPlugin
             count++;
             if (item['Type'] != 'Movie') continue;
             final movieId = item['Id'];
-            if (movieId is String && movieId.isNotEmpty) {
-              map.putIfAbsent(
-                movieId,
-                () => {'id': boxSet.collectionId, 'name': boxSet.name},
-              );
-            }
+            if (movieId is String && movieId.isNotEmpty) movies.add(movieId);
           }
           if (count == 0 || raw.length <= _collectionsPageSize) break;
           childOffset += count;
+        }
+        return movies;
+      }
+
+      Future<void> work() async {
+        while (nextBoxSet < boxSets.length && !_closed) {
+          final index = nextBoxSet++;
+          members[index] = await moviesOf(boxSets[index].itemId);
+        }
+      }
+
+      await Future.wait([
+        for (var i = 0; i < config.maxConcurrentRequests.clamp(1, 4); i++)
+          work(),
+      ]);
+      final map = <String, Map<String, String>>{};
+      for (final (index, boxSet) in boxSets.indexed) {
+        for (final movie in members[index]) {
+          map.putIfAbsent(
+            movie,
+            () => {'id': boxSet.collectionId, 'name': boxSet.name},
+          );
         }
       }
       if (!_closed) {
@@ -778,7 +881,9 @@ class JellyfinPlugin
       }
       return map;
     } catch (_) {
-      return _movieCollections ?? const {};
+      // Not asked again for every page of the scan.
+      _movieCollectionsAt = DateTime.now();
+      return _movieCollections ??= const {};
     }
   }
 
@@ -793,6 +898,7 @@ class JellyfinPlugin
       item,
       sourceId: config.id,
       collection: resolvedCollection,
+      hasMetadata: !_unscraped(item),
     );
     if (info != null && !_closed) {
       _metadata.remove(info.id);
@@ -802,6 +908,49 @@ class JellyfinPlugin
       }
     }
     return info;
+  }
+
+  /// Whether the server found nothing about [item], so that the App should
+  /// look for it as it does for a file. Only when it says so about every
+  /// field: a title with anything the user or a provider filled in stays as
+  /// the server shows it. Without metadata Jellyfin and Emby still take the
+  /// name and year from the file and may cut a picture out of the video.
+  bool _unscraped(Map<String, dynamic> item) {
+    final type = item['Type'];
+    if (type == 'Season' || type == 'Episode') {
+      // Many episodes of a known series lack a description of their own.
+      if (!_unscrapedSeries.contains(item['SeriesId'])) return false;
+    } else if (type != 'Movie' && type != 'Series') {
+      return false;
+    }
+    bool blank(Object? value) =>
+        value == null ||
+        value is String && value.trim().isEmpty ||
+        value is num && value <= 0 ||
+        value is Iterable && value.isEmpty ||
+        value is Map && value.isEmpty;
+    final unscraped =
+        // Sent empty; missing means that nobody asked for it.
+        item['ProviderIds'] is Map &&
+        const [
+          'ProviderIds',
+          'Overview',
+          'Genres',
+          'OfficialRating',
+          'CommunityRating',
+          'CriticRating',
+          'PremiereDate',
+          'ProductionLocations',
+          'People',
+          'Taglines',
+          'BackdropImageTags',
+        ].every((field) => blank(item[field])) &&
+        (item['ImageTags'] as Map?)?.containsKey('Logo') != true;
+    final id = item['Id'];
+    if (type == 'Series' && id is String) {
+      unscraped ? _unscrapedSeries.add(id) : _unscrapedSeries.remove(id);
+    }
+    return unscraped;
   }
 
   Future<SourceMediaInfo?> _lookup(String id) async {
@@ -1071,20 +1220,42 @@ class JellyfinPlugin
   };
 
   /// Reports of one playback to the server.
-  ({String? id, PlaybackProgressReport progress, Future<void> Function() stop})
+  ({
+    String? id,
+    PlaybackProgressReport progress,
+    Future<void> Function({bool converted}) stop,
+  })
   _session(String id, String sourceId, String? sessionId) {
     // The server keeps the resume point and played state from these reports.
-    // Ticks are 100 ns; an unreported position leaves the server's untouched.
+    // Ticks are 100 ns.
     int? positionTicks;
     var started = false;
+    Future<void> sending = Future.value();
     Map<String, dynamic> state() => {
       'ItemId': id,
       'MediaSourceId': sourceId,
       'PlaySessionId': sessionId,
       'PositionTicks': ?positionTicks,
     };
-    Future<void> stop() async {
+    Future<void> stop({bool converted = false}) async {
       if (sessionId == null) return;
+      if (!started) {
+        // A stop without a position counts as watched to the end. Ending the
+        // conversion alone leaves the watch state as it is.
+        if (!converted) return;
+        try {
+          await http.request(
+            'Videos/ActiveEncodings',
+            method: 'DELETE',
+            query: {'deviceId': config.id, 'playSessionId': sessionId},
+          );
+        } catch (_) {
+          // The server ends it by itself when nobody reads it any more.
+        }
+        return;
+      }
+      // A report that arrives after the stop would open the session again.
+      await sending.timeout(const Duration(seconds: 2), onTimeout: () {});
       await http.request('Sessions/Playing/Stopped', body: state());
     }
 
@@ -1097,11 +1268,14 @@ class JellyfinPlugin
       if (sessionId == null) return;
       positionTicks = (completed ? duration : position).inMicroseconds * 10;
       final body = {...state(), 'IsPaused': paused, 'CanSeek': true};
-      if (!started) {
-        started = true;
-        await http.request('Sessions/Playing', body: body);
-      }
-      await http.request('Sessions/Playing/Progress', body: body);
+      final first = !started;
+      started = true;
+      final sent = sending.then((_) async {
+        if (first) await http.request('Sessions/Playing', body: body);
+        await http.request('Sessions/Playing/Progress', body: body);
+      });
+      sending = sent.catchError((Object _) {});
+      await sent;
     }
 
     return (id: sessionId, progress: progress, stop: stop);
@@ -1216,12 +1390,19 @@ class JellyfinPlugin
         progress: session.progress,
         previews: _previews(item, sourceId),
         chapters: _chapters(item, sourceId),
+        watchState: _jellyfinWatchState(item),
+        subtitles: (_) async => mediaBrowserSubtitles(
+          id,
+          source,
+          converted: true,
+          read: http.subtitle,
+        ),
         release: () async {
           try {
             await opened.release();
           } finally {
             _playbackStreams.remove(handle);
-            await session.stop();
+            await session.stop(converted: true);
           }
         },
       );
@@ -1230,7 +1411,7 @@ class JellyfinPlugin
     } catch (_) {
       await stream?.release();
       try {
-        await session.stop();
+        await session.stop(converted: true);
       } catch (_) {
         /* Preserve the negotiation error. */
       }
@@ -1300,8 +1481,8 @@ class JellyfinPlugin
     );
     final sessionId = session.id;
     PlayableStream? stream;
+    var method = 'DirectPlay';
     try {
-      var method = 'DirectPlay';
       if (!fallback && source['SupportsDirectPlay'] == true) {
         stream = await http.stream(
           'Videos/$id/stream',
@@ -1378,12 +1559,19 @@ class JellyfinPlugin
         progress: session.progress,
         previews: previews,
         chapters: chapters,
+        watchState: item == null ? null : _jellyfinWatchState(item),
+        subtitles: (_) async => mediaBrowserSubtitles(
+          id,
+          source,
+          converted: method != 'DirectPlay',
+          read: http.subtitle,
+        ),
         release: () async {
           try {
             await opened.release();
           } finally {
             _playbackStreams.remove(handle);
-            await session.stop();
+            await session.stop(converted: method != 'DirectPlay');
           }
         },
       );
@@ -1392,7 +1580,7 @@ class JellyfinPlugin
     } catch (_) {
       await stream?.release();
       try {
-        await session.stop();
+        await session.stop(converted: method != 'DirectPlay');
       } catch (_) {
         /* Preserve the negotiation error. */
       }
@@ -1422,6 +1610,7 @@ class JellyfinPlugin
 
   Future<BrowseResult> _browse(BrowseRequest request) async {
     final node = request.node?.id;
+    final elapsed = Stopwatch()..start();
     if (request.forLibraryScan &&
         _isJellyfinOrEmby &&
         node != null &&
@@ -1452,6 +1641,7 @@ class JellyfinPlugin
                 kind: SourceMediaInfo.moviePartKind,
                 parentId: parent,
                 episode: index + 2,
+                watchState: _jellyfinWatchState(part),
               ),
             ),
         ],
@@ -1487,7 +1677,7 @@ class JellyfinPlugin
         'Users/${Uri.encodeComponent(config.userId)}/Items/${Uri.encodeComponent(id)}',
       );
       if (request.forLibraryScan && item['Type'] == 'Movie') {
-        await _ensureMovieCollections();
+        await _awaitMovieCollections(elapsed);
       }
       final sources = (item['MediaSources'] as List? ?? [])
           .cast<Map<String, dynamic>>();
@@ -1524,7 +1714,7 @@ class JellyfinPlugin
         'StartIndex': '${request.offset}',
         'Limit': '${limit + 1}',
         'EnableTotalRecordCount': 'false',
-        'EnableUserData': 'false',
+        'EnableUserData': '${request.forLibraryScan}',
         'ImageTypeLimit': '1',
         'Fields': request.forLibraryScan && _isJellyfinOrEmby
             ? '$_fields,SpecialFeatureCount,PartCount'
@@ -1535,9 +1725,31 @@ class JellyfinPlugin
     );
     final raw = result['Items'] as List? ?? [];
     final pageItems = raw.take(limit).cast<Map<String, dynamic>>().toList();
-    if (request.forLibraryScan &&
-        pageItems.any((item) => item['Type'] == 'Movie')) {
-      await _ensureMovieCollections();
+    final count = pageItems.length;
+    final next = request.offset + count;
+    final more =
+        count > 0 &&
+        (raw.length > limit ||
+            next < (result['TotalRecordCount'] as int? ?? next));
+    if (request.forLibraryScan) {
+      if (request.offset == 0) _withoutCollections.remove(node);
+      final movies = pageItems
+          .where((item) => item['Type'] == 'Movie')
+          .toList();
+      final late = _withoutCollections[node] ?? const [];
+      if (movies.isNotEmpty || late.isNotEmpty) {
+        if (await _awaitMovieCollections(elapsed)) {
+          _withoutCollections.remove(node);
+          // Listed once more with what is known now; the library updates them.
+          pageItems.addAll(
+            late.where((i) => _movieCollections?.containsKey(i['Id']) == true),
+          );
+        } else if (more) {
+          _withoutCollections[node] = [...late, ...movies];
+        } else {
+          _withoutCollections.remove(node);
+        }
+      }
     }
     final entries = pageItems
         .where((item) => _listed(item, forLibraryScan: request.forLibraryScan))
@@ -1546,17 +1758,7 @@ class JellyfinPlugin
               _entry(item, relatedScanNodes: _relatedNodes(item, request)),
         )
         .toList();
-    final count = pageItems.length;
-    final next = request.offset + count;
-    return BrowseResult(
-      entries,
-      nextOffset:
-          count > 0 &&
-              (raw.length > limit ||
-                  next < (result['TotalRecordCount'] as int? ?? next))
-          ? next
-          : null,
-    );
+    return BrowseResult(entries, nextOffset: more ? next : null);
   }
 
   @override
@@ -1685,6 +1887,8 @@ class JellyfinPlugin
     _metadata.clear();
     _movieCollections = null;
     _movieCollectionsAt = null;
+    _withoutCollections.clear();
+    _unscrapedSeries.clear();
     try {
       await Future.wait(_playbackStreams.toList().map((s) => s.release()));
     } finally {
@@ -1701,8 +1905,31 @@ class PlexPlugin
         RecentCapability,
         MetadataCapability,
         SourceAttachmentCapability,
+        SourceWatchStateCapability,
         SourceWarmupCapability {
   PlexPlugin(this.config, this.http);
+
+  @override
+  Future<void> setWatched(
+    List<ResourceRef> resources,
+    bool watched,
+    CallContext context,
+  ) async {
+    final keys = <String>{};
+    for (final ref in resources) {
+      checkOwnership(config.id, ref, context);
+      final key = RegExp(r'^(?:part:([^:/]+):|/library/metadata/([^/]+)$)')
+          .firstMatch(ref.id);
+      if ((key?.group(1) ?? key?.group(2)) case final id?) keys.add(id);
+    }
+    for (final key in keys) {
+      await http.request(
+        watched ? '/:/scrobble' : '/:/unscrobble',
+        method: 'GET',
+        query: {'key': key, 'identifier': 'com.plexapp.plugins.library'},
+      );
+    }
+  }
 
   @override
   Future<void> warmUp() => http.warmUp('/identity');
@@ -1931,6 +2158,7 @@ class PlexPlugin
               kind: 'video',
               title: extra['title'] as String? ?? fileName,
               parentId: parent,
+              watchState: _plexWatchState(extra),
             ),
           ),
         );
@@ -1979,6 +2207,7 @@ class PlexPlugin
               title: fileName,
               parentId: parent,
               episode: pIdx + 1,
+              watchState: _plexWatchState(metadata!)?.withoutPosition,
             ),
           ),
         );
@@ -2083,25 +2312,45 @@ class PlexPlugin
         return http.stream(rest);
       }
       final ratingKey = match.group(1)!;
-      final mediaIndex = int.parse(match.group(2)!);
-      final partIndex = int.parse(match.group(3)!);
       final partKey = match.group(4)!;
-      final opened = await http.stream(partKey);
+      final item = _items(
+        await http.json(
+          '/library/metadata/${Uri.encodeComponent(ratingKey)}',
+          _playbackQuery,
+        ),
+      ).firstOrNull;
+      // The versions may be in another order than when they were listed.
+      final (:part, :mediaIndex, :partIndex) = _findPart(
+        item,
+        partKey,
+        int.parse(match.group(2)!),
+        int.parse(match.group(3)!),
+      );
+      final file = _PlexFile.of(item!, mediaIndex, partIndex);
+      final opened = await _openPart(part);
       return _wrapPlexStream(
         opened,
         ratingKey: ratingKey,
+        mediaIndex: mediaIndex,
+        partIndex: partIndex,
+        file: file,
         playbackMethod: 'DirectPlay',
-        fallback: () =>
-            _transcode(ratingKey, mediaIndex: mediaIndex, partIndex: partIndex),
+        fallback: () => _transcode(
+          ratingKey,
+          file: file,
+          mediaIndex: mediaIndex,
+          partIndex: partIndex,
+        ),
         lighter: (lines) => _transcode(
           ratingKey,
+          file: file,
           maxLines: lines,
           mediaIndex: mediaIndex,
           partIndex: partIndex,
         ),
       );
     }
-    final json = await http.json(request.resource.id);
+    final json = await http.json(request.resource.id, _playbackQuery);
     final parts = _parts(json);
     if (parts.isEmpty) {
       throw PluginException('notFound', appStrings.errNoPlayableFile);
@@ -2109,23 +2358,69 @@ class PlexPlugin
     if (parts.length > 1) {
       throw PluginException('unsupported', appStrings.errMultiPartUnsupported);
     }
-    final singlePart = parts.single;
-    final opened = await http.stream(
-      singlePart['key'] as String,
-      contentLength: (singlePart['size'] as num?)?.toInt(),
-      cacheVersion: singlePart['id'] ?? singlePart['file'],
-    );
-    final metadata = json['MediaContainer']['Metadata'] as List;
+    final opened = await _openPart(parts.single);
+    final metadata = _items(json);
     final ratingKey = metadata.length == 1
-        ? (metadata.single as Map)['ratingKey']?.toString()
+        ? metadata.single['ratingKey']?.toString()
         : null;
     if (ratingKey == null) return opened;
+    final file = _PlexFile.of(metadata.single, 0, 0);
     return _wrapPlexStream(
       opened,
       ratingKey: ratingKey,
+      file: file,
       playbackMethod: 'DirectPlay',
-      fallback: () => _transcode(ratingKey),
-      lighter: (lines) => _transcode(ratingKey, maxLines: lines),
+      fallback: () => _transcode(ratingKey, file: file),
+      lighter: (lines) => _transcode(ratingKey, file: file, maxLines: lines),
+    );
+  }
+
+  /// Chapters are left out unless asked for, and so is whether the files are
+  /// still where Plex found them.
+  static const _playbackQuery = {'includeChapters': '1', 'checkFiles': '1'};
+
+  static List<Map<String, dynamic>> _items(Map<String, dynamic> json) =>
+      ((json['MediaContainer'] as Map?)?['Metadata'] as List? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .toList();
+
+  /// The file at [partKey] of [item]: where it was listed, else wherever it is
+  /// now. The key contains the time of the file, so a replaced one is gone.
+  static ({Map<String, dynamic> part, int mediaIndex, int partIndex}) _findPart(
+    Map<String, dynamic>? item,
+    String partKey,
+    int mediaIndex,
+    int partIndex,
+  ) {
+    ({Map<String, dynamic> part, int mediaIndex, int partIndex})? found;
+    for (final (m, media)
+        in (item?['Media'] as List? ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .indexed) {
+      for (final (p, part)
+          in (media['Part'] as List? ?? const [])
+              .whereType<Map<String, dynamic>>()
+              .indexed) {
+        if (part['key'] != partKey) continue;
+        if (found == null || m == mediaIndex && p == partIndex) {
+          found = (part: part, mediaIndex: m, partIndex: p);
+        }
+      }
+    }
+    return found ??
+        (throw PluginException('notFound', appStrings.errFileNotFound));
+  }
+
+  /// Opens a file with its size, for the cache and for reading ahead.
+  Future<PlayableStream> _openPart(Map<String, dynamic> part) {
+    bool no(Object? value) => value == false || value == 0 || value == '0';
+    if (no(part['exists']) || no(part['accessible'])) {
+      throw PluginException('notFound', appStrings.errFileNotFound);
+    }
+    return http.stream(
+      part['key'] as String,
+      contentLength: (part['size'] as num?)?.toInt(),
+      cacheVersion: part['id'] ?? part['file'],
     );
   }
 
@@ -2134,10 +2429,13 @@ class PlexPlugin
   PlayableStream _wrapPlexStream(
     PlayableStream opened, {
     required String ratingKey,
+    required _PlexFile file,
     required String playbackMethod,
     Future<PlayableStream> Function()? fallback,
     Future<PlayableStream> Function(int maxLines)? lighter,
     Future<void> Function()? onStop,
+    int mediaIndex = 0,
+    int partIndex = 0,
   }) {
     // Plex keeps the resume point from timeline reports and marks the item
     // watched when it is scrobbled.
@@ -2160,12 +2458,22 @@ class PlexPlugin
       playhead: opened.playhead,
       fallback: fallback,
       lighter: lighter,
+      subtitles: (_) async => plexSubtitles(
+        await http.json('/library/metadata/$ratingKey'),
+        mediaIndex: mediaIndex,
+        partIndex: partIndex,
+        read: http.subtitle,
+      ),
+      chapters: file.chapters,
+      watchState: file.watchState,
       progress: (at, length, {required paused, required completed}) async {
-        position = at;
-        duration = length;
-        reported = true;
-        await timeline(paused ? 'paused' : 'playing');
-        if (completed && !scrobbled) {
+        if (file.timed) {
+          position = file.before + at;
+          duration = file.total ?? length;
+          reported = true;
+          await timeline(paused ? 'paused' : 'playing');
+        }
+        if (completed && file.last && !scrobbled) {
           scrobbled = true;
           await http.request(
             '/:/scrobble',
@@ -2198,6 +2506,7 @@ class PlexPlugin
 
   Future<PlayableStream> _transcode(
     String ratingKey, {
+    required _PlexFile file,
     int? maxLines,
     int mediaIndex = 0,
     int partIndex = 0,
@@ -2259,6 +2568,9 @@ class PlexPlugin
     return _wrapPlexStream(
       opened,
       ratingKey: ratingKey,
+      mediaIndex: mediaIndex,
+      partIndex: partIndex,
+      file: file,
       playbackMethod: method,
       onStop: () => http.request(
         'video/:/transcode/universal/stop',
@@ -2361,10 +2673,154 @@ class PlexPlugin
   }
 }
 
+/// How far the user of the connection watched [item] on Jellyfin or Emby.
+SourceWatchState? _jellyfinWatchState(Map<String, dynamic> item) {
+  final data = item['UserData'];
+  if (data is! Map || item['IsFolder'] == true) return null;
+  Duration time(Object? ticks) =>
+      Duration(microseconds: ticks is num ? ticks.toInt() ~/ 10 : 0);
+  return _watchState(
+    position: time(data['PlaybackPositionTicks']),
+    duration: time(item['RunTimeTicks']),
+    played: data['Played'] == true,
+    at: DateTime.tryParse('${data['LastPlayedDate']}'),
+  );
+}
+
+/// The same from the attributes that Plex adds to an item. The position runs
+/// through all files of it.
+SourceWatchState? _plexWatchState(Map<String, dynamic> item) {
+  const kinds = {null, 'movie', 'episode', 'clip', 'video'};
+  if (!kinds.contains(item['type'])) return null;
+  Duration time(Object? value) =>
+      Duration(milliseconds: value is num ? value.toInt() : 0);
+  final at = item['lastViewedAt'];
+  return _watchState(
+    position: time(item['viewOffset']),
+    duration: time(item['duration']),
+    played: item['viewCount'] is num && (item['viewCount'] as num) > 0,
+    at: at is num && at > 0
+        ? DateTime.fromMillisecondsSinceEpoch(at.toInt() * 1000)
+        : null,
+  );
+}
+
+SourceWatchState? _watchState({
+  required Duration position,
+  required Duration duration,
+  required bool played,
+  DateTime? at,
+}) {
+  if (position.isNegative || position >= duration) position = Duration.zero;
+  return played || position > Duration.zero
+      ? SourceWatchState(
+          position: position,
+          duration: duration,
+          played: played,
+          at: at,
+        )
+      : null;
+}
+
+/// One file of a Plex item. Plex has a single timeline for all files that make
+/// up a movie, the player one for each.
+class _PlexFile {
+  const _PlexFile({
+    this.before = Duration.zero,
+    this.total,
+    this.last = true,
+    this.timed = true,
+    this.chapters = const [],
+    this.watchState,
+  });
+
+  factory _PlexFile.of(
+    Map<String, dynamic> item,
+    int mediaIndex,
+    int partIndex,
+  ) {
+    final media = (item['Media'] as List? ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .toList();
+    final parts = mediaIndex < media.length
+        ? (media[mediaIndex]['Part'] as List? ?? const [])
+              .whereType<Map<String, dynamic>>()
+              .toList()
+        : const <Map<String, dynamic>>[];
+    final state = _plexWatchState(item);
+    if (parts.length < 2) {
+      return _PlexFile(
+        watchState: state,
+        // They are those of the item, so they say nothing about a version
+        // from another file.
+        chapters: [
+          if (media.length == 1)
+            for (final chapter
+                in (item['Chapter'] as List? ?? const []).take(
+                  MediaChapter.maxCount,
+                ))
+              if (chapter case {'startTimeOffset': final num start})
+                MediaChapter(
+                  Duration(milliseconds: start.toInt()),
+                  chapter['tag'] is String ? chapter['tag'] as String : null,
+                ),
+        ],
+      );
+    }
+    final lengths = [
+      for (final part in parts)
+        Duration(
+          milliseconds: part['duration'] is num
+              ? (part['duration'] as num).toInt()
+              : 0,
+        ),
+    ];
+    final last = partIndex == parts.length - 1;
+    if (lengths.any((length) => length <= Duration.zero)) {
+      return _PlexFile(
+        last: last,
+        timed: false,
+        watchState: state?.withoutPosition,
+      );
+    }
+    Duration sum(Iterable<Duration> lengths) =>
+        lengths.fold(Duration.zero, (a, b) => a + b);
+    final before = sum(lengths.take(partIndex));
+    return _PlexFile(
+      before: before,
+      total: sum(lengths),
+      last: last,
+      watchState: state == null
+          ? null
+          : _watchState(
+              position: state.position - before,
+              duration: lengths[partIndex],
+              played: state.completed,
+              at: state.at,
+            ),
+    );
+  }
+
+  /// How much of the item comes before this file.
+  final Duration before;
+
+  /// Length of the whole item, null when this file is all of it.
+  final Duration? total;
+
+  /// The item ends with this file.
+  final bool last;
+
+  /// Whether a position in this file is known to be one of the item.
+  final bool timed;
+  final List<MediaChapter> chapters;
+  final SourceWatchState? watchState;
+}
+
 SourceMediaInfo? _jellyfinInfo(
   Map<String, dynamic> item, {
   String? sourceId,
   Map<String, String>? collection,
+  bool hasMetadata = true,
 }) {
   if (item['Id'] == null ||
       ![
@@ -2483,6 +2939,8 @@ SourceMediaInfo? _jellyfinInfo(
     year: item['ProductionYear'] as int?,
     season: item['ParentIndexNumber'] as int?,
     episode: item['IndexNumber'] as int?,
+    hasMetadata: hasMetadata,
+    watchState: _jellyfinWatchState(item),
   );
 }
 
@@ -2559,6 +3017,13 @@ SourceMediaInfo? _plexInfo(Map<String, dynamic> item, {String? sourceId}) {
     'track' => 'audio',
     _ => 'video',
   };
+  final media = (item['Media'] as List? ?? const [])
+      .whereType<Map<dynamic, dynamic>>();
+  // A position in a movie of several files says little about the first one.
+  final watchState =
+      media.any((m) => ((m['Part'] as List?)?.length ?? 0) > 1)
+      ? _plexWatchState(item)?.withoutPosition
+      : _plexWatchState(item);
   if (_isUnscrapedPlexItem(item)) {
     return SourceMediaInfo(
       id: id,
@@ -2568,6 +3033,7 @@ SourceMediaInfo? _plexInfo(Map<String, dynamic> item, {String? sourceId}) {
       season: item['parentIndex'] as int?,
       episode: item['index'] as int?,
       hasMetadata: false,
+      watchState: watchState,
     );
   }
   final air = item['originallyAvailableAt'];
@@ -2680,6 +3146,7 @@ SourceMediaInfo? _plexInfo(Map<String, dynamic> item, {String? sourceId}) {
     year: item['year'] as int?,
     season: item['parentIndex'] as int?,
     episode: item['index'] as int?,
+    watchState: watchState,
   );
 }
 

@@ -1,5 +1,8 @@
 # Persistent SMB video cache
 
+The other sources share this pool, see [video_cache.md](video_cache.md#sources),
+and the preparation of an index below.
+
 SMB playback uses one device-local disk pool for MP4 indexes (`moov`), consumed
 video ranges and SMB pipeline read-ahead, including bytes not yet watched. Its
 size, eviction order, protection of free space and read-ahead are described in
@@ -41,9 +44,14 @@ ramp, keeping the first real network read small.
 
 ## Index preparation
 
-Opening a media detail page prepares the first eligible remote SMB MP4/M4V/MOV
-after a 350 ms debounce. It reads a bounded probe prefix and the `moov` box,
-supporting indexes at either the head or tail. These reads use the disk pool,
+Opening a media detail page prepares the first MP4/M4V/MOV whose source offers
+`SourcePlaybackPreparationCapability` after a 350 ms debounce: SMB behind a
+Relay, WebDAV, S3, FTP and SFTP outside the local network, and cloud drives. The
+page asks each version in turn until a source accepts. All but SMB read the index
+through `prepareMp4Index` into the disk pool, so they need the video cache and a
+file version. The rest of this section describes SMB.
+
+Preparation reads a bounded probe prefix and the `moov` box, supporting indexes at either the head or tail. These reads use the disk pool,
 so a retained index can be reused after restarting the app. A second metadata
 check prevents publishing a RAM entry for a file changed during preparation.
 

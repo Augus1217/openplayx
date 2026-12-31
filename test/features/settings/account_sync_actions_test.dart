@@ -202,7 +202,8 @@ void main() {
       await _settle(tester);
       expect(patches.single, {
         'name': 'Movies',
-        'scanRoots': ['/Movies', '/TV'],
+        // The Space refuses folders that start with a slash.
+        'scanRoots': ['Movies', 'TV'],
         'scanExclusions': ['.cache', '@eaDir'],
         'scanEnabled': true,
       });

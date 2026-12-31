@@ -187,6 +187,14 @@ abstract final class LibraryDatabase {
     }
   }
 
+  static void _addColumn(Database db, String table, String name, String type) {
+    if (db
+        .select('PRAGMA table_info($table)')
+        .every((c) => c['name'] != name)) {
+      db.execute('ALTER TABLE $table ADD COLUMN $name $type');
+    }
+  }
+
   static void initialize(Database db, {bool recoverInterrupted = true}) {
     final current = db.select('PRAGMA user_version').first.values.first as int;
     if (current > version) throw StateError(appStrings.libraryDbTooNew);
@@ -209,6 +217,9 @@ abstract final class LibraryDatabase {
         .any((c) => c['name'] == 'size')) {
       db.execute('ALTER TABLE resources ADD COLUMN size INTEGER');
     }
+    // Folder and file names for sources whose [item] is an opaque ID or that
+    // show a file under another name; `item` tells the path otherwise.
+    _addColumn(db, 'resources', 'path', 'TEXT');
     // The poster wall: media found by file sources or added by hand.
     db.execute(
       '''CREATE TABLE IF NOT EXISTS memberships (
@@ -256,6 +267,9 @@ abstract final class LibraryDatabase {
       file_source_id TEXT NOT NULL REFERENCES scan_tasks(file_source_id) ON DELETE CASCADE,
       node TEXT NOT NULL, offset INTEGER NOT NULL DEFAULT 0, done INTEGER NOT NULL DEFAULT 0,
       PRIMARY KEY(file_source_id,node))''');
+    _addColumn(db, 'scan_queue', 'path', 'TEXT');
+    // A folder the scan could not read: what it held is still there.
+    _addColumn(db, 'scan_queue', 'skipped', 'INTEGER NOT NULL DEFAULT 0');
     db.execute(
       '''CREATE TABLE IF NOT EXISTS local_identity (
       path TEXT PRIMARY KEY, resource_id TEXT NOT NULL REFERENCES resources(id))''',

@@ -2,9 +2,37 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../../l10n/generated/app_localizations.dart';
+import '../../shared/components/settings/settings_adaptive.dart';
 import '../../shared/foundations/icons/app_icons.dart';
 import '../../shared/foundations/tokens/app_semantic_colors.dart';
 import '../../shared/foundations/tokens/app_spacing.dart';
+
+/// Asks before a source and its library records are removed from this device.
+Future<bool> confirmRemoveSource(
+  BuildContext context, {
+  required String name,
+  required int fileSources,
+  required int playing,
+  required int running,
+}) {
+  final l = AppLocalizations.of(context);
+  return showAppConfirmDialog(
+    context,
+    title: l.removeSourceTitle(name),
+    content: RemoveSourceConfirmBody(
+      clearedDetails: [
+        l.removeSourceClearConnectionItems(fileSources),
+        if (playing > 0 || running > 0)
+          l.removeSourceActiveWorkNote(playing, running),
+      ],
+      keptDetails: [l.removeSourceKeepFilesDetail],
+    ),
+    confirmLabel: l.removeSource,
+    cancelLabel: l.cancel,
+    destructive: true,
+    confirmKey: const ValueKey('confirm-remove-source'),
+  );
+}
 
 /// Structured confirmation body for removing a source or file source:
 /// clearly separates local data that will be cleared from remote/original

@@ -22,6 +22,7 @@ import '../../../core/capabilities/media_chapter.dart';
 import '../../../core/capabilities/source_capability.dart';
 import '../../../data/files/local_media_picker.dart';
 import '../../../data/remote_access/remote_transport.dart';
+import '../../../data/sources/sibling_subtitles.dart';
 import '../../../data/sources/source_config.dart';
 import '../../sources/source_manager.dart';
 import '../../library/library_service.dart';
@@ -110,6 +111,7 @@ class PlayerController extends ChangeNotifier {
       attempt: attempt,
       currentRef: () => history.session.ref,
       choices: history,
+      sourceSubtitles: () => _stream?.subtitles,
       repository:
           recognizedSubtitles ??
           LibraryRecognizedSubtitles(
@@ -901,7 +903,9 @@ class PlayerController extends ChangeNotifier {
       await _openBackend(media.uri);
       await tools.restoreSpeed();
       await _stream?.release();
-      _stream = null;
+      _stream = media.uri.isScheme('file')
+          ? PlayableStream(media.uri, subtitles: localSubtitles(media.uri))
+          : null;
     });
     _recordLifecycle('open_finished', data: {'failed': _state.error != null});
     if (_state.error == null && media.uri.scheme == 'file') {

@@ -89,17 +89,32 @@ extension LocalSpaceData on AccountSyncService {
     } on StateError {
       return; // Outside this binding: no shared identity.
     }
-    final roots = shared.cast<String>().toSet();
+    final roots = shared
+        .cast<String>()
+        .map(SourceVisibility.folderPath)
+        .toSet();
     if (selected ? !roots.add(path) : !roots.remove(path)) return;
     saveConfiguration('source:$uid', {'scan_roots': roots.toList()..sort()});
   }
 
   /// A local folder as spelled in `scan_roots`.
   String sharedFolder(Map<String, dynamic> binding, String? root) =>
-      canonicalItem(
-        binding,
-        root ?? '',
-      ).replaceAll('\\', '/').replaceFirst(RegExp(r'/+$'), '');
+      SourceVisibility.folderPath(canonicalItem(binding, root ?? ''));
+
+  /// The Space only accepts relative folders. Plex libraries start with a
+  /// slash, and one refused edit would hold back every later one, so saved
+  /// edits of older versions are corrected as they are sent.
+  Map<String, dynamic> _relativeFolders(Map<dynamic, dynamic> patch) => {
+    for (final MapEntry(:key, :value) in patch.entries)
+      key as String:
+          const {'scan_roots', 'scan_exclusions'}.contains(key) && value is List
+          ? value
+                .cast<String>()
+                .map(SourceVisibility.folderPath)
+                .toSet()
+                .toList()
+          : value,
+  };
 
   void captureScanClock(String scope) {
     final row = library.select(

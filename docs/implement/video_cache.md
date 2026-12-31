@@ -48,7 +48,7 @@ the start of playback nor fetches a beginning that nobody watches.
 | Source | Initially | At most |
 | --- | --- | --- |
 | Local file | – | – |
-| LAN: SMB, media servers | 5 s | 15 s |
+| LAN: SMB, media servers, S3, DLNA | 5 s | 15 s |
 | LAN: WebDAV, FTP, SFTP | 10 s | 30 s |
 | Internet, Relay | 15 s | 60 s |
 | Hardly faster than the video | 30 s | 120 s |
@@ -66,10 +66,35 @@ Paused, the window is filled once; paused in the background, not at all.
 
 ## Sources
 
-SMB uses all of this. A source needs positioned reads and a file version (size
-and modification time or similar) to be cached safely. Sources without them, and
-media servers, keep the buffer of the player; their targets above apply once they
-are connected. Torrent playback is not part of this.
+SMB, WebDAV, S3, FTP, SFTP, cloud drives, DLNA and the original files of media
+servers use all of this. A source needs positioned reads, a known length and a
+file version (size and modification time or similar) to be cached safely.
+Without a version, or with the cache switched off, playback still goes through
+the same reader and gateway, only without disk and read-ahead. Conversions of a
+media server, live streams and servers without byte ranges are passed on as they
+come. Torrent playback is not part of this.
+
+`StreamRangeRandomAccessFile` (`stream_range_reader.dart`) reads all of them but
+SMB and local files:
+
+- **Player reads** use one open-ended transfer; a short jump forward reads on
+  in it.
+- **Read-ahead over HTTP** asks for each 1 MiB block alone and takes the answer
+  to its end. Its connections, one in the LAN and three elsewhere, are reused and
+  are free between two windows.
+- **Read-ahead over FTP and SFTP** is one transfer that goes on from window to
+  window, since another one costs FTP a login.
+- **Connections**: a client may open the configured number of requests plus the
+  read-ahead, two for the player and one for the progress report
+  (`sourceHttpConnections`). Playback never keeps the App waiting, not even with a
+  limit of one.
+- **Silence** longer than the request timeout of the source counts as a broken
+  transfer. Only time in which the reader waits for bytes counts, so a paused
+  player does not trigger it.
+- **Resuming**: broken transfers, HTTP 429 and 5xx (except 501) are asked again
+  at the current position after 0.2, 0.8 and 2 seconds, or after `Retry-After`
+  when that is longer. More than 30 seconds, 403, 404 and other refusals are
+  final. Received bytes start the count over.
 
 The numbers are first values. `playback_cache_finished` (see `POSTHOG.md`) reports
 hits, transferred and unused bytes to tune them.

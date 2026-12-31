@@ -22,6 +22,8 @@ class FixtureHttp extends SourceHttp {
     String path, {
     required int maxBytes,
     Map<String, String> query = const {},
+    bool subtitle = false,
+    Future<void>? cancelled,
   }) async {
     lastPath = path;
     return [1, 2, 3];

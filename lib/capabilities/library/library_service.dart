@@ -17,6 +17,7 @@ import '../../core/capabilities/source_capability.dart';
 import '../../core/capabilities/metadata_capability.dart';
 import '../../data/configuration/configuration_database.dart';
 import '../../data/metadata/auto_match_policy.dart';
+import '../../data/metadata/metadata_queue.dart';
 import '../../data/metadata/metadata_repository.dart';
 import '../metadata/media_name_parser.dart';
 import '../metadata/server_metadata_prefs.dart';
@@ -30,6 +31,7 @@ import '../sources/source_manager.dart';
 import '../sources/source_space_sync.dart';
 import 'file_source.dart';
 import 'media_models.dart';
+import 'scan_paths.dart';
 import '../../data/sources/source_config.dart';
 import '../../data/sources/source_scan_paths.dart';
 import '../../l10n/l10n.dart';
@@ -205,6 +207,7 @@ class LibraryService {
     sources.onLocalEdit = _sync.captureSourceEditClock;
     if (!identical(writer, localWriter)) sources.libraryWriter = writer;
     repository.connectionVisible = sources.sourceVisibleToAccount;
+    _reportWatched = sources.setWatched;
     _sync.sourceSync ??= SourceSpaceSync(_sync, sources).run;
     _sync.removeSpaceSources ??= (owner) async {
       for (final config in sources.configsOwnedBy(owner)) {
@@ -545,15 +548,25 @@ class LibraryService {
 
   /// Detects exact duplicate, parent-covers-existing, and child-covered-by-
   /// existing overlaps for [root] against existing file sources on
-  /// [connectionId]. Internal `sync:` rows are excluded.
-  List<ScopeOverlap> detectScopeOverlaps(String connectionId, String? root) {
+  /// [connectionId]. Internal `sync:` rows are excluded. [rootTrail] tells the
+  /// folders above a root that is an opaque ID.
+  List<ScopeOverlap> detectScopeOverlaps(
+    String connectionId,
+    String? root, {
+    List<ScopeStep> rootTrail = const [],
+  }) {
     final overlaps = <ScopeOverlap>[];
     for (final existing in fileSourceList()) {
       if (existing.id.startsWith('sync:') ||
           existing.connectionId != connectionId) {
         continue;
       }
-      final kind = compareScopeRoots(root, existing.root);
+      final kind = compareScopeRoots(
+        root,
+        existing.root,
+        candidateAncestors: rootTrail.map((step) => step.id),
+        existingAncestors: existing.rootTrail.map((step) => step.id),
+      );
       if (kind != null) {
         overlaps.add(ScopeOverlap(kind: kind, existing: existing));
       }
@@ -587,6 +600,7 @@ class LibraryService {
     String? root,
     String? name,
     SourceEntry? rootEntry,
+    List<ScopeStep> rootTrail = const [],
   }) {
     final id = _id();
     repository.insertFileSource(
@@ -594,6 +608,7 @@ class LibraryService {
       source,
       root,
       name?.trim().isEmpty == true ? null : name,
+      rootTrail: encodeScopeTrail(rootTrail),
     );
     _sync.shareFolder(source, root, selected: true);
     if (rootEntry?.media != null) {
@@ -611,6 +626,7 @@ class LibraryService {
     String? root,
     String? name,
     SourceEntry? rootEntry,
+    List<ScopeStep> rootTrail = const [],
   }) async {
     final id = _id();
     repository.insertFileSource(
@@ -618,6 +634,7 @@ class LibraryService {
       source,
       root,
       name?.trim().isEmpty == true ? null : name,
+      rootTrail: encodeScopeTrail(rootTrail),
     );
     _sync.shareFolder(source, root, selected: true);
     if (rootEntry?.media != null) {
@@ -641,6 +658,7 @@ class LibraryService {
     String? root,
     String? name,
     SourceEntry? entry,
+    List<ScopeStep> rootTrail = const [],
   }) async {
     final existing = fileSourceList()
         .where(
@@ -654,7 +672,13 @@ class LibraryService {
       if (!existing.enabled) setFileSourceEnabled(existing.id, true);
       return existing.id;
     }
-    return addFileSourceAsync(source, root: root, name: name, rootEntry: entry);
+    return addFileSourceAsync(
+      source,
+      root: root,
+      name: name,
+      rootEntry: entry,
+      rootTrail: rootTrail,
+    );
   }
 
   /// Reuses a confirmed scope, including disabled bindings, on retries.
@@ -663,6 +687,7 @@ class LibraryService {
     String? root,
     String? name,
     SourceEntry? entry,
+    List<ScopeStep> rootTrail = const [],
   }) {
     final existing = fileSourceList()
         .where(
@@ -676,7 +701,13 @@ class LibraryService {
       if (!existing.enabled) setFileSourceEnabled(existing.id, true);
       return existing.id;
     }
-    return addFileSource(source, root: root, name: name, rootEntry: entry);
+    return addFileSource(
+      source,
+      root: root,
+      name: name,
+      rootEntry: entry,
+      rootTrail: rootTrail,
+    );
   }
 
   /// Persist work before returning to the home page. The service owns its
@@ -816,8 +847,30 @@ class LibraryService {
     (SourceEntry, String?) a,
   ) => scope.get<LibraryService>().register(a.$1, localPath: a.$2);
 
-  String register(SourceEntry entry, {String? localPath}) => transaction(() {
-    final media = _register(entry, localPath: localPath);
+  /// [entry], or the file it refers to ([SourceEntry.sameAs]). An entry that
+  /// the library already has keeps its own identity and with it the progress.
+  SourceEntry _original(SourceEntry entry) {
+    final original = entry.sameAs;
+    if (original == null || resourceFor(entry.ref) != null) return entry;
+    return SourceEntry(
+      ResourceRef(entry.ref.instanceId, original),
+      entry.name,
+      isFolder: entry.isFolder,
+      media: entry.media,
+      size: entry.size,
+      isDisc: entry.isDisc,
+      relatedScanNodes: entry.relatedScanNodes,
+    );
+  }
+
+  /// [path] is where a source with opaque IDs shows the file.
+  String register(
+    SourceEntry entry, {
+    String? localPath,
+    String? path,
+  }) => transaction(() {
+    entry = _original(entry);
+    final media = _register(entry, localPath: localPath, path: path);
     final info = entry.media;
     if (info != null && info.kind == SourceMediaInfo.moviePartKind) {
       _validateSourceParent(entry.ref.instanceId, info);
@@ -830,7 +883,7 @@ class LibraryService {
     return media;
   });
 
-  String _register(SourceEntry entry, {String? localPath}) {
+  String _register(SourceEntry entry, {String? localPath, String? path}) {
     final existing = repository.mediaForLocator(
       entry.ref.instanceId,
       entry.ref.id,
@@ -876,12 +929,77 @@ class LibraryService {
       entry.ref.instanceId,
       entry.ref.id,
       entry.name,
+      path: path,
     );
     repository.insertLocator(entry.ref.instanceId, entry.ref.id, resource);
     if (localPath != null) {
       repository.insertLocalIdentity(localPath, resource);
     }
     return media;
+  }
+
+  /// What the name and folders of a file say it is.
+  static Object _identity(String name, String? path) {
+    final e = const MediaNameParser().parse(
+      name,
+      path: evidencePath(name, path),
+    );
+    return (
+      e.title,
+      e.year,
+      e.kind,
+      e.season,
+      e.episodes.join(','),
+      e.extra,
+      e.extra && path != null ? MediaNameParser.hostFolder(path) : null,
+    );
+  }
+
+  /// Brings the known file of [entry] up to its present name and place in the
+  /// source. When they now describe another work, a match that nobody
+  /// confirmed is looked for again. Progress, the user's own edits and
+  /// confirmed matches stay.
+  void _followSource(SourceEntry entry, String? path) {
+    if (entry.isDisc) return;
+    final known = repository.scannedResource(
+      entry.ref.instanceId,
+      entry.ref.id,
+    );
+    if (known == null) return;
+    final name = known['name'] as String, oldPath = known['path'] as String?;
+    final moved = path != null && path != oldPath;
+    if (name == entry.name && !moved) return;
+    final resource = known['id'] as String, media = known['media_id'] as String;
+    if (moved) repository.setResourcePath(resource, path);
+    if (name != entry.name) {
+      repository.renameResource(media, resource, name, entry.name);
+    }
+    if (entry.media?.hasMetadata == true) return;
+    // Before paths were recorded, an ID told nothing about the folders.
+    final itemIsPath = !entry.ref.id.contains('://');
+    final before = oldPath ?? (itemIsPath ? resourcePath(known) : null);
+    if (_identity(name, before) ==
+        _identity(entry.name, path ?? resourcePath(known))) {
+      return;
+    }
+    if (metadata.confirmed(media) ||
+        !AutoMatchPolicy.isMediaAllowed(
+          repository.db,
+          repository.configuration,
+          media,
+        )) {
+      return;
+    }
+    final provider = metadata.association(media)?.provider;
+    if (provider == null || provider == 'tmdb' || provider == 'bangumi') {
+      metadata.reset(
+        media,
+        expectedRevision: metadata.revision(media),
+        operationId: _id(),
+      );
+    } else {
+      MetadataQueue.observe(repository.db, media, refresh: true);
+    }
   }
 
   /// Media whose files are all hidden dot files (macOS `._movie.mp4` sidecars,
@@ -1055,23 +1173,72 @@ class LibraryService {
     return result;
   }
 
-  /// Every playable resource has been watched to the end.
-  bool isWatched(String media) {
-    final parts = movieParts(media);
-    if (parts.isNotEmpty && parts.first.id == media) {
-      return parts.every(
-        (part) =>
-            versionList(part.id)
-                .any((version) => progressOf(version.id)?.completed == true),
-      );
+  /// Everything below [media] has been watched, by the rule of the watched
+  /// filter: one version of a movie or an episode counts for all of them.
+  bool isWatched(String media) => repository.isWatched(media);
+
+  /// Set by [followSources]: tells the media servers what the viewer marked.
+  Future<void> Function(List<ResourceRef> resources, bool watched)?
+  _reportWatched;
+
+  /// [setWatched] from the main isolate. Media servers get to know as well,
+  /// after the library and without holding it up.
+  Future<void> setWatchedAsync(String media, bool watched) async {
+    final marked = [
+      for (final id in playableResources(media))
+        if (repository.locatorOf(id) case final ref?) ref,
+    ];
+    await write(_setWatched, (media, watched));
+    if (_reportWatched case final report? when marked.isNotEmpty) {
+      unawaited(report(marked, watched).catchError((Object _) {}));
     }
-    final all = playableResources(media);
-    return all.isNotEmpty && all.every((r) => checkpoint(r)?['completed'] == 1);
   }
 
-  /// [setWatched] from the main isolate.
-  Future<void> setWatchedAsync(String media, bool watched) =>
-      write(_setWatched, (media, watched));
+  /// Takes over what a server knows about [resource], unless the library knows
+  /// something newer. True when the server's state is the one that counts.
+  Future<bool> adoptWatchStateAsync(String resource, SourceWatchState state) =>
+      writer.write(_adoptWatchState, (resource, state));
+
+  static bool _adoptWatchState(
+    LibraryWriteScope scope,
+    (String, SourceWatchState) a,
+  ) => scope.get<LibraryService>().adoptWatchState(a.$1, a.$2);
+
+  bool adoptWatchState(String resource, SourceWatchState state) {
+    var position = state.position.inMilliseconds,
+        duration = state.duration.inMilliseconds;
+    if (state.completed) position = duration = duration > 0 ? duration : 1;
+    if (position <= 0 || position > duration) return false;
+    final row = checkpoint(resource);
+    // Opening a file leaves a row without a position; a reset is a decision.
+    final known =
+        row != null &&
+        (row['position'] != 0 ||
+            row['completed'] == 1 ||
+            row['duration'] != 0 ||
+            '${row['session']}'.startsWith('reset-'));
+    final at = state.at?.millisecondsSinceEpoch;
+    if (known) {
+      if ((row['completed'] == 1) == state.completed &&
+          (state.completed ||
+              ((row['position'] as int) - position).abs() < 2000)) {
+        return true;
+      }
+      // Our own reports come back with the server's clock, and rounded to its
+      // rules for what counts as started and finished.
+      if (at == null || at <= (row['updated_at'] as int) + 60000) return false;
+    }
+    final session = beginSession(resource);
+    repository.saveProgress(
+      position,
+      duration,
+      at ?? DateTime.now().millisecondsSinceEpoch,
+      state.completed ? 1 : 0,
+      resource,
+      session,
+    );
+    return true;
+  }
 
   static void _setWatched(LibraryWriteScope scope, (String, bool) a) =>
       scope.get<LibraryService>().setWatched(a.$1, a.$2);
@@ -1171,6 +1338,8 @@ class LibraryService {
         rootNode,
       ));
       var requests = 0;
+      final opaque = usesOpaqueIds(config);
+      final folders = <String, String>{};
       while (true) {
         final work = repository.nextScanNode(fileSource).firstOrNull;
         if (work == null) break;
@@ -1181,12 +1350,56 @@ class LibraryService {
         await _waitWhileScansPaused();
         if (_closeRequested) throw StateError(appStrings.errLibraryClosing);
         if (++requests % 100 == 0) await Future<void>.delayed(Duration.zero);
-        final BrowseResult page;
+        BrowseResult page;
+        String? folder;
+        DiscFolder? disc;
         try {
+          if (opaque) {
+            // Queued by its parent with a path; the scan root, and folders
+            // queued by an earlier version, are looked up.
+            folder = work['path'] as String? ?? folders[nodeId];
+            folder ??= folders[nodeId] = config.kind.oauth
+                ? (await sources.folderNames(source, node) ?? const [])
+                      .map(pathSegment)
+                      .join('/')
+                : androidFolderPath(nodeId.isEmpty ? config.address : nodeId);
+          }
+          // A local folder plays a disc as a whole and lists it as one title.
+          if (config.isFileSource &&
+              (opaque || config.kind != SourceKind.local)) {
+            disc = DiscFolder.of(folder ?? nodeId);
+          }
           page = await sources.browse(
             source,
-            BrowseRequest(node: node, offset: offset, forLibraryScan: true),
+            BrowseRequest(
+              node: node,
+              offset: disc == null ? offset : 0,
+              forLibraryScan: true,
+            ),
           );
+          if (disc != null) {
+            // Which files matter is known once all are.
+            final listed = [...page.entries];
+            for (var at = page.nextOffset; at != null;) {
+              if (_closeRequested) {
+                throw StateError(appStrings.errLibraryClosing);
+              }
+              await _waitWhileScansPaused();
+              page = await sources.browse(
+                source,
+                BrowseRequest(node: node, offset: at, forLibraryScan: true),
+              );
+              listed.addAll(page.entries);
+              final next = page.nextOffset;
+              if (next != null && next <= at) {
+                throw StateError(appStrings.errSourceCursorStuck);
+              }
+              at = next;
+            }
+            final selected = disc.select(listed);
+            page = BrowseResult(selected.entries);
+            if (selected.disc) folder = disc.outer;
+          }
         } on PluginException catch (error) {
           // A single unreadable or vanished child folder (e.g. a restricted
           // NAS subfolder or broken symlink) must not abort the entire scan.
@@ -1195,7 +1408,12 @@ class LibraryService {
           final skippable =
               error.code == 'permissionDenied' || error.code == 'notFound';
           if (isChildNode && skippable) {
-            await write(_advanceScanNode, (offset, 1, fileSource, nodeId));
+            await write(_skipScanNode, (
+              fileSource,
+              nodeId,
+              opaque ? disc?.outer ?? folder : null,
+              config.isFileSource,
+            ));
             continue;
           }
           rethrow;
@@ -1229,6 +1447,7 @@ class LibraryService {
               fileSource,
               batch,
               extensions,
+              folder,
             ));
           } else {
             analyticsCount += await executor.request('scanBatch', {
@@ -1238,6 +1457,7 @@ class LibraryService {
               'scope': fileSource,
               'batch': batch,
               'extensions': extensions,
+              'folder': folder,
             }) as int;
             notifyChanged();
           }
@@ -1324,6 +1544,7 @@ class LibraryService {
       String fileSource,
       String batch,
       List<String> extensions,
+      String? folder,
     )
     a,
   ) => scope.get<LibraryService>().ingestScanBatch(
@@ -1333,6 +1554,17 @@ class LibraryService {
     a.$4,
     a.$5,
     a.$6,
+    folder: a.$7,
+  );
+
+  static void _skipScanNode(
+    LibraryWriteScope scope,
+    (String fileSource, String node, String? path, bool files) a,
+  ) => scope.get<LibraryService>().repository.skipScanNode(
+    a.$1,
+    a.$2,
+    a.$3,
+    files: a.$4,
   );
 
   static void _advanceScanNode(
@@ -1352,23 +1584,28 @@ class LibraryService {
       scope.get<LibraryService>().repository.markScanFailed(a.$1, a.$2);
 
   void finishScan(String scope, String batch) => transaction(() {
+    repository.keepSkippedResources(scope, batch);
     repository.markUnseenResourcesMissing(scope, batch);
     repository.removeScanTask(scope);
     repository.markScanComplete(scope);
   });
 
+  /// [folder] is the display path of the scanned folder; null when the IDs of
+  /// its [entries] are paths themselves.
   int ingestScanBatch(
     List<SourceEntry> entries,
     SourceConfig config,
     String scanRoot,
     String fileSource,
     String batch,
-    List<String> extensions,
-  ) {
+    List<String> extensions, {
+    String? folder,
+  }) {
     final source = config.id;
     var count = 0;
     transaction(() {
-      for (final entry in entries) {
+      for (final listed in entries) {
+        final entry = _original(listed);
         if (entry.ref.instanceId != source) {
           throw StateError(appStrings.errSourceIdentityMismatch);
         }
@@ -1388,7 +1625,12 @@ class LibraryService {
         if (config.isFileSource && config.excludedFromScan(relative)) {
           continue;
         }
-        if (!_sync.scanAllows(source, entry.ref.id, folder: entry.isFolder)) {
+        if (!_sync.scanAllows(
+          source,
+          entry.ref.id,
+          folder: entry.isFolder,
+          fileSource: fileSource,
+        )) {
           continue;
         }
         for (final node in entry.relatedScanNodes) {
@@ -1399,7 +1641,11 @@ class LibraryService {
             final container = register(entry);
             transaction(() => _observe(fileSource, container));
           }
-          repository.enqueueScanNode(fileSource, entry.ref.id);
+          repository.enqueueScanNode(
+            fileSource,
+            entry.ref.id,
+            path: folder == null ? null : joinPath(folder, entry.name),
+          );
           continue;
         }
         if (config.isFileSource &&
@@ -1408,17 +1654,28 @@ class LibraryService {
           continue;
         }
         count++;
+        final path = folder == null ? null : joinPath(folder, entry.name);
         final media = register(
           entry,
           localPath: config.nativeScanPath(entry.ref.id),
+          path: path,
         );
+        // The folders a server lists a file in may title it differently.
+        if (listed.sameAs == null) _followSource(entry, path);
+        // The files of a disc title, also those an earlier scan added alone.
+        if (config.isFileSource && entry.media != null) {
+          repository.updateMoviePart(source, entry.media!, media);
+        }
         transaction(() {
           final resource =
               resourceFor(entry.ref)?['id'] ?? resources(media).first['id'];
           repository.observeResource(fileSource, resource as String, batch);
           _observe(fileSource, media);
+          if (entry.media?.watchState case final state?) {
+            adoptWatchState(resource, state);
+          }
         });
-        _attachScanExtra(source, media, normalized, entry.name);
+        _attachScanExtra(source, media, path ?? normalized, entry.name);
       }
     });
     return count;
@@ -1430,13 +1687,14 @@ class LibraryService {
   /// queue attaches the clip later via [MetadataService.extraHost].
   void _attachScanExtra(String source, String media, String path, String name) {
     const parser = MediaNameParser();
-    if (!parser.parse(name, path: path).extra) return;
+    if (!parser.parse(name, path: evidencePath(name, path)).extra) return;
     final folder = MediaNameParser.hostFolder(path);
     if (folder == null) return;
     final rows = repository.db.select(
-      '''SELECT r.media_id,r.item,r.name FROM resources r
-      WHERE r.source=? AND substr(r.item,1,?)=? AND r.media_id<>? LIMIT 3001''',
-      [source, folder.length + 1, '$folder/', media],
+      '''SELECT r.media_id,$resourcePathSql AS item,r.name FROM resources r
+      WHERE r.source=? AND substr($resourcePathSql,1,length(?))=?
+        AND r.media_id<>? LIMIT 3001''',
+      [source, '$folder/', '$folder/', media],
     );
     if (rows.isEmpty || rows.length > 3000) return;
     String? host;

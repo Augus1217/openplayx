@@ -15,7 +15,7 @@ import '../shared/components/feedback/app_feedback.dart';
 import '../../core/capabilities/metadata_capability.dart';
 import '../../core/models/media_genres.dart';
 import '../../core/capabilities/source_capability.dart';
-import '../../data/sources/source_config.dart';
+import '../../data/sources/mp4_index_preparation.dart';
 import '../../capabilities/sources/source_manager.dart';
 import '../../l10n/l10n.dart';
 import '../../capabilities/artwork/artwork_service.dart';
@@ -148,13 +148,12 @@ class _MediaDetailPageState extends State<MediaDetailPage>
     final target = _c.snapshotMedia;
     if (target == null) return;
     final configs = {for (final c in widget.sources.configs) c.id: c};
+    // Sources decide themselves whether they prepare; the name tells the
+    // format where the reference is only an ID.
     final candidates = _c.versions(target).where((v) {
-      final source = configs[v.ref.instanceId];
-      return source?.kind == SourceKind.smb &&
-          source!.enabled &&
-          (source.remote != null || source.remoteAccess != null) &&
-          ['.mp4', '.m4v', '.mov'].any(v.ref.id.toLowerCase().endsWith);
-    });
+      return configs[v.ref.instanceId]?.enabled == true &&
+          (hasMp4Index(v.ref.id) || hasMp4Index(v.name));
+    }).toList();
     if (candidates.isEmpty) {
       _cancelPreparation();
       return;
@@ -170,7 +169,17 @@ class _MediaDetailPageState extends State<MediaDetailPage>
     );
     _preparationTimer = Timer(const Duration(milliseconds: 350), () {
       if (mounted && _foreground && ModalRoute.of(context)?.isCurrent == true) {
-        unawaited(widget.sources.preparePlayback(resource, cancellation));
+        unawaited(() async {
+          for (final version in candidates) {
+            if (cancellation.cancelled ||
+                await widget.sources.preparePlayback(
+                  version.ref,
+                  cancellation,
+                )) {
+              return;
+            }
+          }
+        }());
       } else {
         cancellation.cancel();
       }

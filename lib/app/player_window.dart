@@ -12,6 +12,7 @@ import '../core/app_platform.dart';
 import '../core/capabilities/media_chapter.dart';
 import '../core/capabilities/media_preview_capability.dart';
 import '../core/capabilities/source_capability.dart';
+import '../core/capabilities/source_subtitle.dart';
 import '../data/configuration/server_environment.dart';
 import '../data/remote_access/remote_transport.dart';
 import '../capabilities/playback/playback_launcher.dart';
@@ -149,11 +150,20 @@ void _closePreviews(String? key) {
 }
 
 // Other media, such as the next episode, is opened in the main engine too.
-const _mediaCalls = {'media_open', 'media_release', 'media_playhead'};
+const _mediaCalls = {
+  'media_open',
+  'media_release',
+  'media_playhead',
+  'media_progress',
+  'media_fallback',
+  'media_lighter',
+  'media_subtitles',
+  'media_subtitle',
+};
 final _windowSessions = <String, _WindowSession>{};
 int _windowSessionKeys = 0;
 
-Future<String?> _serveMedia(MethodCall call) async {
+Future<Object?> _serveMedia(MethodCall call) async {
   final args = Map<String, dynamic>.from(call.arguments as Map);
   final session = _windowSessions[args['session']];
   if (call.method == 'media_release') {
@@ -164,17 +174,35 @@ Future<String?> _serveMedia(MethodCall call) async {
     session?.follow(args);
     return null;
   }
-  final select = session?.select;
-  if (session == null || select == null) {
-    throw PlatformException(code: 'unavailable');
+  if (call.method == 'media_progress') {
+    await session?.report(args);
+    return null;
   }
+  if (session == null) throw PlatformException(code: 'unavailable');
   try {
-    final selection = await select(
-      ResourceRef(args['instance'] as String, args['id'] as String),
-      args['name'] as String,
-      startFromBeginning: args['startFromBeginning'] == true,
-      wanted: () => !session.closed,
-    );
+    final SourceSelection? selection;
+    switch (call.method) {
+      case 'media_subtitles':
+        return jsonEncode(await session.listSubtitles(args['media'] as String));
+      case 'media_subtitle':
+        return await session.readSubtitle(args);
+      case 'media_fallback':
+        selection = await session.fallback(args['media'] as String);
+      case 'media_lighter':
+        selection = await session.lighter(
+          args['media'] as String,
+          args['lines'] as int,
+        );
+      default:
+        final select = session.select;
+        if (select == null) throw const PluginException('unavailable', '');
+        selection = await select(
+          ResourceRef(args['instance'] as String, args['id'] as String),
+          args['name'] as String,
+          startFromBeginning: args['startFromBeginning'] == true,
+          wanted: () => !session.closed,
+        );
+    }
     if (selection == null) return null;
     if (session.closed) {
       await selection.stream.release();
@@ -204,7 +232,11 @@ class _WindowSession {
 
   /// Shows the assistant of the main window; null without an assistant.
   Future<void> Function()? openAssistant;
-  final _media = <String, ({PlayableStream stream, String? previews})>{};
+  final _media = <String, _WindowMedia>{};
+
+  /// The media released last while it could still be retried: the window
+  /// releases a stream before it asks for the fallback.
+  ({String id, _WindowMedia media, Future<void> released})? _retired;
   int _keys = 0;
   WindowController? _window;
   String? _sourceId;
@@ -224,19 +256,25 @@ class _WindowSession {
       _windowPreviews[previewKey] = previews;
     }
     final id = '${_keys++}';
-    _media[id] = (stream: stream, previews: previewKey);
+    _media[id] = _WindowMedia(selection, previewKey);
     _sourceId = ref?.instanceId;
     _followPath();
     return {
       'media': id,
       'uri': stream.uri.toString(),
       if (stream.playhead != null) 'followsPlayhead': true,
+      if (stream.progress != null) 'reportsProgress': true,
+      if (stream.fallback != null) 'canFallback': true,
+      if (stream.lighter != null) 'canLighter': true,
+      if (stream.subtitles != null) 'hasSubtitles': true,
+      'playbackMethod': ?stream.playbackMethod,
       if (startup != null) 'startup': startup.snapshot(),
       'name': selection.name,
       if (previewKey != null)
         'previews': {'key': previewKey, 'grid': stream.previews!.grid.toJson()},
       if (stream.chapters.isNotEmpty)
         'chapters': MediaChapter.toJson(stream.chapters),
+      'watchState': ?stream.watchState?.toJson(),
       if (ref != null) ...{
         'localPath': RemoteTransport.selectedPaths[ref.instanceId]?.$1 ?? true,
         'ref': {'instance': ref.instanceId, 'id': ref.id},
@@ -266,9 +304,72 @@ class _WindowSession {
         paused: args['paused'] == true,
       );
 
-  Future<void> release(String id) async {
+  /// The window reports the position to the server that keeps it.
+  Future<void> report(Map<String, dynamic> args) async =>
+      _media[args['media']]?.stream.report(
+        Duration(milliseconds: args['position'] as int),
+        Duration(milliseconds: args['duration'] as int),
+        paused: args['paused'] == true,
+        completed: args['completed'] == true,
+      );
+
+  /// The compatible version of [id] once the failed one is closed: a source
+  /// may allow only one stream.
+  Future<SourceSelection> fallback(String id) async {
+    final retired = _retired?.id == id ? _retired : null;
+    final media = _media[id] ?? retired?.media;
+    final open = media?.stream.fallback;
+    if (media == null || open == null || media.retried) {
+      throw const PluginException('unavailable', '');
+    }
+    media.retried = true;
+    if (retired != null) {
+      _retired = null;
+      try {
+        await retired.released;
+      } catch (_) {
+        // The retry does not depend on it.
+      }
+    }
+    return media.replacedBy(await open());
+  }
+
+  /// Another stream of [id], which stays open.
+  Future<SourceSelection> lighter(String id, int lines) async {
+    final media = _media[id], convert = media?.stream.lighter;
+    if (convert == null) throw const PluginException('unavailable', '');
+    return media!.replacedBy(await convert(lines));
+  }
+
+  Future<List<Object?>> listSubtitles(String id) async {
+    final media = _media[id], list = media?.stream.subtitles;
+    if (list == null) return const [];
+    final subtitles = media!.subtitles = await list(media.cancelled.future);
+    return [for (final subtitle in subtitles) _describeSubtitle(subtitle)];
+  }
+
+  Future<Uint8List> readSubtitle(Map<String, dynamic> args) async {
+    final media = _media[args['media']];
+    final subtitle = media?.subtitles[args['index'] as int];
+    final read = args['companion'] == true
+        ? subtitle?.companion?.read
+        : subtitle?.read;
+    if (read == null) throw const PluginException('unavailable', '');
+    return Uint8List.fromList(await read(media!.cancelled.future));
+  }
+
+  Future<void> release(String id) {
     final media = _media.remove(id);
-    if (media == null) return;
+    if (media == null) return Future.value();
+    final released = _release(media);
+    if (!closed && media.stream.fallback != null && !media.retried) {
+      _retired = (id: id, media: media, released: released);
+    }
+    return released;
+  }
+
+  Future<void> _release(_WindowMedia media) async {
+    media.cancelled.complete();
     _closePreviews(media.previews);
     final startup = media.stream.startup;
     if (startup != null && _windowStartups.remove(startup.id) != null) {
@@ -289,12 +390,43 @@ class _WindowSession {
 
   Future<void> close() async {
     closed = true;
+    _retired = null;
     _windowSessions.remove(key);
     AnalyticsService.instance.windowVisible(key, false);
     await _path?.dispose();
     await Future.wait(_media.keys.toList().map(release));
   }
 }
+
+class _WindowMedia {
+  _WindowMedia(this.selection, this.previews);
+  final SourceSelection selection;
+  final String? previews;
+  bool retried = false;
+
+  /// Completed by the release, which ends the requests for subtitles.
+  final cancelled = Completer<void>();
+
+  /// As the window listed them last.
+  List<SourceSubtitle> subtitles = const [];
+  PlayableStream get stream => selection.stream;
+
+  SourceSelection replacedBy(PlayableStream stream) =>
+      SourceSelection(selection.name, stream, ref: selection.ref);
+}
+
+/// Without a way to read it: the window asks by position.
+Map<String, Object?> _describeSubtitle(SourceSubtitle subtitle) => {
+  'id': subtitle.id,
+  'name': subtitle.name,
+  'language': ?subtitle.language,
+  if (subtitle.isDefault) 'default': true,
+  if (subtitle.isForced) 'forced': true,
+  if (subtitle.matchesTitle) 'title': true,
+  if (subtitle.file case final file?) 'file': '$file',
+  if (subtitle.companion case final companion?)
+    'companion': _describeSubtitle(companion),
+};
 
 /// The thumbnails that the owner of this window serves, see [_servePreview].
 MediaPreviews? _ownerPreviews(Object? owner, Map<String, dynamic> request) {
@@ -744,10 +876,30 @@ class _PlayerWindowPageState extends State<PlayerWindowPage> {
     }
     final owner = widget.request['analyticsOwner'];
     final session = widget.request['session'];
+    final served = owner is String && session is String;
     return SourceSelection(
       media['name'] as String? ?? '',
       PlayableStream(
         Uri.parse(media['uri'] as String),
+        playbackMethod: media['playbackMethod'] as String?,
+        progress: !served || media['reportsProgress'] != true
+            ? null
+            : (position, duration, {required paused, required completed}) =>
+                  _ask('media_progress', media, {
+                    'position': position.inMilliseconds,
+                    'duration': duration.inMilliseconds,
+                    'paused': paused,
+                    'completed': completed,
+                  }),
+        fallback: !served || media['canFallback'] != true
+            ? null
+            : () => _askStream('media_fallback', media),
+        lighter: !served || media['canLighter'] != true
+            ? null
+            : (lines) => _askStream('media_lighter', media, {'lines': lines}),
+        subtitles: !served || media['hasSubtitles'] != true
+            ? null
+            : (_) => _askSubtitles(media),
         startup: media['startup'] is Map
             ? createPlaybackStartup(
                 snapshot: Map<String, dynamic>.from(media['startup'] as Map),
@@ -755,6 +907,7 @@ class _PlayerWindowPageState extends State<PlayerWindowPage> {
             : null,
         previews: _ownerPreviews(owner, media),
         chapters: MediaChapter.fromJson(media['chapters']),
+        watchState: SourceWatchState.fromJson(media['watchState']),
         playhead:
             owner is! String ||
                 session is! String ||
@@ -789,6 +942,67 @@ class _PlayerWindowPageState extends State<PlayerWindowPage> {
           : ResourceRef(ref['instance'] as String, ref['id'] as String),
       startFromBeginning: media['startFromBeginning'] == true,
     );
+  }
+
+  /// Asks the main window about [media], which it holds open.
+  Future<T?> _ask<T>(
+    String method,
+    Map<String, dynamic> media, [
+    Map<String, Object?> arguments = const {},
+  ]) async {
+    try {
+      return await WindowController.fromWindowId(
+        widget.request['analyticsOwner'] as String,
+      ).invokeMethod<T>(method, {
+        'session': widget.request['session'],
+        'media': media['media'],
+        ...arguments,
+      });
+    } on WindowChannelException catch (error) {
+      throw PluginException(error.code, '');
+    }
+  }
+
+  Future<PlayableStream> _askStream(
+    String method,
+    Map<String, dynamic> media, [
+    Map<String, Object?> arguments = const {},
+  ]) async {
+    final reply = await _ask<String>(method, media, arguments);
+    if (reply == null) throw const PluginException('unavailable', '');
+    return _selection(jsonDecode(reply) as Map<String, dynamic>).stream;
+  }
+
+  Future<List<SourceSubtitle>> _askSubtitles(Map<String, dynamic> media) async {
+    final reply = await _ask<String>('media_subtitles', media);
+    SourceSubtitle subtitle(
+      Map<dynamic, dynamic> json,
+      int index,
+      bool companion,
+    ) {
+      final file = json['file'] as String?;
+      return SourceSubtitle(
+        id: json['id'] as String,
+        name: json['name'] as String,
+        language: json['language'] as String?,
+        isDefault: json['default'] == true,
+        isForced: json['forced'] == true,
+        matchesTitle: json['title'] == true,
+        file: file == null ? null : Uri.parse(file),
+        read: (_) async => (await _ask<Uint8List>('media_subtitle', media, {
+          'index': index,
+          if (companion) 'companion': true,
+        }))!,
+        companion: json['companion'] is Map
+            ? subtitle(json['companion'] as Map, index, true)
+            : null,
+      );
+    }
+
+    return [
+      for (final (index, json) in (jsonDecode(reply ?? '[]') as List).indexed)
+        subtitle(json as Map, index, false),
+    ];
   }
 
   /// The main window has the sources, see [_serveMedia].

@@ -131,6 +131,13 @@ class LibraryWebPlaybackCatalog implements WebPlaybackCatalog {
             uri.host == '127.0.0.1' &&
             !uri.hasQuery &&
             uri.userInfo.isEmpty)) {
+      if (stream.watchState case final state?) {
+        try {
+          await library.adoptWatchStateAsync(media.id, state);
+        } catch (_) {
+          // Playback goes on from what the library knows.
+        }
+      }
       return stream;
     }
     await stream.release();

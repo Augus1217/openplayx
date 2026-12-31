@@ -7,6 +7,7 @@ import '../../l10n/l10n.dart';
 import 'config_schema.dart';
 import 'media_chapter.dart';
 import 'media_preview_capability.dart';
+import 'source_subtitle.dart';
 
 /// The first implemented slice of the plugin SDK. Only supported capabilities
 /// are registered; no string-based invocation or optional stub methods.
@@ -54,6 +55,7 @@ class SourceEntry {
     this.size,
     this.isDisc = false,
     this.relatedScanNodes = const [],
+    this.sameAs,
   });
   final SourceMediaInfo? media;
   final ResourceRef ref;
@@ -64,8 +66,64 @@ class SourceEntry {
   /// Additional children to traverse when this entry is added to the library.
   final List<String> relatedScanNodes;
 
+  /// Id of the file that this entry only refers to, when the source lists one
+  /// file in several folders. The library keeps that file once.
+  final String? sameAs;
+
   /// File size in bytes, when the source lists it.
   final int? size;
+}
+
+/// What a server knows about how far its user watched an item. Null instead of
+/// an instance when it knows nothing: neither a position nor a finished view.
+class SourceWatchState {
+  const SourceWatchState({
+    this.position = Duration.zero,
+    this.duration = Duration.zero,
+    this.played = false,
+    this.at,
+  });
+
+  /// Where to go on; zero when there is nothing to resume.
+  final Duration position;
+  final Duration duration;
+
+  /// Watched to the end before, even when [position] tells of another view.
+  final bool played;
+
+  /// When it was last watched, if the server says so.
+  final DateTime? at;
+
+  /// Watched, and not being watched again.
+  bool get completed => played && position == Duration.zero;
+
+  /// The state without a position that belongs to another timeline.
+  SourceWatchState? get withoutPosition => played
+      ? SourceWatchState(duration: duration, played: true, at: at)
+      : null;
+
+  Map<String, Object?> toJson() => {
+    'position': position.inMilliseconds,
+    'duration': duration.inMilliseconds,
+    'played': played,
+    'at': at?.millisecondsSinceEpoch,
+  };
+  static SourceWatchState? fromJson(Object? json) => switch (json) {
+    {
+      'position': final int position,
+      'duration': final int duration,
+      'played': final bool played,
+    } =>
+      SourceWatchState(
+        position: Duration(milliseconds: position),
+        duration: Duration(milliseconds: duration),
+        played: played,
+        at: json['at'] is int
+            ? DateTime.fromMillisecondsSinceEpoch(json['at'] as int)
+            : null,
+      ),
+    _ => null,
+  };
 }
 
 /// Provider-owned stable content identity; titles never serve as identity keys.
@@ -84,6 +142,7 @@ class SourceMediaInfo {
     this.externalIds = const {},
     this.artworkTypes = const [],
     this.hasMetadata = true,
+    this.watchState,
   });
   final String id;
   final String title;
@@ -102,6 +161,9 @@ class SourceMediaInfo {
   /// not scrape authoritative metadata (e.g. Plex Personal Media / local agent),
   /// so OpenPlayX should scrape it through the same pipeline as file sources.
   final bool hasMetadata;
+
+  /// How far the item was watched on the server, for a library scan.
+  final SourceWatchState? watchState;
 }
 
 class BrowseRequest {
@@ -111,12 +173,18 @@ class BrowseRequest {
     this.limit = 100,
     this.search,
     this.forLibraryScan = false,
+    this.allowRecent = false,
   });
   final ResourceRef? node;
   final String? search;
   final int offset;
   final int limit;
   final bool forLibraryScan;
+
+  /// The first page may come from a listing that the source read a moment ago.
+  /// For lookups around a file; someone who opens or scans a folder expects
+  /// its present content.
+  final bool allowRecent;
 }
 
 class BrowseResult {
@@ -163,6 +231,8 @@ class PlayableStream {
     this.startup,
     this.previews,
     this.chapters = const [],
+    this.watchState,
+    this.subtitles,
   })
     // Public named argument describes the resource lifecycle.
     // ignore: prefer_initializing_formals
@@ -187,6 +257,13 @@ class PlayableStream {
 
   /// As the source lists them, in any order and unchecked.
   final List<MediaChapter> chapters;
+
+  /// How far the source says the media was watched when this was opened.
+  final SourceWatchState? watchState;
+
+  /// Lists the subtitles the source keeps beside the media, null when it has
+  /// none to offer. Asked for only once the media plays.
+  final SourceSubtitleList? subtitles;
   final Future<void> Function()? _release;
   bool _released = false;
   bool _retried = false;
@@ -197,6 +274,23 @@ class PlayableStream {
     if (releaseCurrent) await release();
     return fallback!();
   }
+
+  /// This stream with another way to end it, which must end this one too. For
+  /// owners of more resources: every other field is kept.
+  PlayableStream withRelease(Future<void> Function() release) => PlayableStream(
+    uri,
+    release: release,
+    fallback: fallback,
+    lighter: lighter,
+    playbackMethod: playbackMethod,
+    progress: progress,
+    playhead: playhead,
+    startup: startup,
+    previews: previews,
+    chapters: chapters,
+    watchState: watchState,
+    subtitles: subtitles,
+  );
 
   /// Passes the position to [progress]. A failed report never affects
   /// playback; the next report or the release carries the position again.
@@ -326,8 +420,21 @@ abstract interface class SourceWarmupCapability {
   Future<void> coolDown();
 }
 
+/// Takes over that the viewer marked items as watched or unwatched.
+abstract interface class SourceWatchStateCapability {
+  /// Several of [resources] may be files of one item on the server.
+  Future<void> setWatched(
+    List<ResourceRef> resources,
+    bool watched,
+    CallContext context,
+  );
+}
+
 /// Optional, bounded preparation for one visible detail-page resource.
 abstract interface class SourcePlaybackPreparationCapability {
+  /// Whether preparing is worth it on the way this source is reached now.
+  bool get preparesPlayback;
+
   Future<void> preparePlayback(
     ResourceRef resource,
     CallContext context,
@@ -377,4 +484,9 @@ abstract interface class SearchCapability {
 /// Stable-ID file providers expose parents without deriving them from paths.
 abstract interface class SourceHierarchyCapability {
   Future<ResourceRef?> parent(ResourceRef ref, CallContext context);
+
+  /// Names of the folders from the connection down to [folder], itself
+  /// included. The top of a whole drive has no name worth showing; a folder
+  /// chosen as the connection's root does.
+  Future<List<String>> folderNames(ResourceRef? folder, CallContext context);
 }

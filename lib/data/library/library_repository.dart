@@ -423,6 +423,46 @@ class LibraryRepository {
       ${withParents('pending', 'NOT IN')}''';
   }
 
+  /// Whether [media] passes the watched filter, see [_watchedCte]: everything
+  /// shown below it is finished in one of its versions.
+  bool isWatched(String media) {
+    String finished(String condition) =>
+        'EXISTS (SELECT 1 FROM library_display o JOIN resources r ON r.media_id=o.media_id '
+        'JOIN $progressRelation p ON p.resource_id=r.id WHERE $condition AND p.completed=1)';
+    final rows = db.select(
+      '''WITH RECURSIVE $_enabledSourcesCte, multipart_movies(id) AS MATERIALIZED (
+      SELECT parent.media_id FROM source_media part JOIN source_media parent
+        ON parent.source=part.source AND parent.source_key=part.parent_key
+      WHERE part.kind='${SourceMediaInfo.moviePartKind}' AND ${_visibleMedia('part.media_id')}),
+      tree(id) AS (SELECT ?
+      UNION SELECT mr.child_id FROM tree JOIN metadata_relations mr ON mr.parent_id=tree.id
+        WHERE mr.parent_id NOT IN (SELECT id FROM multipart_movies)
+      UNION SELECT child.media_id FROM tree JOIN source_media parent ON parent.media_id=tree.id
+        JOIN source_media child ON child.source=parent.source AND child.parent_key=parent.source_key
+        WHERE child.kind='${SourceMediaInfo.moviePartKind}'
+           OR parent.media_id NOT IN (SELECT id FROM multipart_movies))
+      SELECT COUNT(*) AS n,SUM(${finished('o.media_id=d.media_id')}
+        OR (NOT ${_isMoviePart('d.media_id')}
+          AND ${finished("o.version_group=d.version_group AND NOT ${_isMoviePart('o.media_id')}")})) AS finished
+      FROM tree JOIN library_display d ON d.media_id=tree.id
+      WHERE EXISTS (SELECT 1 FROM resources r WHERE r.media_id=d.media_id)
+        AND ${_visibleMedia('d.media_id')}''',
+      [jsonEncode(enabledFileSourceIds()), media],
+    );
+    final row = rows.first;
+    return row['n'] != 0 && row['n'] == row['finished'];
+  }
+
+  /// Where the file [resource] was found, null when it is unknown.
+  ResourceRef? locatorOf(String resource) {
+    final row = db.select('SELECT source,item FROM resources WHERE id=?', [
+      resource,
+    ]).firstOrNull;
+    return row == null
+        ? null
+        : ResourceRef(row['source'] as String, row['item'] as String);
+  }
+
   /// What the library can be browsed by, as `{facet, value, label, count}`
   /// rows; only choices that lead to a title. Counts match [query].
   List<Map<String, Object?>> browseFacets() {
@@ -841,11 +881,20 @@ class LibraryRepository {
     'id': config['id'],
     'source': config['source_id'],
     'root': config['root'],
-    'name': config['name'],
+    'root_trail': config['root_trail'],
+    'name': _readableName(config['name'] as String?),
     'enabled': config['enabled'],
     'status': state?['status'] ?? ScanStatus.pending,
     'error': state?['error'],
   };
+
+  /// Cloud drives used to be saved under a label ending in their internal
+  /// address (`OneDrive · onedrive://account`): such a name counts as none.
+  static String? _readableName(String? name) =>
+      name != null && _cloudAddress.hasMatch(name) ? null : name;
+  static final _cloudAddress = RegExp(
+    r'\b(googledrive|onedrive|dropbox)://account$',
+  );
 
   /// Every file source with its scan state, oldest first.
   List<Map<String, Object?>> fileSources() {
@@ -901,11 +950,23 @@ class LibraryRepository {
         r['id'] as String,
   ];
 
-  void insertFileSource(String id, String source, String? root, String? name) =>
-      configuration.execute(
-        'INSERT INTO file_sources(id,source_id,root,name,created) VALUES (?,?,?,?,?)',
-        [id, source, root, name, DateTime.now().microsecondsSinceEpoch],
-      );
+  void insertFileSource(
+    String id,
+    String source,
+    String? root,
+    String? name, {
+    String? rootTrail,
+  }) => configuration.execute(
+    'INSERT INTO file_sources(id,source_id,root,name,created,root_trail) VALUES (?,?,?,?,?,?)',
+    [
+      id,
+      source,
+      root,
+      name,
+      DateTime.now().microsecondsSinceEpoch,
+      rootTrail,
+    ],
+  );
 
   void setFileSourceEnabled(String id, bool enabled) => configuration.execute(
     'UPDATE file_sources SET enabled=? WHERE id=?',
@@ -1259,11 +1320,12 @@ class LibraryRepository {
     String media,
     String source,
     String item,
-    String name,
-  ) {
+    String name, {
+    String? path,
+  }) {
     db.execute(
-      'INSERT INTO resources(id,media_id,source,item,name) VALUES (?,?,?,?,?)',
-      [id, media, source, item, name],
+      'INSERT INTO resources(id,media_id,source,item,name,path) VALUES (?,?,?,?,?,?)',
+      [id, media, source, item, name, path],
     );
     LibraryVersionGroups.refresh(db, media);
   }
@@ -1296,6 +1358,40 @@ class LibraryRepository {
     }
   }
 
+  /// The file recorded for [item] itself, not one another source shares.
+  Row? scannedResource(String source, String item) => db.select(
+    'SELECT * FROM resources WHERE source=? AND item=?',
+    [source, item],
+  ).firstOrNull;
+
+  void setResourcePath(String resource, String path) =>
+      db.execute('UPDATE resources SET path=? WHERE id=?', [path, resource]);
+
+  /// Follows a file renamed from [old] to [name] in its source. A title from
+  /// metadata or the user stays.
+  void renameResource(String media, String resource, String old, String name) {
+    db.execute('UPDATE resources SET name=? WHERE id=?', [name, resource]);
+    db.execute(
+      'UPDATE metadata_state SET fallback_title=? WHERE media_id=? AND fallback_title=?',
+      [name, media, old],
+    );
+    final described = db.select(
+      'SELECT 1 FROM metadata_projection WHERE media_id=?',
+      [media],
+    ).isNotEmpty;
+    if (described) {
+      metadata.rebuild(media);
+    } else {
+      db.execute('UPDATE media SET title=? WHERE id=? AND title=?', [
+        name,
+        media,
+        old,
+      ]);
+      if (db.updatedRows > 0) LibrarySearchIndex.upsert(db, media, name);
+    }
+    LibraryVersionGroups.refresh(db, media);
+  }
+
   void insertLocator(String source, String item, String resource) => db.execute(
     'INSERT INTO resource_locators VALUES (?,?,?)',
     [source, item, resource],
@@ -1307,7 +1403,7 @@ class LibraryRepository {
   /// Hidden dot files (macOS `._movie.mkv` sidecars kept from scans before
   /// they were filtered) are never offered for playback.
   ResultSet resources(String media) => db.select(
-    "SELECT r.id,r.media_id,l.source,l.item,r.name,r.size FROM resources r JOIN resource_locators l ON l.resource_id=r.id WHERE r.media_id=? AND ($_sourceVisibility) AND substr(r.name,1,1)<>'.' AND ${_availableResource('r.id')} ORDER BY r.id,l.source,l.item",
+    "SELECT r.id,r.media_id,l.source,l.item,r.name,r.size,r.path FROM resources r JOIN resource_locators l ON l.resource_id=r.id WHERE r.media_id=? AND ($_sourceVisibility) AND substr(r.name,1,1)<>'.' AND ${_availableResource('r.id')} ORDER BY r.id,l.source,l.item",
     [media],
   );
 
@@ -1410,10 +1506,56 @@ class LibraryRepository {
     [fileSource],
   );
 
-  void enqueueScanNode(String fileSource, String node) => db.execute(
-    'INSERT OR IGNORE INTO scan_queue(file_source_id,node) VALUES (?,?)',
-    [fileSource, node],
+  void enqueueScanNode(String fileSource, String node, {String? path}) =>
+      db.execute(
+        'INSERT OR IGNORE INTO scan_queue(file_source_id,node,path) VALUES (?,?,?)',
+        [fileSource, node, path],
+      );
+
+  /// Ends the visit of a folder that cannot be read now. [path] is what its
+  /// files are recorded under when they have an ID instead of a path. A media
+  /// server ([files] false) says what a folder contains only when it is read.
+  void skipScanNode(
+    String fileSource,
+    String node,
+    String? path, {
+    bool files = true,
+  }) => db.execute(
+    'UPDATE scan_queue SET done=1,skipped=?,path=? WHERE file_source_id=? AND node=?',
+    [files ? 1 : 2, path, fileSource, node],
   );
+
+  /// Counts the files known below folders this scan could not read as seen:
+  /// nobody looked, so nothing says that they are gone.
+  void keepSkippedResources(String fileSource, String batch) {
+    for (final node in db.select(
+      'SELECT node,path,skipped FROM scan_queue WHERE file_source_id=? AND skipped>0',
+      [fileSource],
+    )) {
+      final id = node['node'] as String, path = node['path'] as String?;
+      void keep(String where, List<Object?> parameters) => db.execute(
+        'UPDATE evidence SET seen=? WHERE file_source_id=? AND available=1 '
+        'AND seen<>? AND resource_id IN (SELECT r.id FROM resources r WHERE $where)',
+        [batch, fileSource, batch, ...parameters],
+      );
+      if (node['skipped'] == 2 || path == '') {
+        keep('1', const []);
+      } else if (path != null) {
+        // Files not listed since paths are recorded could be anywhere.
+        keep("r.path IS NULL OR substr(r.path,1,length(?))=?", [
+          '$path/',
+          '$path/',
+        ]);
+      } else {
+        final folder =
+            '${id.replaceAll('\\', '/').replaceAll(RegExp(r'^/+|/+$'), '')}/';
+        keep(
+          r"substr(ltrim(replace(r.item,'\','/'),'/'),1,length(?))=?",
+          [folder, folder],
+        );
+      }
+    }
+  }
 
   void observeResource(String fileSource, String resource, String batch) =>
       db.execute(

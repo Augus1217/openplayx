@@ -52,13 +52,13 @@ class _BrowseSources extends _Sources {
       : const BrowseResult([
           SourceEntry(ResourceRef('s', '/share/sub'), 'Sub', isFolder: true),
           SourceEntry(
-            ResourceRef('s', '/share/zulu.mp4'),
-            'Zulu.mp4',
+            ResourceRef('s', '/share/film.mp4'),
+            'Film.mp4',
             isFolder: false,
           ),
           SourceEntry(
-            ResourceRef('s', '/share/film.mp4'),
-            'Film.mp4',
+            ResourceRef('s', '/share/zulu.mp4'),
+            'Zulu.mp4',
             isFolder: false,
           ),
         ]);

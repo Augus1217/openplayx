@@ -738,6 +738,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudo elegir una carpeta. Inténtelo de nuevo.';
 
   @override
+  String get pickFolderUnavailable =>
+      'Este dispositivo no tiene un selector de carpetas del sistema, por lo que no se pueden añadir carpetas locales. Use otro tipo de fuente.';
+
+  @override
   String get openBrowserFailed =>
       'No se pudo abrir el navegador. Use el enlace de inicio de sesión para volver a intentarlo.';
 
@@ -3467,7 +3471,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get errRemoteKinds =>
-      'El acceso remoto es compatible actualmente con Jellyfin, Emby, Plex y SMB.';
+      'El acceso remoto es compatible con Jellyfin, Emby, Plex, SMB, WebDAV y SFTP.';
 
   @override
   String get errRemoteProtocolMismatch =>
@@ -3873,6 +3877,14 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se puede acceder a la fuente multimedia. Compruebe la dirección, los permisos y las credenciales.';
 
   @override
+  String get errSourceBusy =>
+      'La fuente multimedia está ocupada o recibe demasiadas solicitudes. Inténtelo de nuevo en unos instantes.';
+
+  @override
+  String get errCloudQuota =>
+      'Se ha agotado la cuota de descarga o acceso del almacenamiento en la nube. Inténtelo de nuevo en unas horas o mañana.';
+
+  @override
   String get errInvalidPaging => 'Parámetros de paginación no válidos.';
 
   @override
@@ -4102,6 +4114,10 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get errRemoteOutsideEndpoint =>
       'La solicitud está fuera del endpoint de servicio autorizado.';
+
+  @override
+  String get errRemoteRedirectElsewhere =>
+      'Este archivo no se puede reproducir de forma remota: el servidor lo redirige a otro sitio web. Reprodúcelo en tu red doméstica.';
 
   @override
   String get errRemoteCertMismatch =>
@@ -5170,7 +5186,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get cloudDisconnectHelp =>
-      'Borra las credenciales locales y detiene las solicitudes a la nube. Para revocar la autorización de la plataforma, quite también esta aplicación en los permisos de su cuenta de Microsoft o Dropbox.';
+      'Elimina esta fuente, sus registros de la biblioteca y el inicio de sesión guardado en este dispositivo. La reproducción en curso se detiene; los archivos de la nube no se modifican. Para revocar la autorización de la plataforma, quite también esta aplicación en los permisos de su cuenta de Microsoft o Dropbox.';
 
   @override
   String get plSwitchToLandscape => 'Cambiar a horizontal';
@@ -5651,7 +5667,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get connectorSourceRemoteOnlyHelp =>
-      'Este servicio usa actualmente el acceso remoto. Para cambiar SMB a LAN se necesita un transporte local seguro compatible.';
+      'A este servicio se accede por conexión remota y no cambia a la red local.';
 
   @override
   String get connectorSourcePending => 'Sin conectar';
@@ -7415,6 +7431,25 @@ class AppLocalizationsEs extends AppLocalizations {
   String get sourceAccountAndPassword => 'Usuario y contraseña';
 
   @override
+  String sourceReuseSignInTitle(String host) {
+    return '¿Usar el inicio de sesión guardado en $host?';
+  }
+
+  @override
+  String get sourceReuseSignInHelp =>
+      'La dirección lleva a otro host o ha cambiado el modo de conexión. Si sigue siendo su propio servidor, puede mantener el inicio de sesión actual. Si no está seguro, vuelva a introducir la contraseña.';
+
+  @override
+  String get sourceReuseSignInUse => 'Mantener la sesión';
+
+  @override
+  String get sourceReuseSignInAgain => 'Introducir contraseña';
+
+  @override
+  String get errPasswordForNewAddress =>
+      'Ningún inicio de sesión guardado sirve en esta dirección. Introduzca la contraseña y vuelva a conectar.';
+
+  @override
   String get sourceGuestAccess => 'Acceso de invitado';
 
   @override
@@ -8280,15 +8315,15 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get cloudDisconnectHelpOneDrive =>
-      'Borra las credenciales locales y detiene las solicitudes a OneDrive. Para revocar la autorización de la plataforma, quite también esta aplicación en los permisos de su cuenta de Microsoft.';
+      'Elimina esta fuente, sus registros de la biblioteca y el inicio de sesión guardado en este dispositivo. La reproducción en curso se detiene; los archivos de la nube no se modifican. Para revocar la autorización de la plataforma, quite también esta aplicación en los permisos de su cuenta de Microsoft.';
 
   @override
   String get cloudDisconnectHelpGoogleDrive =>
-      'Borra las credenciales locales y detiene las solicitudes a Google Drive. Para revocar la autorización de la plataforma, quite también esta aplicación en los permisos de su cuenta de Google.';
+      'Elimina esta fuente, sus registros de la biblioteca y el inicio de sesión guardado en este dispositivo. La reproducción en curso se detiene; los archivos de la nube no se modifican. Para revocar la autorización de la plataforma, quite también esta aplicación en los permisos de su cuenta de Google.';
 
   @override
   String get cloudDisconnectHelpDropbox =>
-      'Borra las credenciales locales y detiene las solicitudes a Dropbox. Para revocar la autorización de la plataforma, quite también esta aplicación en los ajustes de aplicaciones conectadas de Dropbox.';
+      'Elimina esta fuente, sus registros de la biblioteca y el inicio de sesión guardado en este dispositivo. La reproducción en curso se detiene; los archivos de la nube no se modifican. Para revocar la autorización de la plataforma, quite también esta aplicación en los ajustes de aplicaciones conectadas de Dropbox.';
 
   @override
   String get cloudAuthStatusUnauthorized => 'Sin autorizar';

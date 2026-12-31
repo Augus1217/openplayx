@@ -212,8 +212,11 @@ class _SourcePageState extends State<SourcePage> {
     await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         settings: const RouteSettings(name: 'SourceInstanceForm'),
-        builder: (_) =>
-            SourceInstanceForm(manager: widget.manager, initial: source),
+        builder: (_) => SourceInstanceForm(
+          manager: widget.manager,
+          initial: source,
+          fileSources: _controller.impact(source.id).fileSources,
+        ),
       ),
     );
     if (mounted) await _load();
@@ -470,7 +473,7 @@ class _SourcePageState extends State<SourcePage> {
     final link = source.remote!;
     var mode = link.mode;
     final local =
-        source.kind != SourceKind.smb &&
+        !source.kind.remoteOnly &&
         (link.managedLocal
             ? widget.manager.discoveredFor(source)?.supportsLocal == true
             : link.localAddress?.isNotEmpty == true);
@@ -1093,11 +1096,18 @@ class _SourcePageState extends State<SourcePage> {
                       controller: _browseScrollController,
                       padding: AppSpacing.page(context),
                       children: [
-                        if (!_busy && _error == null && _state.entries.isEmpty)
+                        if (!_busy &&
+                            _error == null &&
+                            _state.entries.isEmpty &&
+                            _state.nextOffset == null)
                           ContentRow(title: Text(l.folderEmpty)),
                         for (final entry in _state.entries)
                           if (entry.isFolder ||
-                              matchesScanExtension(entry.name, extensions))
+                              isPlayableEntry(
+                                browsingSource,
+                                entry,
+                                extensions,
+                              ))
                             ContentRow(
                               leading: Icon(
                                 entry.isFolder

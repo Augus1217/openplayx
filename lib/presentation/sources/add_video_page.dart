@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../assistant/voice/source_voice_service.dart';
+import '../../capabilities/library/file_source.dart';
 import '../../capabilities/library/library_service.dart';
 import '../../capabilities/sources/source_manager.dart';
 import '../../core/capabilities/source_capability.dart';
@@ -101,6 +102,7 @@ class _AddVideoPageState extends State<AddVideoPage> {
     try {
       final config = widget.sources.configs.firstWhere((c) => c.id == id);
       SourceEntry? scope;
+      var trail = const <ScopeStep>[];
       String? reusedId;
       String bindingTitle = config.displayName;
       if (existing || (config.kind != SourceKind.local && !config.kind.oauth)) {
@@ -123,6 +125,7 @@ class _AddVideoPageState extends State<AddVideoPage> {
           bindingTitle = reused.name ?? config.displayName;
         } else {
           scope = selection.entry;
+          trail = selection.trail;
           if (scope != null && scope.ref.id.isNotEmpty) {
             bindingTitle = scope.name;
           }
@@ -137,6 +140,7 @@ class _AddVideoPageState extends State<AddVideoPage> {
                 ? config.displayName
                 : scope.name,
             entry: scope,
+            rootTrail: trail,
           );
       library.startScan(binding, widget.sources);
       if (mounted) {

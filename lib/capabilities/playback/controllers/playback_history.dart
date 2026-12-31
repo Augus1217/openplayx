@@ -103,6 +103,10 @@ class PlaybackHistory implements SubtitleChoiceStore {
   DateTime? _lastCloudCheckpoint;
   PlaybackStatus? _lastCloudStatus;
   Duration? _lastPosition;
+
+  /// The saved position when it could not be reached. What plays before it by
+  /// accident must not replace the place that the source keeps.
+  Duration? _missedResume;
   bool subtitleOnlyThisResource = false;
   Future<void>? sharedSubtitleSave;
 
@@ -134,7 +138,10 @@ class PlaybackHistory implements SubtitleChoiceStore {
 
   /// A seek other than the resume was asked for: from now on the position is
   /// what the viewer wants.
-  void sought() => _rewoundFrom = null;
+  void sought() {
+    _rewoundFrom = null;
+    _missedResume = null;
+  }
 
   /// The media is about to stop. A resume that this cancels never got to the
   /// saved position, so what the player still reports must not replace it.
@@ -220,15 +227,21 @@ class PlaybackHistory implements SubtitleChoiceStore {
         );
         _lastCloudCheckpoint = now;
         _lastCloudStatus = value.status;
-        unawaited(
-          currentStream?.call()?.report(
-                position,
-                value.duration,
-                paused: value.status == PlaybackStatus.paused,
-                completed: value.status == PlaybackStatus.ended,
-              ) ??
-              Future.value(),
-        );
+        if (_missedResume case final missed?
+            when position >= missed || value.status == PlaybackStatus.ended) {
+          _missedResume = null;
+        }
+        if (_missedResume == null) {
+          unawaited(
+            currentStream?.call()?.report(
+                  position,
+                  value.duration,
+                  paused: value.status == PlaybackStatus.paused,
+                  completed: value.status == PlaybackStatus.ended,
+                ) ??
+                Future.value(),
+          );
+        }
       }
     } catch (_) {
       if (!_disposed) onSaveFailed();
@@ -314,6 +327,7 @@ class PlaybackHistory implements SubtitleChoiceStore {
     _resume = _rewoundFrom = _leftAt = null;
     _rewind = Duration.zero;
     _retrying = false;
+    _missedResume = null;
     _lastCheckpoint = null;
     subtitleOnlyThisResource = false;
     sharedSubtitleSave = null;
@@ -333,6 +347,7 @@ class PlaybackHistory implements SubtitleChoiceStore {
     generation ??= _generation;
     _session = PlaybackSession(ref: ref);
     final rewind = resumeRewind?.call() ?? Duration.zero;
+    final server = currentStream?.call()?.watchState;
     try {
       final service = await ensureLibrary();
       if (_disposed || generation != _generation) return;
@@ -344,6 +359,11 @@ class PlaybackHistory implements SubtitleChoiceStore {
       final resource =
           service.resourceFor(ref) ?? service.resources(media).first;
       final id = resource['id'] as String;
+      final serverCounts =
+          server != null &&
+          !_retrying &&
+          await service.adoptWatchStateAsync(id, server);
+      if (_disposed || generation != _generation) return;
       final checkpoint = service.checkpoint(id);
       _session = _session.copyWith(resourceId: id);
       onRegistered?.call();
@@ -363,7 +383,10 @@ class PlaybackHistory implements SubtitleChoiceStore {
       try {
         final cloud = await service.space.begin(id, localSession);
         if (_disposed || generation != _generation) return;
-        if (!_retrying && !startFromBeginning && cloud != null) {
+        if (!_retrying &&
+            !startFromBeginning &&
+            cloud != null &&
+            !(serverCounts && _olderThan(cloud, server))) {
           _resume = cloud['completed'] == true
               ? null
               : Duration(milliseconds: cloud['position_ms'] as int);
@@ -378,6 +401,13 @@ class PlaybackHistory implements SubtitleChoiceStore {
       // A storage error must not prevent direct playback.
       if (!_disposed) onSaveFailed();
     }
+  }
+
+  /// Whether the Space knows nothing newer than the media server.
+  static bool _olderThan(Map<String, dynamic> cloud, SourceWatchState server) {
+    if (cloud['completed'] != true && cloud['position_ms'] == 0) return true;
+    final saved = DateTime.tryParse('${cloud['updated_at']}'), at = server.at;
+    return saved != null && at != null && saved.isBefore(at);
   }
 
   Future<void> trackLocal(LocalMedia media) async {
@@ -421,7 +451,10 @@ class PlaybackHistory implements SubtitleChoiceStore {
       unawaited(
         (seek?.call(start) ?? attempt(() => backend.seek(start)))
             .then((reached) {
-              if (!reached && generation == _generation) _rewoundFrom = null;
+              if (!reached && generation == _generation) {
+                _rewoundFrom = null;
+                _missedResume = target;
+              }
             })
             .whenComplete(() {
               if (generation == _generation && !_leaving) {

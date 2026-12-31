@@ -1,0 +1,284 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:openplayx/capabilities/library/library_service.dart';
+import 'package:openplayx/capabilities/sources/source_manager.dart';
+import 'package:openplayx/core/capabilities/source_capability.dart';
+import 'package:openplayx/data/sources/dlna_source.dart';
+import 'package:openplayx/data/sources/source_config.dart';
+import 'package:openplayx/data/sources/video_cache_pool.dart';
+import 'package:sqlite3/sqlite3.dart';
+
+final _film = Uint8List.fromList(List.generate(200 * 1024, (i) => i % 251));
+
+/// A media server; every item is `/film.mkv`.
+class _Dlna {
+  _Dlna(this._server) {
+    _server.listen((request) async {
+      try {
+        await _serve(request);
+        await request.response.close();
+      } catch (_) {}
+    });
+  }
+  final HttpServer _server;
+  String get base => 'http://127.0.0.1:${_server.port}';
+
+  /// Children of a folder: (id, refID, title); without a title, a folder.
+  Map<String, List<(String, String?, String?)>> folders = {};
+  bool totals = true, ignoresStart = false;
+  int browses = 0;
+
+  int headStatus = 200;
+  bool ranges = true;
+
+  /// The next answer with media ends after half of it.
+  bool breaks = false;
+
+  /// Ignores ranges and sends for ever; completes when the App hangs up.
+  Completer<void>? endless;
+
+  Future<void> _serve(HttpRequest request) async {
+    final response = request.response;
+    if (request.uri.path == '/film.mkv') return _media(request);
+    if (request.uri.path == '/desc.xml') {
+      response.write('''
+<root xmlns="urn:schemas-upnp-org:device-1-0"><device><serviceList><service>
+<serviceType>urn:schemas-upnp-org:service:ContentDirectory:1</serviceType>
+<controlURL>/ctl</controlURL></service></serviceList></device></root>''');
+      return;
+    }
+    browses++;
+    final body = await utf8.decoder.bind(request).join();
+    String field(String name) =>
+        RegExp('<$name>(.*?)</$name>').firstMatch(body)![1]!;
+    final folder = field('ObjectID');
+    final all = body.contains('BrowseMetadata')
+        ? [(folder, null, 'Film')]
+        : folders[folder]!;
+    final from = ignoresStart ? 0 : int.parse(field('StartingIndex'));
+    final count = int.parse(field('RequestedCount'));
+    final page = all.skip(from).take(count == 0 ? all.length : count).toList();
+    final didl = [
+      for (final (id, ref, title) in page)
+        title == null
+            ? '<container id="$id"><dc:title>$id</dc:title></container>'
+            : '<item id="$id"${ref == null ? '' : ' refID="$ref"'}>'
+                  '<dc:title>$title</dc:title>'
+                  '<res protocolInfo="http-get:*:video/x-matroska:*" '
+                  'size="${_film.length}">$base/film.mkv</res></item>',
+    ].join();
+    final result = const HtmlEscape().convert(
+      '<DIDL-Lite xmlns:dc="http://purl.org/dc/elements/1.1/">$didl</DIDL-Lite>',
+    );
+    response.write('''
+<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body>
+<u:BrowseResponse xmlns:u="urn:schemas-upnp-org:service:ContentDirectory:1">
+<Result>$result</Result><NumberReturned>${page.length}</NumberReturned>
+${totals ? '<TotalMatches>${all.length}</TotalMatches>' : ''}
+</u:BrowseResponse></s:Body></s:Envelope>''');
+  }
+
+  Future<void> _media(HttpRequest request) async {
+    final response = request.response;
+    if (request.method == 'HEAD') {
+      response.statusCode = headStatus;
+      if (headStatus == 200) {
+        response.contentLength = _film.length;
+        if (ranges) response.headers.set('accept-ranges', 'bytes');
+      }
+      return;
+    }
+    if (endless case final left?) {
+      response.bufferOutput = false;
+      await response
+          .addStream(
+            Stream.periodic(
+              const Duration(milliseconds: 5),
+              (_) => Uint8List(65536),
+            ),
+          )
+          .whenComplete(left.complete);
+      return;
+    }
+    final range = request.headers.value('range');
+    var start = 0, end = _film.length - 1;
+    if (ranges && range != null) {
+      final parts = range.substring(6).split('-');
+      start = int.parse(parts[0]);
+      if (parts[1].isNotEmpty) end = int.parse(parts[1]);
+      response.statusCode = HttpStatus.partialContent;
+      response.headers.set(
+        'content-range',
+        'bytes $start-$end/${_film.length}',
+      );
+    }
+    response.contentLength = end - start + 1;
+    if (breaks && end > start) {
+      breaks = false;
+      end = (start + end) ~/ 2;
+    }
+    response.add(Uint8List.sublistView(_film, start, end + 1));
+  }
+}
+
+class _Sources extends SourceManager {
+  _Sources(this.config, this.plugin);
+  final SourceConfig config;
+  final DlnaPlugin plugin;
+  @override
+  Future<void> load() async {}
+  @override
+  Future<void> reload() async {}
+  @override
+  List<SourceConfig> get configs => [config];
+  @override
+  Future<BrowseResult> browse(String id, BrowseRequest request) =>
+      plugin.browse(request, CallContext.forInstance(id));
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  late _Dlna server;
+  late SourceConfig config;
+  late DlnaPlugin plugin;
+  final context = CallContext.forInstance('tv');
+
+  setUp(() async {
+    HttpOverrides.global = null; // The binding refuses all requests.
+    final http = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => http.close(force: true));
+    server = _Dlna(http);
+    config = SourceConfig(
+      id: 'tv',
+      kind: SourceKind.dlna,
+      name: '',
+      address: '${server.base}/desc.xml',
+    );
+    plugin = DlnaPlugin(
+      config,
+      cachePool: VideoCachePool(
+        directory: () async => fail('The cache is off'),
+        limitBytes: 0,
+      ),
+    );
+    addTearDown(plugin.dispose);
+  });
+
+  Future<List<String>> listAll() async {
+    final ids = <String>[];
+    int? offset = 0;
+    while (offset != null) {
+      final page = await plugin.browse(
+        BrowseRequest(offset: offset, limit: 2),
+        context,
+      );
+      ids.addAll(page.entries.map((e) => e.ref.id));
+      offset = page.nextOffset;
+      if (ids.length > 50) fail('Endless listing');
+    }
+    return ids;
+  }
+
+  test('a folder without a total is listed to its end', () async {
+    server
+      ..totals = false
+      ..folders = {
+        '0': [for (var i = 0; i < 5; i++) ('$i', null, 'Film $i')],
+      };
+    expect(await listAll(), ['i:0', 'i:1', 'i:2', 'i:3', 'i:4']);
+  });
+
+  test('a server that repeats its first page does not loop', () async {
+    server
+      ..totals = false
+      ..ignoresStart = true
+      ..folders = {
+        '0': [('0', null, 'A'), ('1', null, 'B')],
+      };
+    expect(await listAll(), ['i:0', 'i:1']);
+    expect(server.browses, 2);
+  });
+
+  Future<List<int>> play({String? range}) async {
+    final stream = await plugin.resolve(
+      const ResolveRequest(ResourceRef('tv', 'i:film')),
+      context,
+    );
+    addTearDown(stream.release);
+    expect(stream.uri.toString(), isNot(startsWith(server.base)));
+    final player = HttpClient();
+    addTearDown(() => player.close(force: true));
+    final request = await player.getUrl(stream.uri);
+    if (range != null) request.headers.set('range', range);
+    final response = await request.close();
+    if (range != null) expect(response.statusCode, 206);
+    return response.expand((c) => c).toList();
+  }
+
+  for (final head in [200, 405]) {
+    test('plays through the gateway without cache (HEAD $head)', () async {
+      server.headStatus = head;
+      expect(await play(range: 'bytes=1000-1999'), _film.sublist(1000, 2000));
+    });
+  }
+
+  test('a server that refuses HEAD is asked for one byte', () async {
+    server
+      ..headStatus = 405
+      ..breaks = true;
+    // Knowing length and ranges, a broken transfer goes on where it ended.
+    expect(await play(range: 'bytes=0-'), _film);
+  });
+
+  test('a server that ignores the range is hung up on', () async {
+    final left = Completer<void>();
+    server
+      ..headStatus = 405
+      ..endless = left;
+    const patience = Duration(seconds: 1);
+    final stream = await plugin
+        .resolve(const ResolveRequest(ResourceRef('tv', 'i:film')), context)
+        .timeout(patience);
+    addTearDown(stream.release);
+    await left.future.timeout(patience);
+  });
+
+  test('a server without ranges plays from the start', () async {
+    server.ranges = false;
+    expect(await play(), _film);
+  });
+
+  test('a file listed in several folders is kept once', () async {
+    server.folders = {
+      '0': [('all', null, null), ('files', null, null)],
+      'all': [('all/1', 'files/1', 'Film'), ('all/2', 'files/2', 'Other')],
+      'files': [('files/1', null, 'Film'), ('files/2', null, 'Other')],
+    };
+    final library = LibraryService(sqlite3.openInMemory(), startSync: false);
+    addTearDown(library.close);
+    final sources = _Sources(config, plugin);
+    addTearDown(sources.dispose);
+    // From a version that kept every listing: its progress belongs to it.
+    const old = ResourceRef('tv', 'i:all/2');
+    final media = library.register(
+      const SourceEntry(old, 'Other', isFolder: false),
+    );
+    final resource = library.resourceFor(old)!['id'];
+    final root = await library.addFileSourceAsync('tv', root: 'c:0');
+    Set<String> kept() => {
+      for (final id in ['all/1', 'all/2', 'files/1', 'files/2'])
+        if (library.resourceFor(ResourceRef('tv', 'i:$id')) != null) id,
+    };
+    for (var scan = 0; scan < 2; scan++) {
+      await library.scan(root, sources);
+      expect(kept(), {'all/2', 'files/1', 'files/2'});
+      expect(library.resourceFor(old)!['id'], resource);
+      expect(library.resources(media), isNotEmpty);
+    }
+  });
+}

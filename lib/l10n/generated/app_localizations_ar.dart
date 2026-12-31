@@ -720,6 +720,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get pickFolderFailed => 'تعذّر اختيار المجلد. حاول مرة أخرى.';
 
   @override
+  String get pickFolderUnavailable =>
+      'لا يوفّر نظام هذا الجهاز أداة لاختيار المجلدات، لذا لا يمكن إضافة مجلدات محلية. استخدم نوعًا آخر من المصادر.';
+
+  @override
   String get openBrowserFailed =>
       'تعذّر فتح المتصفح. استخدم رابط تسجيل الدخول للمحاولة مرة أخرى.';
 
@@ -3497,7 +3501,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get errRemoteKinds =>
-      'يدعم الوصول عن بُعد حاليًا Jellyfin وEmby وPlex وSMB.';
+      'يدعم الوصول عن بُعد Jellyfin وEmby وPlex وSMB وWebDAV وSFTP.';
 
   @override
   String get errRemoteProtocolMismatch =>
@@ -3882,6 +3886,14 @@ class AppLocalizationsAr extends AppLocalizations {
       'تعذّر الوصول إلى مصدر الوسائط. تحقق من العنوان والأذونات وبيانات الاعتماد.';
 
   @override
+  String get errSourceBusy =>
+      'مصدر الوسائط مشغول أو يتلقى طلبات كثيرة جدًا. حاول مرة أخرى بعد قليل.';
+
+  @override
+  String get errCloudQuota =>
+      'نفدت حصة التنزيل أو الوصول في التخزين السحابي. حاول مرة أخرى بعد بضع ساعات أو غدًا.';
+
+  @override
   String get errInvalidPaging => 'معلمات تقسيم الصفحات غير صالحة.';
 
   @override
@@ -4105,6 +4117,10 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get errRemoteOutsideEndpoint =>
       'الطلب خارج نقطة نهاية الخدمة المسموح بها.';
+
+  @override
+  String get errRemoteRedirectElsewhere =>
+      'لا يمكن تشغيل هذا الملف عن بُعد: يحوّله الخادم إلى موقع ويب آخر. شغّله على شبكتك المنزلية.';
 
   @override
   String get errRemoteCertMismatch =>
@@ -5140,7 +5156,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get cloudDisconnectHelp =>
-      'يمسح بيانات الاعتماد المحلية ويوقف طلبات التخزين السحابي. لإلغاء الإذن الممنوح على المنصة، أزل هذا التطبيق أيضًا من أذونات حساب Microsoft أو Dropbox.';
+      'يزيل هذا المصدر وسجلاته في المكتبة وتسجيل الدخول المحفوظ على هذا الجهاز. يتوقف التشغيل الجاري منه، وتبقى ملفاتك في التخزين السحابي كما هي. لإلغاء الإذن الممنوح على المنصة، أزل هذا التطبيق أيضًا من أذونات حساب Microsoft أو Dropbox.';
 
   @override
   String get plSwitchToLandscape => 'التبديل إلى الوضع الأفقي';
@@ -5613,7 +5629,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get connectorSourceRemoteOnlyHelp =>
-      'تستخدم هذه الخدمة حاليًا الوصول عن بُعد. يتطلب تبديل SMB إلى الشبكة المحلية قناة نقل محلية آمنة ومدعومة.';
+      'يتم الوصول إلى هذه الخدمة عبر الاتصال عن بُعد، ولا تنتقل إلى الشبكة المحلية.';
 
   @override
   String get connectorSourcePending => 'لم يتم الاتصال بعد';
@@ -7351,6 +7367,25 @@ class AppLocalizationsAr extends AppLocalizations {
   String get sourceAccountAndPassword => 'اسم المستخدم وكلمة المرور';
 
   @override
+  String sourceReuseSignInTitle(String host) {
+    return 'هل تريد استخدام تسجيل الدخول المحفوظ مع $host؟';
+  }
+
+  @override
+  String get sourceReuseSignInHelp =>
+      'يشير العنوان إلى مضيف آخر، أو تغيّرت طريقة الاتصال. إذا كان لا يزال خادمك، فيمكنك الاحتفاظ بتسجيل الدخول الحالي. وإن لم تكن متأكدًا، فأدخل كلمة المرور مجددًا.';
+
+  @override
+  String get sourceReuseSignInUse => 'الاحتفاظ بتسجيل الدخول';
+
+  @override
+  String get sourceReuseSignInAgain => 'إدخال كلمة المرور';
+
+  @override
+  String get errPasswordForNewAddress =>
+      'لا يوجد تسجيل دخول محفوظ صالح لهذا العنوان. أدخل كلمة المرور ثم اتصل.';
+
+  @override
   String get sourceGuestAccess => 'دخول كضيف';
 
   @override
@@ -8196,15 +8231,15 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get cloudDisconnectHelpOneDrive =>
-      'يمحو بيانات الاعتماد من هذا الجهاز ويوقف طلبات OneDrive. لإلغاء الإذن، أزل هذا التطبيق أيضًا من أذونات حساب Microsoft.';
+      'يزيل هذا المصدر وسجلاته في المكتبة وتسجيل الدخول المحفوظ على هذا الجهاز. يتوقف التشغيل الجاري منه، وتبقى ملفاتك في التخزين السحابي كما هي. لإلغاء الإذن، أزل هذا التطبيق أيضًا من أذونات حساب Microsoft.';
 
   @override
   String get cloudDisconnectHelpGoogleDrive =>
-      'يمحو بيانات الاعتماد من هذا الجهاز ويوقف طلبات Google Drive. لإلغاء الإذن، أزل هذا التطبيق أيضًا من أذونات حساب Google.';
+      'يزيل هذا المصدر وسجلاته في المكتبة وتسجيل الدخول المحفوظ على هذا الجهاز. يتوقف التشغيل الجاري منه، وتبقى ملفاتك في التخزين السحابي كما هي. لإلغاء الإذن، أزل هذا التطبيق أيضًا من أذونات حساب Google.';
 
   @override
   String get cloudDisconnectHelpDropbox =>
-      'يمحو بيانات الاعتماد من هذا الجهاز ويوقف طلبات Dropbox. لإلغاء الإذن، أزل هذا التطبيق أيضًا من إعدادات التطبيقات المتصلة في Dropbox.';
+      'يزيل هذا المصدر وسجلاته في المكتبة وتسجيل الدخول المحفوظ على هذا الجهاز. يتوقف التشغيل الجاري منه، وتبقى ملفاتك في التخزين السحابي كما هي. لإلغاء الإذن، أزل هذا التطبيق أيضًا من إعدادات التطبيقات المتصلة في Dropbox.';
 
   @override
   String get cloudAuthStatusUnauthorized => 'غير مصرّح';

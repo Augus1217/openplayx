@@ -19,6 +19,7 @@ import '../../capabilities/playback/controllers/media_preview_controller.dart';
 import '../../capabilities/playback/controllers/playback_history.dart';
 import '../../capabilities/playback/controllers/playback_tools_controller.dart';
 import '../../capabilities/playback/controllers/player_controller.dart';
+import '../../capabilities/playback/online_subtitle_context.dart';
 import '../../capabilities/playback/playback_launcher.dart';
 import '../../capabilities/playback/smooth_motion_model.dart';
 import '../../platform/picture_in_picture/picture_in_picture_controller.dart';
@@ -91,7 +92,6 @@ import '../../capabilities/library/library_service.dart';
 import '../../capabilities/subtitles/online_subtitle_store.dart';
 import '../../capabilities/subtitles/opensubtitles_credentials.dart';
 import '../../capabilities/subtitles/opensubtitles_service.dart';
-import '../../core/capabilities/metadata_capability.dart' show MediaKind;
 import '../../capabilities/speech/recognized_subtitles.dart';
 import '../shared/components/feedback/app_feedback.dart';
 

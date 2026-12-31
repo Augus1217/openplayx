@@ -1,22 +1,28 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:dartssh2/dartssh2.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:xml/xml.dart';
 
 import '../analytics/failure_reason.dart';
 import '../../core/capabilities/source_capability.dart';
+import '../../core/diagnostics/playback_startup.dart';
 import 'file_sources.dart';
+import 'mp4_index_preparation.dart';
+import 'natural_compare.dart';
 import 'playback_warmup.dart';
 import 'source_config.dart';
 import 'source_schema.dart';
 import 'stream_gateway.dart';
 import 'stream_range_reader.dart';
 import 'video_cache_pool.dart';
+import 'video_read_ahead.dart';
 import '../remote_access/remote_transport.dart';
 import '../../l10n/l10n.dart';
 
@@ -62,6 +68,37 @@ class RemoteFile {
   String get name => RemotePaths.name(path);
 }
 
+/// A file that can be read at any position, for playback and for reading its
+/// index ahead. [cache] is null when it must not or cannot be kept on disk.
+class RemoteMedia {
+  const RemoteMedia(this.length, this.cache, this.open);
+  final int length;
+  final VideoCacheFile? cache;
+  final Future<RandomAccessFile> Function() open;
+}
+
+/// The disk cache of one version of a file; null when there is none, which
+/// must never prevent playback.
+Future<VideoCacheFile?> _cacheFile(
+  VideoCachePool pool, {
+  required String scope,
+  required String path,
+  required List<Object?> version,
+  required int length,
+}) async {
+  if (!pool.enabled || length <= 0) return null;
+  try {
+    return await pool.file(
+      scope: scope,
+      path: path,
+      version: version,
+      length: length,
+    );
+  } catch (_) {
+    return null;
+  }
+}
+
 Iterable<XmlElement> xmlElements(XmlNode node, String local) => node.descendants
     .whereType<XmlElement>()
     .where((e) => e.name.local == local);
@@ -87,11 +124,15 @@ abstract class RemoteFilePlugin
         Plugin,
         SourceCapability,
         SourceAttachmentCapability,
-        SourceWarmupCapability {
+        SourceWarmupCapability,
+        SourcePlaybackPreparationCapability {
   RemoteFilePlugin(this.config) : paths = RemotePaths(config);
   final SourceConfig config;
   final RemotePaths paths;
-  final _listings = <String, (DateTime, List<RemoteFile>)>{};
+
+  /// Visible entries of recent directories, already in order, so that a later
+  /// page of a large one neither asks the server nor sorts again.
+  final _listings = <String, (DateTime, List<SourceEntry>)>{};
 
   /// A plugin of the same kind for one playback session over a Relay; null
   /// when the kind does not use the Relay.
@@ -160,19 +201,21 @@ abstract class RemoteFilePlugin
   Future<PlayableStream> _openOn(
     RemoteFilePlugin dedicated,
     String path,
+    PlaybackStartup? startup,
   ) async {
     try {
-      final stream = await dedicated.open(path, RemotePaths.name(path));
-      return PlayableStream(
-        stream.uri,
-        release: () async {
-          try {
-            await stream.release();
-          } finally {
-            await dedicated.dispose();
-          }
-        },
+      final stream = await dedicated.open(
+        path,
+        RemotePaths.name(path),
+        startup: startup,
       );
+      return stream.withRelease(() async {
+        try {
+          await stream.release();
+        } finally {
+          await dedicated.dispose();
+        }
+      });
     } catch (_) {
       await dedicated.dispose();
       rethrow;
@@ -180,7 +223,65 @@ abstract class RemoteFilePlugin
   }
 
   Future<List<RemoteFile>> list(String path);
-  Future<PlayableStream> open(String path, String name);
+
+  /// Finds [path] on the server for reads at any position; null when the
+  /// server only sends whole files.
+  Future<RemoteMedia?> locate(String path);
+
+  Future<PlayableStream> open(
+    String path,
+    String name, {
+    PlaybackStartup? startup,
+  }) async => play(
+    await locate(path) ??
+        (throw PluginException('unsupported', appStrings.errNoPlayableAddress)),
+    name,
+    startup,
+  );
+
+  Future<PlayableStream> play(
+    RemoteMedia media,
+    String name,
+    PlaybackStartup? startup,
+  ) {
+    final cache = media.cache;
+    startup?.context({'cache_status': cache == null ? 'disabled' : 'unknown'});
+    return openCachedVideoStream(
+      cacheFile: cache,
+      config: config,
+      length: media.length,
+      filename: name,
+      startup: startup,
+      openSource: media.open,
+    );
+  }
+
+  /// On this network the index arrives at once anyway.
+  @override
+  bool get preparesPlayback =>
+      videoRouteForConfig(config) != VideoSourceRoute.lan;
+
+  @override
+  Future<void> preparePlayback(
+    ResourceRef resource,
+    CallContext context,
+    PlaybackPreparationCancellation cancellation,
+  ) async {
+    checkOwnership(config.id, resource, context);
+    final path = paths.check(resource.id);
+    if (!preparesPlayback || !hasMp4Index(path) || cancellation.cancelled) {
+      return;
+    }
+    final media = await locate(path);
+    final cache = media?.cache;
+    if (media == null || cache == null) return;
+    await prepareMp4Index(
+      cacheFile: cache,
+      open: media.open,
+      cancellation: cancellation,
+    );
+  }
+
   Future<List<int>> read(String path, int maxBytes);
 
   @override
@@ -194,36 +295,30 @@ abstract class RemoteFilePlugin
     checkOwnership(config.id, request.node, context);
     final path = paths.check(request.node?.id, directory: true);
     final cached = _listings[path];
-    final List<RemoteFile> files;
+    final List<SourceEntry> entries;
     if (request.offset > 0 &&
         cached != null &&
         DateTime.now().difference(cached.$1) < const Duration(minutes: 1)) {
-      files = cached.$2;
+      entries = cached.$2;
     } else {
-      files = await list(path);
-      _listings[path] = (DateTime.now(), files);
-      if (_listings.length > 32) _listings.remove(_listings.keys.first);
-    }
-    return pageEntries(
-      files
-          .where(
-            (f) =>
-                f.name != '.' &&
-                f.name != '..' &&
-                f.path != path &&
-                paths.visible(f.path, directory: f.folder),
-          )
-          .map(
-            (f) => SourceEntry(
+      entries = [
+        for (final f in await list(path))
+          if (f.name != '.' &&
+              f.name != '..' &&
+              f.path != path &&
+              paths.visible(f.path, directory: f.folder))
+            SourceEntry(
               ResourceRef(config.id, f.path),
               f.name,
               isFolder: f.folder,
               size: f.folder ? null : f.size,
             ),
-          )
-          .toList(),
-      request,
-    );
+      ]..sort(compareEntries);
+      _listings.remove(path);
+      _listings[path] = (DateTime.now(), entries);
+      if (_listings.length > 32) _listings.remove(_listings.keys.first);
+    }
+    return pageEntries(entries, request, sorted: true);
   }
 
   @override
@@ -244,9 +339,15 @@ abstract class RemoteFilePlugin
       if (!_cold) unawaited(_prepareSpare().catchError((Object _) {}));
       if (spare != null) {
         try {
-          return await _openOn(spare, path);
+          return await _openOn(spare, path, request.startup);
         } on PluginException catch (e) {
-          if (e.code == 'notFound' || e.code == 'permissionDenied') rethrow;
+          if (const {
+            'notFound',
+            'permissionDenied',
+            'authRequired',
+          }.contains(e.code)) {
+            rethrow;
+          }
         } catch (_) {
           // The prepared connection went stale: open a new one.
         }
@@ -257,9 +358,11 @@ abstract class RemoteFilePlugin
           remoteAccess: config.remoteAccess!.forPlaybackSession(),
         ),
       );
-      if (dedicated != null) return _openOn(dedicated, path);
+      if (dedicated != null) {
+        return _openOn(dedicated, path, request.startup);
+      }
     }
-    return open(path, RemotePaths.name(path));
+    return open(path, RemotePaths.name(path), startup: request.startup);
   }
 
   @override
@@ -276,22 +379,23 @@ abstract class RemoteFilePlugin
   Duration get timeout => Duration(seconds: config.requestTimeoutSeconds);
 }
 
-PluginException _httpFailure(int status, String service) => PluginException(
-  status == 401 || status == 403
-      ? 'authRequired'
-      : status == 404
-      ? 'notFound'
-      : 'networkUnavailable',
-  status == 401 || status == 403
-      ? appStrings.errServiceAccessDenied(service, status)
-      : status == 404
-      ? appStrings.errFileNotFound
-      : appStrings.errServiceRequestFailed(service, status),
-  retryable: status >= 500,
-  reason: const {401, 403, 404}.contains(status)
-      ? null
-      : httpFailureReason(status),
-);
+PluginException _httpFailure(int status, String service) => switch (status) {
+  401 => PluginException(
+    'authRequired',
+    appStrings.errServiceAccessDenied(service, status),
+  ),
+  403 => PluginException('permissionDenied', appStrings.errPathDenied),
+  404 => PluginException('notFound', appStrings.errFileNotFound),
+  _ => PluginException(
+    status == 429 || status == 503 ? 'rateLimited' : 'networkUnavailable',
+    appStrings.errServiceRequestFailed(service, status),
+    retryable: status == 429 || status >= 500,
+    reason: httpFailureReason(status),
+  ),
+};
+
+/// Parsing a large directory answer takes long enough to drop frames.
+const _largeListing = 256 * 1024;
 
 // ---------------------------------------------------------------- WebDAV --
 
@@ -347,7 +451,7 @@ class WebDavPlugin extends RemoteFilePlugin with RemoteWriteFiles {
     ..connectionTimeout = timeout
     // Keep headroom above maxConcurrentRequests so foreground playback probes
     // and streams are not blocked behind slow background PROPFIND scans.
-    ..maxConnectionsPerHost = config.maxConcurrentRequests + 2
+    ..maxConnectionsPerHost = sourceHttpConnections(config)
     // Over a Relay a new connection costs several round trips; keep idle
     // ones longer than the 15 s default (warm-up pings every 10 s).
     ..idleTimeout = Duration(seconds: config.remoteAccess == null ? 15 : 60);
@@ -443,115 +547,185 @@ class WebDavPlugin extends RemoteFilePlugin with RemoteWriteFiles {
 
   @override
   Future<List<RemoteFile>> list(String path) async {
-    final response = await _send(
-      'PROPFIND',
-      _uri(path, folder: true),
-      headers: {'Depth': '1'},
-      body: _propfind,
-    );
-    if (response.statusCode != 207) {
-      await response.drain<void>();
-      throw _httpFailure(response.statusCode, 'WebDAV');
+    await _ensureTransport();
+    final first = _uri(path, folder: true);
+    final files = <String, RemoteFile>{};
+    final seen = <String>{};
+    for (Uri? uri = first; uri != null;) {
+      if (!seen.add('$uri')) {
+        throw PluginException('invalidMetadata', appStrings.errCursorStuck);
+      }
+      final response = await _send(
+        'PROPFIND',
+        uri,
+        headers: {'Depth': '1'},
+        body: _propfind,
+      );
+      if (response.statusCode != 207) {
+        await discardResponse(response);
+        throw _httpFailure(response.statusCode, 'WebDAV');
+      }
+      uri = webDavNextPage(response.headers['link'], first);
+      if (uri != null && !_sameOrigin(uri)) {
+        await discardResponse(response);
+        throw PluginException('permissionDenied', appStrings.errPathDenied);
+      }
+      final text = await utf8.decoder.bind(response).join().timeout(timeout);
+      for (final file in await _parseListing(text, path)) {
+        files[file.path] = file;
+      }
     }
-    final text = await utf8.decoder.bind(response).join().timeout(timeout);
-    return parseWebDavListing(text, path);
+    return files.values.toList();
   }
 
-  /// Files are served through the loopback gateway; a redirect (common for
-  /// cloud-drive gateways such as Alist) is followed first, without passing
-  /// credentials to another host.
-  @override
-  Future<PlayableStream> open(String path, String name) async {
+  /// Follows redirects (common for cloud-drive gateways such as Alist) to
+  /// where the server keeps [path], without passing credentials to another
+  /// host, and asks for one byte there.
+  Future<_DavTarget> _follow(String path) async {
     await _ensureTransport();
     var uri = _uri(path);
     var headers = _headers;
-    int? totalLength;
-    String? etag;
-    String? lastModified;
     for (var hop = 0; hop < 5; hop++) {
       final response = await _send(
         'GET',
         uri,
         headers: {...headers, 'Range': 'bytes=0-0'},
       );
+      final status = response.statusCode;
       final location = response.headers.value('location');
-      final statusCode = response.statusCode;
-      final contentRange = response.headers.value(
-        HttpHeaders.contentRangeHeader,
-      );
-      final resEtag = response.headers.value(HttpHeaders.etagHeader);
-      final resLastModified = response.headers.value(
-        HttpHeaders.lastModifiedHeader,
-      );
-      await response.drain<void>().catchError((_) {});
+      final range = response.headers.value(HttpHeaders.contentRangeHeader);
+      final etag = response.headers.value(HttpHeaders.etagHeader);
+      final modified = response.headers.value(HttpHeaders.lastModifiedHeader);
+      if (status == HttpStatus.partialContent) {
+        await response.drain<void>().catchError((_) {});
+      } else {
+        // A server without ranges is sending the whole film.
+        await discardResponse(response);
+      }
       if (response.isRedirect && location != null) {
         uri = uri.resolve(location);
         if (config.remoteAccess != null && !_sameOrigin(uri)) {
           throw PluginException(
             'permissionDenied',
-            appStrings.errRemoteOutsideEndpoint,
+            appStrings.errRemoteRedirectElsewhere,
           );
         }
         if (!_sameOrigin(uri)) headers = const {};
         continue;
       }
-      if (statusCode >= 400) {
-        throw _httpFailure(statusCode, 'WebDAV');
-      }
-      if (statusCode == HttpStatus.partialContent && contentRange != null) {
-        final match = RegExp(r'/(\d+)$').firstMatch(contentRange.trim());
-        if (match != null) totalLength = int.tryParse(match.group(1)!);
-        etag = resEtag;
-        lastModified = resLastModified;
-      }
-      break;
+      if (status >= 400) throw _httpFailure(status, 'WebDAV');
+      return _DavTarget(
+        uri,
+        headers,
+        // A link to another host is signed anew each time, so the address
+        // says nothing about the version.
+        elsewhere: !_sameOrigin(uri),
+        length: status == HttpStatus.partialContent
+            ? _totalLength(range)
+            : null,
+        etag: etag,
+        modified: modified,
+      );
     }
-    final same = _sameOrigin(uri);
-    // Only cache when the server provides both byte ranges and a reliable
-    // version token (ETag or Last-Modified) so replaced files never serve stale
-    // blocks.
-    if (same &&
-        _videoCache.enabled &&
-        totalLength != null &&
-        totalLength > 0 &&
-        (etag != null || lastModified != null)) {
-      VideoCacheFile? disk;
-      try {
-        disk = await _videoCache.file(
-          scope: _diskScope,
-          path: path,
-          version: [uri.toString(), etag, lastModified, totalLength],
-          length: totalLength,
+    throw PluginException(
+      'networkUnavailable',
+      appStrings.errCannotConnectService,
+    );
+  }
+
+  Future<RemoteMedia?> _media(String path, _DavTarget found) async {
+    final length = found.length;
+    if (length == null) return null;
+    var target = found;
+    Future<void>? following;
+    // The link of another host expires, such as during a long pause: ask the
+    // WebDAV server for a new one, once for all readers.
+    Future<void> follow(_DavTarget refused) async {
+      if (!identical(target, refused)) return;
+      await (following ??= () async {
+        final next = await _follow(path);
+        // Mirrors of one host may tag the same file differently.
+        if (next.length != length ||
+            next.etag != found.etag && next.modified != found.modified) {
+          throw const RangeStatusException('The file changed at its source');
+        }
+        target = next;
+      }().whenComplete(() => following = null));
+    }
+
+    Stream<List<int>> read(_DavTarget from, int start, int end) =>
+        httpRangeStream(
+          client: _client,
+          uri: from.uri,
+          start: start,
+          end: end,
+          timeout: timeout,
+          headers: from.headers,
+          followRedirects: false,
         );
-      } catch (_) {
-        disk = null;
-      }
-      if (disk != null) {
-        final length = totalLength;
-        final reqHeaders = headers;
-        final targetUri = uri;
-        return openCachedVideoStream(
-          cacheFile: disk,
-          config: config,
-          length: length,
-          filename: name,
-          openSource: () => Future.value(
-            httpRangeRandomAccessFile(
-              client: _client,
-              uri: targetUri,
+    return RemoteMedia(
+      length,
+      // Only with a reliable version, so that a replaced file never serves
+      // stale blocks.
+      found.etag == null && found.modified == null
+          ? null
+          : await _cacheFile(
+              _videoCache,
+              scope: _diskScope,
+              path: path,
+              version: [
+                '${found.elsewhere ? _uri(path) : found.uri}',
+                found.etag,
+                found.modified,
+                length,
+              ],
               length: length,
-              timeout: timeout,
-              headers: reqHeaders,
             ),
-          ),
-        );
-      }
-    }
+      () async => StreamRangeRandomAccessFile(
+        length: length,
+        path: path,
+        readTimeout: timeout,
+        openStream: (start, end) async* {
+          final from = target;
+          try {
+            await for (final chunk in read(from, start, end)) {
+              yield chunk;
+            }
+            return;
+          } on RangeStatusException catch (error) {
+            final status = error.statusCode ?? 0;
+            final moved = status >= 300 && status < 400;
+            final expired =
+                from.elsewhere && const {401, 403, 410}.contains(status);
+            if (!moved && !expired) rethrow;
+          }
+          await follow(from);
+          yield* read(target, start, end);
+        },
+      ),
+    );
+  }
+
+  @override
+  Future<RemoteMedia?> locate(String path) async =>
+      _media(path, await _follow(path));
+
+  /// Files are served through the loopback gateway, also those without
+  /// ranges, which play from the start only.
+  @override
+  Future<PlayableStream> open(
+    String path,
+    String name, {
+    PlaybackStartup? startup,
+  }) async {
+    final target = await _follow(path);
+    final media = await _media(path, target);
+    if (media != null) return play(media, name, startup);
     return StreamGateway.http(
-      uri,
-      same ? headers : const {},
+      target.uri,
+      target.headers,
       filename: name,
-      sharedClient: same ? _client : null,
+      sharedClient: target.elsewhere ? null : _client,
     );
   }
 
@@ -666,6 +840,67 @@ class WebDavPlugin extends RemoteFilePlugin with RemoteWriteFiles {
   }
 }
 
+/// Where a WebDAV server keeps the bytes of a file.
+class _DavTarget {
+  const _DavTarget(
+    this.uri,
+    this.headers, {
+    required this.elsewhere,
+    required this.length,
+    required this.etag,
+    required this.modified,
+  });
+  final Uri uri;
+  final Map<String, String> headers;
+  final bool elsewhere;
+
+  /// Null when the server does not send ranges.
+  final int? length;
+  final String? etag, modified;
+}
+
+/// The length of the whole file in a `Content-Range` such as `bytes 0-0/5`.
+int? _totalLength(String? contentRange) {
+  final match = RegExp(r'/(\d+)$').firstMatch(contentRange?.trim() ?? '');
+  final length = match == null ? null : int.tryParse(match.group(1)!);
+  return length == null || length <= 0 ? null : length;
+}
+
+/// The next page of a listing of [folder] that the server cut short: `Link`
+/// with `rel="next"` (RFC 8288), as Jianguoyun sends it. Its links name the
+/// folder encoded twice, so for the same folder only their query counts; see
+/// `resolveDavNextPage` in github.com/nutstore/obsidian-nutstore-sync.
+Uri? webDavNextPage(List<String>? links, Uri folder) {
+  for (final match in RegExp(
+    r'<([^>]*)>((?:\s*;\s*[^;,="]+(?:=(?:"[^"]*"|[^",;]*))?)*)',
+  ).allMatches((links ?? const []).join(', '))) {
+    final next = RegExp(
+      r'(?:^|;)\s*rel\s*=\s*(?:"[^"]*\bnext\b[^"]*"|next\b)',
+      caseSensitive: false,
+    ).hasMatch(match[2]!);
+    if (!next) continue;
+    final uri = folder.resolve(match[1]!.trim());
+    String plain(Uri uri) => uri.pathSegments.where((s) => s != '').join('/');
+    var path = plain(uri);
+    for (var i = 0; i < 2 && path != plain(folder); i++) {
+      try {
+        path = Uri.decodeComponent(path);
+      } catch (_) {
+        break;
+      }
+    }
+    return uri.origin == folder.origin && path == plain(folder) && uri.hasQuery
+        ? folder.replace(query: uri.query)
+        : uri;
+  }
+  return null;
+}
+
+Future<List<RemoteFile>> _parseListing(String body, String path) =>
+    body.length < _largeListing
+    ? Future.sync(() => parseWebDavListing(body, path))
+    : Isolate.run(() => parseWebDavListing(body, path));
+
 /// Parses a PROPFIND multistatus body into the children of [path].
 List<RemoteFile> parseWebDavListing(String body, String path) {
   final document = XmlDocument.parse(body);
@@ -740,6 +975,10 @@ class FtpConnection {
         reply = await connection.command(
           'PASS ${anonymous ? 'anonymous@' : password}',
         );
+      }
+      // 4xx is a passing condition of the server, except 430: wrong login.
+      if (reply.code >= 400 && reply.code < 500 && reply.code != 430) {
+        throw SocketException('FTP login postponed (${reply.code})');
       }
       if (reply.code != 230 && reply.code != 202) {
         throw PluginException('authRequired', appStrings.errFtpLogin);
@@ -818,7 +1057,7 @@ class FtpConnection {
     return data;
   }
 
-  Future<List<RemoteFile>> list(String path) async {
+  Future<List<RemoteFile>> list(String path, {String root = '/'}) async {
     var data = await _passive();
     var reply = await command('MLSD $path');
     var machine = true;
@@ -843,12 +1082,55 @@ class FtpConnection {
         .join()
         .timeout(_timeout);
     await _read();
-    return parseFtpListing(text, path, machine: machine);
+    final links = <String>{};
+    final files = parseFtpListing(text, path, machine: machine, links: links);
+    if (links.isEmpty) return files;
+    return [
+      for (final file in files)
+        if (!links.contains(file.path) ||
+            // A link named like a video leads to one: asking the server about
+            // each would take minutes in a folder made of links.
+            matchesScanExtension(file.name, defaultScanExtensions))
+          file
+        else
+          ?await _followLink(file, root),
+    ];
   }
 
-  Future<int?> size(String path) async {
+  /// What a listed link leads to; null when nothing, or back up its own path.
+  Future<RemoteFile?> _followLink(RemoteFile link, String root) async {
+    final target = await _folder(link.path);
+    if (target != null) {
+      return await linkRepeats(root, link.path, target, _folder)
+          ? null
+          : RemoteFile(link.path, folder: true);
+    }
+    final reply = await command('SIZE ${link.path}');
+    if (reply.code == 550) return null;
+    return RemoteFile(
+      link.path,
+      folder: false,
+      size: reply.code == 213 ? int.tryParse(reply.text.trim()) : link.size,
+    );
+  }
+
+  /// The server's own name of the folder [path]; null when it is not one.
+  Future<String?> _folder(String path) async {
+    if ((await command('CWD $path')).code != 250) return null;
+    final reply = await command('PWD');
+    return RegExp('"(.*)"').firstMatch(reply.text)?[1]?.replaceAll('""', '"') ??
+        path;
+  }
+
+  Future<int?> size(String path) async => (await sizeReply(path)).$1;
+
+  /// The size, and whether the server says that there is no such file.
+  Future<(int?, bool missing)> sizeReply(String path) async {
     final reply = await command('SIZE $path');
-    return reply.code == 213 ? int.tryParse(reply.text.trim()) : null;
+    return (
+      reply.code == 213 ? int.tryParse(reply.text.trim()) : null,
+      reply.code == 550,
+    );
   }
 
   /// RFC 3659 `MDTM` modification timestamp for cache versioning; returns null
@@ -867,8 +1149,11 @@ class FtpConnection {
         throw PluginException('unsupported', appStrings.errFtpNoResume);
       }
       final reply = await command('RETR $path');
+      if (reply.code == 550) {
+        throw PluginException('notFound', appStrings.errFileNotFound);
+      }
       if (reply.code != 150 && reply.code != 125) {
-        throw PluginException('notFound', appStrings.errFtpRead);
+        throw PluginException('networkUnavailable', appStrings.errFtpRead);
       }
       yield* data;
     } finally {
@@ -890,11 +1175,37 @@ final _dosList = RegExp(
   caseSensitive: false,
 );
 
+/// Whether the symbolic link [link], which leads to the folder [target],
+/// repeats a folder between [root] and itself. Following it, a scan would not
+/// end. [resolve] gives a folder's real path; a server that does not tell it
+/// is recognized by the repeated name.
+Future<bool> linkRepeats(
+  String root,
+  String link,
+  String target,
+  Future<String?> Function(String path) resolve,
+) async {
+  final name = RemotePaths.name(link);
+  var parent = link;
+  do {
+    final slash = parent.lastIndexOf('/');
+    parent = slash <= 0 ? '/' : parent.substring(0, slash);
+    if (target == link
+        ? RemotePaths.name(parent) == name
+        : await resolve(parent) == target) {
+      return true;
+    }
+  } while (parent != root && parent != '/');
+  return false;
+}
+
 /// Parses MLSD facts or a Unix/DOS style LIST into the children of [path].
+/// Paths of symbolic links are added to [links].
 List<RemoteFile> parseFtpListing(
   String text,
   String path, {
   required bool machine,
+  Set<String>? links,
 }) {
   final files = <RemoteFile>[];
   for (final line in const LineSplitter().convert(text)) {
@@ -912,6 +1223,12 @@ List<RemoteFile> parseFtpListing(
       final name = line.substring(space + 1);
       final type = facts['type']?.toLowerCase();
       if (type == 'cdir' || type == 'pdir' || name.contains('/')) continue;
+      // `OS.unix=slink:/target` or `OS.unix=symlink`.
+      if (type != null &&
+          type.startsWith('os.unix=s') &&
+          type.contains('link')) {
+        links?.add(RemotePaths.join(path, name));
+      }
       files.add(
         RemoteFile(
           RemotePaths.join(path, name),
@@ -926,6 +1243,7 @@ List<RemoteFile> parseFtpListing(
       var name = unix[3]!;
       if (unix[1] == 'l') name = name.split(' -> ').first;
       if (name.contains('/')) continue;
+      if (unix[1] == 'l') links?.add(RemotePaths.join(path, name));
       files.add(
         RemoteFile(
           RemotePaths.join(path, name),
@@ -1016,7 +1334,7 @@ class FtpPlugin extends RemoteFilePlugin {
 
   @override
   Future<List<RemoteFile>> list(String path) =>
-      _withControl((c) => c.list(path));
+      _withControl((c) => c.list(path, root: paths.root));
 
   /// Each transfer gets its own connection, so seeking restarts it at the
   /// requested offset.
@@ -1038,48 +1356,39 @@ class FtpPlugin extends RemoteFilePlugin {
   }
 
   @override
-  Future<PlayableStream> open(String path, String name) async {
-    final (length, mdtm) = await _withControl((c) async {
-      final size = await c.size(path);
+  Future<RemoteMedia> locate(String path) async {
+    final (length, mdtm, missing) = await _withControl((c) async {
+      final (size, missing) = await c.sizeReply(path);
       final modified = size != null && _videoCache.enabled
           ? await c.modifiedTime(path)
           : null;
-      return (size, modified);
+      return (size, modified, missing);
     });
+    if (missing) {
+      throw PluginException('notFound', appStrings.errFileNotFound);
+    }
     if (length == null) {
       throw PluginException('unsupported', appStrings.errFtpNoSize);
     }
-    Future<RandomAccessFile> openSource() async => StreamRangeRandomAccessFile(
-      length: length,
-      path: path,
-      openStream: (start, _) => _transfer(path, start),
-    );
-    if (_videoCache.enabled && length > 0 && mdtm != null) {
-      VideoCacheFile? disk;
-      try {
-        disk = await _videoCache.file(
-          scope: _diskScope,
-          path: path,
-          version: [path, length, mdtm],
-          length: length,
-        );
-      } catch (_) {
-        disk = null;
-      }
-      if (disk != null) {
-        return openCachedVideoStream(
-          cacheFile: disk,
-          config: config,
-          length: length,
-          filename: name,
-          openSource: openSource,
-        );
-      }
-    }
-    return StreamGateway.randomAccess(
-      length: length,
-      filename: name,
-      open: openSource,
+    return RemoteMedia(
+      length,
+      mdtm == null
+          ? null
+          : await _cacheFile(
+              _videoCache,
+              scope: _diskScope,
+              path: path,
+              version: [path, length, mdtm],
+              length: length,
+            ),
+      () async => StreamRangeRandomAccessFile(
+        length: length,
+        path: path,
+        readTimeout: timeout,
+        // Another transfer costs a login: read over blocks the cache has.
+        skipAhead: 2 * 1024 * 1024,
+        openStream: (start, _) => _transfer(path, start),
+      ),
     );
   }
 
@@ -1091,7 +1400,10 @@ class FtpPlugin extends RemoteFilePlugin {
     }
     final connection = await FtpConnection.connect(config, _password);
     try {
-      return await readCapped(connection.retrieve(path, 0), maxBytes);
+      return await readCapped(
+        connection.retrieve(path, 0).timeout(timeout),
+        maxBytes,
+      );
     } finally {
       connection.close();
     }
@@ -1113,22 +1425,128 @@ class FtpPlugin extends RemoteFilePlugin {
 
 const sftpReadChunk = 32 * 1024, sftpReadsInFlight = 64;
 
+/// Whether the server turned the login down, as opposed to a connection that
+/// broke. Some servers hang up on a wrong password instead of refusing it:
+/// [answered] tells that the password was sent before the server [closed].
+@visibleForTesting
+bool sshLoginRefused(
+  Object error, {
+  required bool answered,
+  required bool closed,
+}) =>
+    error is SSHAuthFailError ||
+    error is SSHAuthAbortError &&
+        answered &&
+        closed &&
+        error.reason is! SSHSocketError;
+
 class SftpPlugin extends RemoteFilePlugin with RemoteWriteFiles {
   SftpPlugin(
     super.config,
     this._password, {
-    this.connector,
+    Future<(SSHClient, SftpClient)> Function()? connector,
     String cacheNamespace = 'local',
     VideoCachePool? cachePool,
   }) : _cacheNamespace = cacheNamespace,
+       connector = connector ?? debugConnector,
        _diskScope = '$cacheNamespace/sftp/${config.id}',
        _videoCache = cachePool ?? VideoCachePool.shared;
   final Future<(SSHClient, SftpClient)> Function()? connector;
+
+  /// Replaces the SSH login of plugins that the source manager creates.
+  @visibleForTesting
+  static Future<(SSHClient, SftpClient)> Function()? debugConnector;
   final String _password;
   final String _cacheNamespace;
   final String _diskScope;
   final VideoCachePool _videoCache;
   Future<(SSHClient, SftpClient)>? _session;
+
+  /// When the server last answered. A session that was silent for a while, or
+  /// from before a network change, may be dead without a sign: the next use
+  /// checks it first, as for SMB.
+  DateTime _heard = DateTime.now();
+  bool _suspect = false;
+  Future<bool>? _probing;
+  Duration get _idleBeforeProbe => _atMost(const Duration(seconds: 15), 2);
+  Duration get _probeTimeout => _atMost(const Duration(seconds: 3), 4);
+
+  /// Limit of one answer on a session used before, so that a second attempt
+  /// still fits in the caller's request timeout.
+  Duration get _staleTimeout => _atMost(const Duration(seconds: 8), 3);
+  Duration _atMost(Duration value, int parts) =>
+      timeout ~/ parts < value ? timeout ~/ parts : value;
+
+  /// The device changed networks or returned to the foreground. A dead session
+  /// is dropped at once, so that a playback on it continues on a new one.
+  void networkChanged() {
+    final session = _session;
+    if (session == null) return;
+    _suspect = true;
+    unawaited(
+      session.then((s) async {
+        if (!await _answers(s.$2) && identical(_session, session)) {
+          _dropSession();
+        }
+      }, onError: (Object _) {}),
+    );
+  }
+
+  Future<bool> _answers(SftpClient sftp) => _probing ??= (() async {
+    final start = DateTime.now();
+    try {
+      await sftp.stat('.').timeout(_probeTimeout);
+    } on SftpStatusError {
+      // An answer all the same.
+    } catch (_) {
+      // Data of a transfer can hold up the answer on a slow connection.
+      return _heard.isAfter(start);
+    }
+    _heard = DateTime.now();
+    _suspect = false;
+    return true;
+  })().whenComplete(() => _probing = null);
+
+  /// Runs [action] on the shared session. When the session turns out to be
+  /// dead it is dropped, and [action] runs once more on a new one. [action]
+  /// awaits every answer of the server through the function it receives.
+  Future<T> _request<T>(
+    Future<T> Function(
+      SftpClient sftp,
+      Future<R> Function<R>(Future<R> answer) wait,
+    )
+    action,
+  ) async {
+    for (var reused = _session != null; ; reused = false) {
+      final sftp = await _sftp();
+      final session = _session;
+      final limit = reused ? _staleTimeout : timeout;
+      Future<R> wait<R>(Future<R> answer) async {
+        final waited = Stopwatch()..start();
+        while (true) {
+          try {
+            final value = await answer.timeout(limit);
+            _heard = DateTime.now();
+            return value;
+          } on TimeoutException {
+            final silent = DateTime.now().difference(_heard) >= limit;
+            if (silent || waited.elapsed >= timeout) rethrow;
+          }
+        }
+      }
+
+      try {
+        return await action(sftp, wait);
+      } on SftpStatusError {
+        rethrow;
+      } on PluginException {
+        rethrow;
+      } catch (_) {
+        if (identical(_session, session)) _dropSession();
+        if (!reused) rethrow;
+      }
+    }
+  }
 
   @override
   RemoteFilePlugin? playbackPlugin(SourceConfig scoped) => SftpPlugin(
@@ -1164,16 +1582,26 @@ class SftpPlugin extends RemoteFilePlugin with RemoteWriteFiles {
     final current = _session;
     if (current != null) {
       try {
-        final closed = (await current).$1.isClosed;
-        if (closed && identical(_session, current)) _dropSession();
+        final (ssh, sftp) = await current;
+        final silent = DateTime.now().difference(_heard) >= _idleBeforeProbe;
+        final dead =
+            ssh.isClosed || (_suspect || silent) && !await _answers(sftp);
+        if (dead && identical(_session, current)) _dropSession();
       } catch (_) {
         // A failed connection attempt has already been forgotten.
       }
     }
-    final session = await (_session ??= _connect().catchError((Object error) {
-      _session = null;
-      throw error;
-    }));
+    final session = await (_session ??= _connect().then(
+      (session) {
+        _heard = DateTime.now();
+        _suspect = false;
+        return session;
+      },
+      onError: (Object error, StackTrace stack) {
+        _session = null;
+        Error.throwWithStackTrace(error, stack);
+      },
+    ));
     return session.$2;
   }
 
@@ -1197,6 +1625,12 @@ class SftpPlugin extends RemoteFilePlugin with RemoteWriteFiles {
       rethrow;
     }
     var hostMismatch = false;
+    var answered = false;
+    String password() {
+      answered = true;
+      return _password;
+    }
+
     final client = SSHClient(
       socket,
       username: config.username,
@@ -1206,9 +1640,9 @@ class SftpPlugin extends RemoteFilePlugin with RemoteWriteFiles {
               hostMismatch = config.domain != utf8.decode(fingerprint);
               return !hostMismatch;
             },
-      onPasswordRequest: () => _password,
+      onPasswordRequest: password,
       onUserInfoRequest: (request) => [
-        for (final _ in request.prompts) _password,
+        for (final _ in request.prompts) password(),
       ],
     );
     if (path != null) {
@@ -1220,7 +1654,12 @@ class SftpPlugin extends RemoteFilePlugin with RemoteWriteFiles {
     }
     try {
       await client.authenticated.timeout(timeout);
-    } catch (_) {
+    } catch (error) {
+      final refused = sshLoginRefused(
+        error,
+        answered: answered,
+        closed: client.isClosed,
+      );
       client.close();
       if (hostMismatch) {
         throw PluginException(
@@ -1228,17 +1667,27 @@ class SftpPlugin extends RemoteFilePlugin with RemoteWriteFiles {
           appStrings.sourceSftpFingerprintMismatch,
         );
       }
-      throw PluginException('authRequired', appStrings.errSftpLogin);
+      if (refused) {
+        throw PluginException('authRequired', appStrings.errSftpLogin);
+      }
+      if (error is TimeoutException) rethrow;
+      throw const SocketException('SSH connection lost');
     }
     try {
-      return (client, await client.sftp());
-    } catch (_) {
+      return (client, await client.sftp().timeout(timeout));
+    } catch (error) {
       client.close();
+      if (error is TimeoutException) rethrow;
+      if (error is! SSHChannelOpenError && error is! SSHChannelRequestError) {
+        throw const SocketException('SSH connection lost');
+      }
       throw PluginException('unsupported', appStrings.errSftpDisabled);
     }
   }
 
-  PluginException _failure(Object error) => error is SftpStatusError
+  /// Network errors keep their kind: the host words them the same for every
+  /// source, and playback tries again.
+  Object _failure(Object error) => error is SftpStatusError
       ? PluginException(
           error.code == SftpStatusCode.noSuchFile
               ? 'notFound'
@@ -1251,41 +1700,67 @@ class SftpPlugin extends RemoteFilePlugin with RemoteWriteFiles {
               ? appStrings.errPathDenied
               : appStrings.errSftpRequest,
         )
-      : error is PluginException
+      : error is PluginException ||
+            error is IOException ||
+            error is TimeoutException
       ? error
-      : PluginException('networkUnavailable', appStrings.errSftpConnect);
+      : PluginException(
+          'networkUnavailable',
+          appStrings.errSftpConnect,
+          retryable: true,
+          reason: 'unreachable',
+        );
 
   @override
   Future<List<RemoteFile>> list(String path) async {
-    final sftp = await _sftp();
     try {
-      final files = <RemoteFile>[];
-      for (final entry in await sftp.listdir(path)) {
-        if (entry.filename == '.' || entry.filename == '..') continue;
-        final child = RemotePaths.join(path, entry.filename);
-        var attr = entry.attr;
-        if (attr.isSymbolicLink) {
-          try {
-            attr = await sftp.stat(child);
-          } catch (_) {
-            continue; // Dangling link.
-          }
+      return await _request((sftp, wait) async {
+        final entries = <SftpName>[];
+        final names = StreamIterator(sftp.readdir(path));
+        while (await wait(names.moveNext())) {
+          entries.addAll(names.current);
         }
-        if (!attr.isDirectory && !attr.isFile) continue;
-        files.add(RemoteFile(child, folder: attr.isDirectory, size: attr.size));
-      }
-      return files;
+        final files = <RemoteFile>[];
+        final folders = <String, String>{};
+        Future<String> real(String folder) async =>
+            folders[folder] ??= await wait(sftp.absolute(folder));
+        for (final entry in entries) {
+          if (entry.filename == '.' || entry.filename == '..') continue;
+          final child = RemotePaths.join(path, entry.filename);
+          var attr = entry.attr;
+          if (attr.isSymbolicLink) {
+            try {
+              attr = await wait(sftp.stat(child));
+              if (attr.isDirectory &&
+                  await linkRepeats(
+                    paths.root,
+                    child,
+                    await real(child),
+                    real,
+                  )) {
+                continue;
+              }
+            } on SftpStatusError {
+              continue; // Dangling link.
+            }
+          }
+          if (!attr.isDirectory && !attr.isFile) continue;
+          files.add(
+            RemoteFile(child, folder: attr.isDirectory, size: attr.size),
+          );
+        }
+        return files;
+      });
     } catch (error) {
       throw _failure(error);
     }
   }
 
   @override
-  Future<PlayableStream> open(String path, String name) async {
-    final sftp = await _sftp();
+  Future<RemoteMedia> locate(String path) async {
     final SftpFileAttrs attr;
     try {
-      attr = await sftp.stat(path);
+      attr = await _request((sftp, wait) => wait(sftp.stat(path)));
     } catch (error) {
       throw _failure(error);
     }
@@ -1296,71 +1771,66 @@ class SftpPlugin extends RemoteFilePlugin with RemoteWriteFiles {
     Future<RandomAccessFile> openSource() async => StreamRangeRandomAccessFile(
       length: length,
       path: path,
+      readTimeout: timeout,
       openStream: (start, end) async* {
-        final file = await (await _sftp()).open(path);
+        final file = await (await _sftp()).open(path).timeout(timeout);
+        _heard = DateTime.now();
         try {
           // 32 KiB x 64 requests = 2 MiB in flight, the SSH channel window:
           // ~70 Mbps over a 230 ms Relay path instead of ~36 with the 16 KiB
           // default. 32 KiB is the read size SFTP servers must support;
           // dartssh2 does not tolerate short reads before EOF.
-          yield* file.read(
-            offset: start,
-            length: end - start + 1,
-            chunkSize: sftpReadChunk,
-            maxPendingRequests: sftpReadsInFlight,
-          );
+          yield* file
+              .read(
+                offset: start,
+                length: end - start + 1,
+                chunkSize: sftpReadChunk,
+                maxPendingRequests: sftpReadsInFlight,
+              )
+              .map((bytes) {
+                _heard = DateTime.now();
+                return bytes;
+              });
         } finally {
-          await file.close();
+          // A dead session never answers this.
+          unawaited(file.close().catchError((Object _) {}));
         }
       },
     );
     final mtime = attr.modifyTime;
-    if (_videoCache.enabled && length > 0 && mtime != null) {
-      VideoCacheFile? disk;
-      try {
-        disk = await _videoCache.file(
-          scope: _diskScope,
-          path: path,
-          version: [path, length, mtime],
-          length: length,
-        );
-      } catch (_) {
-        disk = null;
-      }
-      if (disk != null) {
-        return openCachedVideoStream(
-          cacheFile: disk,
-          config: config,
-          length: length,
-          filename: name,
-          openSource: openSource,
-        );
-      }
-    }
-    return StreamGateway.randomAccess(
-      length: length,
-      filename: name,
-      open: openSource,
+    return RemoteMedia(
+      length,
+      mtime == null
+          ? null
+          : await _cacheFile(
+              _videoCache,
+              scope: _diskScope,
+              path: path,
+              version: [path, length, mtime],
+              length: length,
+            ),
+      openSource,
     );
   }
 
   @override
   Future<List<int>> read(String path, int maxBytes) async {
-    final sftp = await _sftp();
     try {
-      final attr = await sftp.stat(path);
-      if ((attr.size ?? 0) > maxBytes) {
-        throw PluginException(
-          'quotaExceeded',
-          appStrings.errAttachmentTooLarge,
-        );
-      }
-      final file = await sftp.open(path);
-      try {
-        return await file.readBytes(length: attr.size);
-      } finally {
-        await file.close();
-      }
+      return await _request((sftp, wait) async {
+        final attr = await wait(sftp.stat(path));
+        if ((attr.size ?? 0) > maxBytes) {
+          throw PluginException(
+            'quotaExceeded',
+            appStrings.errAttachmentTooLarge,
+          );
+        }
+        final file = await wait(sftp.open(path));
+        try {
+          return await file.readBytes(length: attr.size).timeout(timeout);
+        } finally {
+          unawaited(file.close().catchError((Object _) {}));
+        }
+      });
     } catch (error) {
       throw _failure(error);
     }
@@ -1695,7 +2165,7 @@ class S3Plugin extends RemoteFilePlugin {
     ..connectionTimeout = timeout
     // Keep headroom above maxConcurrentRequests so foreground playback probes
     // and streams are not blocked behind slow background PROPFIND scans.
-    ..maxConnectionsPerHost = config.maxConcurrentRequests + 2;
+    ..maxConnectionsPerHost = sourceHttpConnections(config);
   Uri get _base => Uri.parse(config.address);
 
   Uri _url(String decodedPath, [Map<String, String> query = const {}]) =>
@@ -1721,25 +2191,53 @@ class S3Plugin extends RemoteFilePlugin {
         throw TimeoutException('S3');
       },
     );
-    if (response.statusCode != 200) {
-      await response.drain<void>();
-      throw _httpFailure(response.statusCode, 'S3');
-    }
+    if (response.statusCode != 200) throw await _failure(response);
     return response;
   }
 
-  Future<XmlDocument> _xml(
+  /// S3 answers a wrong key with 403 as well, and says so in its error code.
+  Future<PluginException> _failure(HttpClientResponse response) async {
+    final status = response.statusCode;
+    if (status == HttpStatus.forbidden) {
+      var body = '';
+      try {
+        body = utf8.decode(
+          await readCapped(response, 16 * 1024).timeout(timeout),
+        );
+      } catch (_) {}
+      final code = RegExp(r'<Code>\s*(\w+)\s*</Code>').firstMatch(body)?[1];
+      if (const {
+        'InvalidAccessKeyId',
+        'SignatureDoesNotMatch',
+        'InvalidToken',
+        'ExpiredToken',
+      }.contains(code)) {
+        return PluginException(
+          'authRequired',
+          appStrings.errServiceAccessDenied('S3', status),
+        );
+      }
+    } else {
+      await discardResponse(response);
+    }
+    return _httpFailure(status, 'S3');
+  }
+
+  Future<String> _text(
     String path, [
     Map<String, String> query = const {},
-  ]) async => XmlDocument.parse(
-    await utf8.decoder.bind(await _get(path, query)).join().timeout(timeout),
-  );
+  ]) async =>
+      utf8.decoder.bind(await _get(path, query)).join().timeout(timeout);
+
+  /// More than anybody browses; one answer holds up to 1000 objects.
+  @visibleForTesting
+  static int maxPages = 200;
 
   @override
   Future<List<RemoteFile>> list(String path) async {
     final segments = path.split('/').where((s) => s.isNotEmpty).toList();
     if (segments.isEmpty) {
-      final document = await _xml('/');
+      final document = XmlDocument.parse(await _text('/'));
       return [
         for (final bucket in xmlElements(document, 'Bucket'))
           if (xmlText(bucket, 'Name') case final name? when name.isNotEmpty)
@@ -1750,112 +2248,104 @@ class S3Plugin extends RemoteFilePlugin {
     final key = segments.skip(1).join('/');
     final prefix = key.isEmpty ? '' : '$key/';
     final files = <RemoteFile>[];
+    final tokens = <String>{};
     String? token;
-    for (var page = 0; page < 20; page++) {
-      final document = await _xml('/$bucket', {
+    for (var page = 0; page < maxPages; page++) {
+      final text = await _text('/$bucket', {
         'list-type': '2',
         'delimiter': '/',
         'prefix': prefix,
         'continuation-token': ?token,
       });
-      for (final common in xmlElements(document, 'CommonPrefixes')) {
-        final value = xmlText(common, 'Prefix');
-        if (value == null || !value.startsWith(prefix)) continue;
-        final name = value.substring(prefix.length).replaceAll('/', '');
-        if (name.isEmpty) continue;
-        files.add(RemoteFile(RemotePaths.join(path, name), folder: true));
+      final result = await _parseS3Page(text, path, prefix);
+      files.addAll(result.files);
+      if (!result.truncated) return files;
+      token = result.next;
+      // A listing must never look complete when it is not: a scan would take
+      // the missing files for deleted ones.
+      if (token == null || !tokens.add(token)) {
+        throw PluginException('invalidMetadata', appStrings.errCursorStuck);
       }
-      for (final object in xmlElements(document, 'Contents')) {
-        final value = xmlText(object, 'Key');
-        if (value == null || !value.startsWith(prefix)) continue;
-        final name = value.substring(prefix.length);
-        if (name.isEmpty || name.contains('/')) continue;
-        files.add(
-          RemoteFile(
-            RemotePaths.join(path, name),
-            folder: false,
-            size: int.tryParse(xmlText(object, 'Size') ?? ''),
-          ),
-        );
-      }
-      token = xmlText(document, 'NextContinuationToken');
-      if (xmlText(document, 'IsTruncated') != 'true' || token == null) break;
     }
-    return files;
+    throw PluginException('quotaExceeded', appStrings.errScanTooLarge);
   }
 
+  /// Signed for each request, so that a playback outlasts any signature.
+  Uri _mediaUrl(String path) =>
+      _signer?.presign(_base, path, DateTime.now()) ?? _url(path);
+
   @override
-  Future<PlayableStream> open(String path, String name) async {
+  Future<RemoteMedia?> locate(String path) async {
     if (path.split('/').where((s) => s.isNotEmpty).length < 2) {
       throw PluginException('invalidInput', appStrings.errChooseFile);
     }
-    final url = _signer?.presign(_base, path, DateTime.now()) ?? _url(path);
-    if (_videoCache.enabled) {
-      final probe = await _probeRange(url);
-      if (probe != null &&
-          probe.length > 0 &&
-          (probe.etag != null || probe.lastModified != null)) {
-        VideoCacheFile? disk;
-        try {
-          disk = await _videoCache.file(
-            scope: _diskScope,
-            path: path,
-            version: [path, probe.etag, probe.lastModified, probe.length],
-            length: probe.length,
-          );
-        } catch (_) {
-          disk = null;
-        }
-        if (disk != null) {
-          return openCachedVideoStream(
-            cacheFile: disk,
-            config: config,
-            length: probe.length,
-            filename: name,
-            openSource: () => Future.value(
-              httpRangeRandomAccessFile(
-                client: _client,
-                uri: url,
-                length: probe.length,
-                timeout: timeout,
-              ),
-            ),
-          );
-        }
+    final request = await _client.getUrl(_mediaUrl(path)).timeout(timeout);
+    request.headers.set(HttpHeaders.rangeHeader, 'bytes=0-0');
+    final response = await request.close().timeout(
+      timeout,
+      onTimeout: () {
+        request.abort();
+        throw TimeoutException('S3');
+      },
+    );
+    if (response.statusCode >= 400) {
+      // Nothing to send of an empty object.
+      if (response.statusCode == HttpStatus.requestedRangeNotSatisfiable) {
+        await discardResponse(response);
+        return null;
       }
+      throw await _failure(response);
     }
+    final length = response.statusCode == HttpStatus.partialContent
+        ? _totalLength(response.headers.value(HttpHeaders.contentRangeHeader))
+        : null;
+    final etag = response.headers.value(HttpHeaders.etagHeader);
+    final modified = response.headers.value(HttpHeaders.lastModifiedHeader);
+    if (length == null) {
+      await discardResponse(response);
+      return null;
+    }
+    await response.drain<void>().catchError((_) {});
+    return RemoteMedia(
+      length,
+      etag == null && modified == null
+          ? null
+          : await _cacheFile(
+              _videoCache,
+              scope: _diskScope,
+              path: path,
+              version: [path, etag, modified, length],
+              length: length,
+            ),
+      () async => StreamRangeRandomAccessFile(
+        length: length,
+        path: path,
+        readTimeout: timeout,
+        openStream: (start, end) => httpRangeStream(
+          client: _client,
+          uri: _mediaUrl(path),
+          start: start,
+          end: end,
+          timeout: timeout,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Future<PlayableStream> open(
+    String path,
+    String name, {
+    PlaybackStartup? startup,
+  }) async {
+    final media = await locate(path);
+    if (media != null) return play(media, name, startup);
     return StreamGateway.http(
-      url,
+      _mediaUrl(path),
       const {},
       filename: name,
       sharedClient: _client,
     );
-  }
-
-  Future<({int length, String? etag, String? lastModified})?> _probeRange(
-    Uri url,
-  ) async {
-    try {
-      final req = await _client
-          .getUrl(url)
-          .timeout(const Duration(seconds: 2));
-      req.headers.set(HttpHeaders.rangeHeader, 'bytes=0-0');
-      final res = await req.close().timeout(const Duration(seconds: 2));
-      final statusCode = res.statusCode;
-      final contentRange = res.headers.value(HttpHeaders.contentRangeHeader);
-      final etag = res.headers.value(HttpHeaders.etagHeader);
-      final lastModified = res.headers.value(HttpHeaders.lastModifiedHeader);
-      await res.drain<void>().catchError((Object _) {});
-      if (statusCode != HttpStatus.partialContent || contentRange == null) {
-        return null;
-      }
-      final match = RegExp(r'/(\d+)$').firstMatch(contentRange.trim());
-      final length = match == null ? null : int.tryParse(match.group(1)!);
-      if (length == null || length <= 0) return null;
-      return (length: length, etag: etag, lastModified: lastModified);
-    } catch (_) {
-      return null;
-    }
   }
 
   @override
@@ -1864,6 +2354,44 @@ class S3Plugin extends RemoteFilePlugin {
 
   @override
   Future<void> dispose() async => _client.close(force: true);
+}
+
+typedef _S3Page = ({List<RemoteFile> files, bool truncated, String? next});
+
+Future<_S3Page> _parseS3Page(String body, String path, String prefix) =>
+    body.length < _largeListing
+    ? Future.sync(() => _s3Page(body, path, prefix))
+    : Isolate.run(() => _s3Page(body, path, prefix));
+
+_S3Page _s3Page(String body, String path, String prefix) {
+  final document = XmlDocument.parse(body);
+  final files = <RemoteFile>[];
+  for (final common in xmlElements(document, 'CommonPrefixes')) {
+    final value = xmlText(common, 'Prefix');
+    if (value == null || !value.startsWith(prefix)) continue;
+    final name = value.substring(prefix.length).replaceAll('/', '');
+    if (name.isEmpty) continue;
+    files.add(RemoteFile(RemotePaths.join(path, name), folder: true));
+  }
+  for (final object in xmlElements(document, 'Contents')) {
+    final value = xmlText(object, 'Key');
+    if (value == null || !value.startsWith(prefix)) continue;
+    final name = value.substring(prefix.length);
+    if (name.isEmpty || name.contains('/')) continue;
+    files.add(
+      RemoteFile(
+        RemotePaths.join(path, name),
+        folder: false,
+        size: int.tryParse(xmlText(object, 'Size') ?? ''),
+      ),
+    );
+  }
+  final next = xmlText(document, 'NextContinuationToken');
+  return (
+    files: files,
+    truncated: xmlText(document, 'IsTruncated') == 'true',
+    next: next == null || next.isEmpty ? null : next,
+  );
 }
 
 String writeToken() => List.generate(
@@ -1888,7 +2416,8 @@ mixin RemoteWriteFiles on RemoteFilePlugin implements SourceWriteCapability {
       await source.length(),
       name,
       context,
-      folder: folder,
+      // Next to the media as on SMB, not among external downloads.
+      folder: folder ?? SourceWriteCapability.folderName,
       cancellation: cancellation,
     );
   }

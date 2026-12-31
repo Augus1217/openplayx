@@ -738,6 +738,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'Não foi possível escolher a pasta. Tente novamente.';
 
   @override
+  String get pickFolderUnavailable =>
+      'Este dispositivo não tem um seletor de pastas do sistema, por isso não é possível adicionar pastas locais. Use outro tipo de fonte.';
+
+  @override
   String get openBrowserFailed =>
       'Não foi possível abrir o navegador. Use o link de login para tentar novamente.';
 
@@ -3460,7 +3464,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get errRemoteKinds =>
-      'No momento, o acesso remoto é compatível com Jellyfin, Emby, Plex e SMB.';
+      'O acesso remoto é compatível com Jellyfin, Emby, Plex, SMB, WebDAV e SFTP.';
 
   @override
   String get errRemoteProtocolMismatch =>
@@ -3860,6 +3864,14 @@ class AppLocalizationsPt extends AppLocalizations {
       'Não foi possível acessar a fonte de mídia. Verifique o endereço, as permissões e as credenciais.';
 
   @override
+  String get errSourceBusy =>
+      'A fonte de mídia está ocupada ou recebeu solicitações demais. Tente novamente em breve.';
+
+  @override
+  String get errCloudQuota =>
+      'A cota de download ou acesso do armazenamento em nuvem acabou. Tente novamente em algumas horas ou amanhã.';
+
+  @override
   String get errInvalidPaging => 'Parâmetros de paginação inválidos.';
 
   @override
@@ -4088,6 +4100,10 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get errRemoteOutsideEndpoint =>
       'A solicitação está fora do endpoint de serviço autorizado.';
+
+  @override
+  String get errRemoteRedirectElsewhere =>
+      'Não é possível reproduzir este arquivo remotamente: o servidor o redireciona para outro site. Reproduza-o na sua rede doméstica.';
 
   @override
   String get errRemoteCertMismatch =>
@@ -5144,7 +5160,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get cloudDisconnectHelp =>
-      'Limpa as credenciais locais e interrompe as solicitações à nuvem. Para revogar a autorização, remova também este app nas permissões da sua conta Microsoft ou Dropbox.';
+      'Remove esta fonte, os registros dela na biblioteca e o login salvo neste dispositivo. A reprodução em andamento é interrompida; os arquivos na nuvem não são alterados. Para revogar a autorização, remova também este app nas permissões da sua conta Microsoft ou Dropbox.';
 
   @override
   String get plSwitchToLandscape => 'Alternar para a orientação horizontal';
@@ -5622,7 +5638,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get connectorSourceRemoteOnlyHelp =>
-      'No momento, este serviço usa o acesso remoto. Para alternar o SMB para a rede local, é necessário um transporte local seguro compatível.';
+      'Este serviço é acessado por conexão remota e não alterna para a rede local.';
 
   @override
   String get connectorSourcePending => 'Ainda não conectado';
@@ -7386,6 +7402,25 @@ class AppLocalizationsPt extends AppLocalizations {
   String get sourceAccountAndPassword => 'Usuário e senha';
 
   @override
+  String sourceReuseSignInTitle(String host) {
+    return 'Usar o login salvo em $host?';
+  }
+
+  @override
+  String get sourceReuseSignInHelp =>
+      'O endereço aponta para outro host ou o modo de conexão mudou. Se ainda for o seu próprio servidor, mantenha o login atual. Se não tiver certeza, digite a senha novamente.';
+
+  @override
+  String get sourceReuseSignInUse => 'Manter o login';
+
+  @override
+  String get sourceReuseSignInAgain => 'Digitar a senha';
+
+  @override
+  String get errPasswordForNewAddress =>
+      'Nenhum login salvo funciona neste endereço. Digite a senha e conecte-se.';
+
+  @override
   String get sourceGuestAccess => 'Acesso de convidado';
 
   @override
@@ -8241,15 +8276,15 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get cloudDisconnectHelpOneDrive =>
-      'Limpa as credenciais locais e interrompe as solicitações ao OneDrive. Para revogar a autorização, remova também este app nas permissões da sua conta Microsoft.';
+      'Remove esta fonte, os registros dela na biblioteca e o login salvo neste dispositivo. A reprodução em andamento é interrompida; os arquivos na nuvem não são alterados. Para revogar a autorização, remova também este app nas permissões da sua conta Microsoft.';
 
   @override
   String get cloudDisconnectHelpGoogleDrive =>
-      'Limpa as credenciais locais e interrompe as solicitações ao Google Drive. Para revogar a autorização, remova também este app nas permissões da sua Conta do Google.';
+      'Remove esta fonte, os registros dela na biblioteca e o login salvo neste dispositivo. A reprodução em andamento é interrompida; os arquivos na nuvem não são alterados. Para revogar a autorização, remova também este app nas permissões da sua Conta do Google.';
 
   @override
   String get cloudDisconnectHelpDropbox =>
-      'Limpa as credenciais locais e interrompe as solicitações ao Dropbox. Para revogar a autorização, remova também este app nas configurações de apps conectados do Dropbox.';
+      'Remove esta fonte, os registros dela na biblioteca e o login salvo neste dispositivo. A reprodução em andamento é interrompida; os arquivos na nuvem não são alterados. Para revogar a autorização, remova também este app nas configurações de apps conectados do Dropbox.';
 
   @override
   String get cloudAuthStatusUnauthorized => 'Não autorizado';

@@ -19,8 +19,13 @@ class OneDriveSource extends CloudFileSource {
   String? _drive;
   String? _accountName;
   String? _root;
-  Future<void> _initialize() async {
-    if (_drive != null) return;
+  Future<void>? _initializing;
+  Future<void> _initialize() =>
+      _initializing ??= _load().catchError((Object error) {
+        _initializing = null;
+        throw error;
+      });
+  Future<void> _load() async {
     final drive = await api(Uri.https(apiHost, '/v1.0/me/drive'));
     if (drive['driveType'] != 'personal') {
       throw PluginException('unsupported', appStrings.cloudPersonalOnly);
@@ -44,6 +49,7 @@ class OneDriveSource extends CloudFileSource {
     );
     _root = identity(driveId, root['id'] as String);
     _drive = driveId;
+    rememberItem(_file(root));
   }
 
   static String identity(String drive, String item) =>
@@ -85,7 +91,7 @@ class OneDriveSource extends CloudFileSource {
   @override
   Future<CloudFile> root() async {
     await _initialize();
-    return metadata(config.cloudRootId.isEmpty ? _root! : config.cloudRootId);
+    return item(config.cloudRootId.isEmpty ? _root! : config.cloudRootId);
   }
 
   Future<String> get driveId async {
@@ -105,7 +111,10 @@ class OneDriveSource extends CloudFileSource {
   @override
   Future<CloudFile> metadata(String id) async {
     await _initialize();
-    return _file(await api(Uri.parse('https://$apiHost${itemPath(id)}')));
+    final j = await api(Uri.parse('https://$apiHost${itemPath(id)}'));
+    final link = _downloadLink(j);
+    if (link != null) rememberLink(id, link);
+    return _file(j);
   }
 
   @override
@@ -130,10 +139,15 @@ class OneDriveSource extends CloudFileSource {
   @override
   Future<Uri> download(String id) async {
     final j = await api(Uri.parse('https://$apiHost${itemPath(id)}'));
-    final link = j['@microsoft.graph.downloadUrl'] as String?;
+    final link = _downloadLink(j);
     if (link == null) {
       throw PluginException('notFound', appStrings.errFileNotFound);
     }
-    return Uri.parse(link);
+    return link;
+  }
+
+  static Uri? _downloadLink(Map<String, dynamic> j) {
+    final link = j['@microsoft.graph.downloadUrl'] as String?;
+    return link == null ? null : Uri.tryParse(link);
   }
 }

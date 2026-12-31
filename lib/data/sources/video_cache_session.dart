@@ -11,6 +11,12 @@ import 'source_config.dart';
 import 'video_cache_pool.dart';
 import 'video_read_ahead.dart';
 
+/// A source that can ask for exactly the bytes of each read, see
+/// `StreamRangeRandomAccessFile`.
+abstract interface class ExactRangeReads {
+  set exactReads(bool value);
+}
+
 /// Bits per second while at least one read is under way. Waiting for the
 /// player is left out, so a full player buffer does not look like a slow
 /// connection.
@@ -86,7 +92,9 @@ class VideoCacheSession implements VideoReadObserver {
   /// How much of the past stays for a short jump back.
   static const behind = Duration(seconds: 30);
   static const _chunk = 1024 * 1024;
-  static const _maxLanes = 3;
+
+  /// Reads at once of a distant source.
+  static const maxLanes = 3;
 
   /// Refill only when this much of the window is used up, so that the file is
   /// read in runs instead of in crumbs.
@@ -243,7 +251,9 @@ class VideoCacheSession implements VideoReadObserver {
       if (first == null || first - at > ahead * _refillBelow) return;
       _cursor = first;
       // Several requests at once hide the round trips of a distant source.
-      final lanes = route() == VideoSourceRoute.lan ? 1 : _maxLanes;
+      final lanes = route() == VideoSourceRoute.lan || _sequential
+          ? 1
+          : maxLanes;
       while (_readers.length < lanes) {
         _readers.add(_prefetchReader());
       }
@@ -292,8 +302,24 @@ class VideoCacheSession implements VideoReadObserver {
 
   void _block() => _blockedUntil = _clock.elapsed + _retryAfter;
 
-  CachedVideoReader _prefetchReader() =>
-      CachedVideoReader(cache, open: open, observer: _PrefetchObserver(this));
+  /// One transfer goes on from window to window: opening another costs FTP a
+  /// login, and SFTP already keeps many requests under way in its one session.
+  bool get _sequential => kind == SourceKind.ftp || kind == SourceKind.sftp;
+
+  /// The others ask for each block alone. A transfer up to the end of the file
+  /// would have to be broken off after every block, and between two windows it
+  /// would keep a connection from the player and the rest of the App.
+  CachedVideoReader _prefetchReader() => CachedVideoReader(
+    cache,
+    open: () async {
+      final source = await open();
+      if (!_sequential && source is ExactRangeReads) {
+        (source as ExactRangeReads).exactReads = true;
+      }
+      return source;
+    },
+    observer: _PrefetchObserver(this),
+  );
 
   Future<void> _closeReaders() async {
     final readers = _readers.toList();

@@ -15,6 +15,7 @@ import '../library/library_database.dart';
 import '../library/library_repository.dart';
 import '../library/library_search_index.dart';
 import '../library/scan_status.dart';
+import '../library/source_visibility.dart';
 import '../library/library_work_executor.dart';
 import 'sync_store.dart';
 import 'sync_routes.dart';
@@ -695,7 +696,9 @@ class AccountSyncService extends ChangeNotifier {
     if (_closed || !enabled || accountId == null || failure is StateError) {
       return;
     }
-    final category = failure == null ? null : onboardingFailureCategory(failure);
+    final category = failure == null
+        ? null
+        : onboardingFailureCategory(failure);
     final result = category ?? 'success';
     if (result == _reportedSync) return;
     _reportedSync = result;
@@ -1517,7 +1520,10 @@ class AccountSyncService extends ChangeNotifier {
     final document = proposal['document'] as String;
     final body = await _clockedBody(
       owner,
-      Map<String, dynamic>.from(proposal['body'] as Map),
+      {
+        ...Map<String, dynamic>.from(proposal['body'] as Map),
+        'patch': _relativeFolders((proposal['body'] as Map)['patch'] as Map),
+      },
       created: proposal['created'] as int?,
       clockId: proposal['clock_id'] as String?,
     );
@@ -2240,18 +2246,32 @@ class AccountSyncService extends ChangeNotifier {
       ];
     }
     final scopes = <Map<String, String>>[];
+    final opaque = SourceVisibility.opaqueItems(shared?['protocol']);
     final localFolders = configuration.select(
       "SELECT id,root,name FROM file_sources WHERE source_id=? AND id NOT LIKE 'sync:%' AND id NOT LIKE 'sync-folder:%'",
       [source],
     );
     for (final relative
-        in (values['scan_roots'] as List).cast<String>().toSet()) {
+        in (values['scan_roots'] as List)
+            .cast<String>()
+            .map(SourceVisibility.folderPath)
+            .toSet()) {
       final root = binding['root'] as String? ?? '';
-      final path = root.isEmpty
+      // Media server folders are IDs; only Plex addresses start with a slash.
+      final path = opaque
+          ? (relative.isNotEmpty && shared?['protocol'] == 'plex'
+                ? '/$relative'
+                : relative)
+          : root.isEmpty
           ? (relative.isEmpty ? '' : '/$relative')
           : '${root.replaceFirst(RegExp(r'/+$'), '')}/$relative';
       final existing = localFolders
-          .where((row) => (row['root'] ?? '') == path)
+          .where(
+            (row) => opaque
+                ? SourceVisibility.folderPath(row['root'] as String? ?? '') ==
+                      relative
+                : (row['root'] ?? '') == path,
+          )
           .firstOrNull;
       scopes.add({
         'id':
@@ -2340,6 +2360,9 @@ class AccountSyncService extends ChangeNotifier {
             [source],
           ).firstOrNull;
           if (config == null) continue;
+          final opaque = SourceVisibility.opaqueItems(
+            store.get(owner, 'source', sourceUid)?['protocol'],
+          );
           for (final folder in _catalogScopes(owner, binding)) {
             final scope = folder['id']!;
             configuration.execute(
@@ -2352,6 +2375,13 @@ class AccountSyncService extends ChangeNotifier {
                 DateTime.now().millisecondsSinceEpoch,
               ],
             );
+            if (opaque && scope.startsWith('sync-folder:')) {
+              // Earlier versions added a slash, which no server knows.
+              configuration.execute(
+                'UPDATE file_sources SET root=? WHERE id=? AND root<>?',
+                [folder['root'], scope, folder['root']],
+              );
+            }
             final projected = {
               for (final p in library.select(
                 "SELECT resource_uid,signature FROM sync_catalog_projection WHERE account=? AND scope=? ${dirty == null ? '' : 'AND resource_uid IN (SELECT value FROM json_each(?))'}",
@@ -2366,7 +2396,8 @@ class AccountSyncService extends ChangeNotifier {
               if (remote == null) continue;
               final relative = folder['relative'];
               final itemPath = remote['item_id'] as String;
-              if (relative != null &&
+              if (!opaque &&
+                  relative != null &&
                   relative.isNotEmpty &&
                   itemPath != relative &&
                   !itemPath.startsWith('$relative/')) {
@@ -2420,6 +2451,17 @@ class AccountSyncService extends ChangeNotifier {
                         .whereType<Row>()
                         .firstOrNull
                   : null;
+              // The catalog does not say which library holds a media server's
+              // item, so only this device's scan can place it in one.
+              if (opaque &&
+                  relative != null &&
+                  relative.isNotEmpty &&
+                  library.select(
+                    'SELECT 1 FROM evidence WHERE file_source_id=? AND resource_id=? AND available=1',
+                    [scope, (existing ?? boundResource)?['id']],
+                  ).isEmpty) {
+                continue;
+              }
               final oldMapping = existing == null
                   ? null
                   : store.get(
@@ -2620,7 +2662,12 @@ class AccountSyncService extends ChangeNotifier {
     if (metadata?['association'] case final String raw) {
       final association = jsonDecode(raw);
       if (association is Map &&
-          ['tmdb', 'imdb', 'tvdb', 'bangumi'].contains(association['provider']) &&
+          [
+            'tmdb',
+            'imdb',
+            'tvdb',
+            'bangumi',
+          ].contains(association['provider']) &&
           ['movie', 'episode', 'series'].contains(association['kind'])) {
         metadataKey =
             '${association['provider']}:${association['kind']}:${association['id']}';
@@ -2769,13 +2816,46 @@ class AccountSyncService extends ChangeNotifier {
     return _hidden;
   }
 
-  bool scanAllows(String localSource, String item, {bool folder = false}) {
+  /// Whether the Space shares [item], found while scanning the folder
+  /// [fileSource]. A media server's items carry no path, so the scanned
+  /// library decides for them.
+  bool scanAllows(
+    String localSource,
+    String item, {
+    bool folder = false,
+    String? fileSource,
+  }) {
     final owner = accountId;
     if (owner == null) return true;
     final binding = store.get(owner, 'source_binding', localSource);
     if (binding == null) return true;
     final values = config('source:${binding['source_uid']}')['values'] as Map;
     if (values['scan_enabled'] == false) return false;
+    final roots = (values['scan_roots'] as List? ?? []).cast<String>();
+    if (fileSource != null &&
+        SourceVisibility.opaqueItems(
+          store.get(
+            owner,
+            'source',
+            binding['source_uid'] as String,
+          )?['protocol'],
+        )) {
+      final folder = SourceVisibility.folderPath(
+        configuration.select('SELECT root FROM file_sources WHERE id=?', [
+                  fileSource,
+                ]).firstOrNull?['root']
+                as String? ??
+            '',
+      );
+      final excluded = (values['scan_exclusions'] as List? ?? [])
+          .cast<String>()
+          .map(SourceVisibility.folderPath)
+          .toSet();
+      return !excluded.contains('') &&
+          !excluded.contains(folder) &&
+          !excluded.contains(SourceVisibility.folderPath(item)) &&
+          SourceVisibility.sharesFolder(roots, folder);
+    }
     final relative = canonicalItem(
       binding,
       item,
@@ -2787,7 +2867,6 @@ class AccountSyncService extends ChangeNotifier {
     )) {
       return false;
     }
-    final roots = (values['scan_roots'] as List? ?? []).cast<String>();
     return roots.isEmpty ||
         roots.any((r) => matches(r) || (folder && r.startsWith('$relative/')));
   }
@@ -3279,7 +3358,9 @@ class AccountSyncService extends ChangeNotifier {
 
   bool get hasConnectorStatus {
     final owner = accountId;
-    return owner != null && spaceAdmin && store.get(owner, 'meta', 'connectors') != null;
+    return owner != null &&
+        spaceAdmin &&
+        store.get(owner, 'meta', 'connectors') != null;
   }
 
   Future<void> refreshConnectors() async {
@@ -3393,7 +3474,9 @@ class AccountSyncService extends ChangeNotifier {
       store.remove(owner, 'operation', key);
       return result;
     } on RelayApiException catch (e) {
-      if (e.status < 500 && e.status != 429 && e.code != 'app_update_required') {
+      if (e.status < 500 &&
+          e.status != 429 &&
+          e.code != 'app_update_required') {
         store.remove(owner, 'operation', key);
       }
       rethrow;

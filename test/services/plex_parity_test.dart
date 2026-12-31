@@ -341,6 +341,8 @@ class _PlexCatalog extends SourceHttp {
     String path, {
     required int maxBytes,
     Map<String, String> query = const {},
+    bool subtitle = false,
+    Future<void>? cancelled,
   }) async {
     attachmentPaths.add(path);
     return const [1, 2, 3, 4];

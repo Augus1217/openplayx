@@ -106,7 +106,9 @@ void main() {
       const ResolveRequest(ResourceRef('dlna-1', 'i:vid1')),
       ctx,
     );
-    expect(stream.uri.path, '/clip.mp4');
+    addTearDown(stream.release);
+    expect(stream.uri.port, isNot(server.port));
+    expect(stream.uri.pathSegments.last, 'clip.mp4');
 
     // Resolve rejects container refs.
     await expectLater(

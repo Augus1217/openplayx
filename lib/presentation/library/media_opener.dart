@@ -4,7 +4,9 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import '../../capabilities/playback/playback_launcher.dart';
 import '../../capabilities/sources/source_manager.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../../core/capabilities/source_capability.dart';
 import '../../data/remote_access/relay_subscription.dart';
+import '../../data/sources/source_config.dart';
 import '../../capabilities/artwork/artwork_service.dart';
 import '../../capabilities/library/library_service.dart';
 import '../../capabilities/library/media_models.dart';
@@ -63,6 +65,11 @@ mixin MediaOpener<T extends StatefulWidget> on State<T> {
     if (mounted) setState(() {});
   }
 
+  /// One more try after a short network failure. Sources behind a Relay are
+  /// left to the user: each attempt can open another metered session.
+  static bool _retriesPlayback(SourceConfig source) =>
+      source.enabled && source.remote == null && source.remoteAccess == null;
+
   Future<void> playResource(
     BuildContext detail,
     MediaVersion version, {
@@ -93,14 +100,14 @@ mixin MediaOpener<T extends StatefulWidget> on State<T> {
           if (!mounted || !detail.mounted) return;
           final failure = HealthEvidence.fromFailure(error);
           if (!attemptedAutoRetry && failure.transient &&
-              source != null && health.canCheckSource(source)) {
+              source != null && _retriesPlayback(source)) {
             attemptedAutoRetry = true;
             await Future<void>.delayed(const Duration(milliseconds: 350));
             if (!mounted || !detail.mounted || openerSources.partition != partition) return;
             final current = openerSources.visibleConfigs
                 .where((item) => item.id == source.id).firstOrNull;
             if (current != null && current.revision == source.revision &&
-                health.canCheckSource(current)) {
+                _retriesPlayback(current)) {
               continue;
             }
           }
@@ -120,6 +127,10 @@ mixin MediaOpener<T extends StatefulWidget> on State<T> {
             context: detail,
             builder: (dialog) => ShadDialog(
               title: Text(l.versionOpenFailed),
+              // Written for the user by the source, such as a missing file.
+              description: error is PluginException
+                  ? Text(error.message)
+                  : null,
               actions: [
                 ShadButton.ghost(
                   onPressed: () => Navigator.pop(dialog),

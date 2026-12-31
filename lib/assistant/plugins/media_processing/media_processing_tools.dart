@@ -5,6 +5,8 @@ import '../external/external_file_transfer.dart';
 
 import '../../../core/capabilities/source_capability.dart';
 import '../../../capabilities/sources/source_manager.dart';
+import '../../../data/sources/source_config.dart';
+import '../../../data/sources/source_schema.dart';
 import '../../../capabilities/library/library_service.dart';
 import '../../../capabilities/media_processing/media_processing_service.dart';
 import '../../../capabilities/media_processing/season_skip_service.dart';
@@ -220,6 +222,18 @@ class MediaProcessingTools {
     return s >= 3600
         ? '${s ~/ 3600}h${two(s ~/ 60 % 60)}m${two(s % 60)}s'
         : '${two(s ~/ 60)}m${two(s % 60)}s';
+  }
+
+  /// Folder [entry] was written to, relative to the root of [config].
+  static String _folderOf(SourceEntry entry, SourceConfig config) {
+    final path = entry.ref.id;
+    final end = path.lastIndexOf('/');
+    final folder = end < 0 ? '' : path.substring(0, end);
+    final root = config.rootPath == '/' ? '' : config.rootPath;
+    return (folder == root || folder.startsWith('$root/')
+            ? folder.substring(root.length)
+            : folder)
+        .replaceFirst(RegExp('^/+'), '');
   }
 
   /// Host-built name: source title + range, never model-provided text.
@@ -554,7 +568,7 @@ class MediaProcessingTools {
     );
     _add(
       'media_save_to_source',
-      'Save a succeeded transcode (e.g. a clip) as a new file in the "OpenPlayX" folder of the same share as its source media. Never overwrites; asks the user to confirm. Returns a ref usable by media_probe, subtitle_generate and playback_open.',
+      'Save a succeeded transcode (e.g. a clip) as a new file in the "OpenPlayX" folder of the source its media is on; folder in the result is where it went. Never overwrites; asks the user to confirm. Returns a ref usable by media_probe, subtitle_generate and playback_open.',
       {'task_id': const ToolField('string', required: true, maxLength: 64)},
       (a) async {
         if (!_active) throw const ToolFailure('cancelled');
@@ -567,6 +581,10 @@ class MediaProcessingTools {
             .where((c) => c.id == out.input.instanceId && c.enabled)
             .firstOrNull;
         if (config == null) throw const ToolFailure('unavailable');
+        if (!SourceSchemas.forKind(config.kind).capabilities
+            .contains('source.write')) {
+          throw const ToolFailure('sourceNotWritable');
+        }
         if (!_ai(
           config.providerId,
           instanceId: config.id,
@@ -590,7 +608,7 @@ class MediaProcessingTools {
         }
         return {
           'saved': true,
-          'folder': SourceWriteCapability.folderName,
+          'folder': MediaTools.safeText(_folderOf(entry, config)),
           'name': MediaTools.safeText(entry.name),
           'bytes': await file.length(),
           ...?issueReference?.call(entry),

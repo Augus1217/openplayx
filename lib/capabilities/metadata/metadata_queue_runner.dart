@@ -16,6 +16,7 @@ import '../../data/metadata/auto_match_policy.dart';
 import '../../data/metadata/metadata_queue.dart';
 import '../../data/metadata/metadata_retry_policy.dart';
 import '../../data/metadata/metadata_reconciler.dart';
+import '../../data/sources/source_config.dart' show SourceKind;
 import '../sources/source_manager.dart';
 import 'providers/bangumi_metadata_plugin.dart';
 import 'providers/tmdb_metadata_plugin.dart';
@@ -679,7 +680,7 @@ class MetadataQueueRunner {
     if (phase != 1 && resources.isNotEmpty) {
       final needsNetwork = resources.any(
         (r) => sources.configs.any(
-          (c) => c.id == r['source'] && c.kind.name == 'smb',
+          (c) => c.id == r['source'] && c.kind != SourceKind.local,
         ),
       );
       if (!allowOnline && needsNetwork) {

@@ -1,6 +1,14 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
+import 'package:http/http.dart' as http;
+
+import '../../core/capabilities/source_capability.dart';
+import '../../data/library/source_visibility.dart';
+import '../../data/remote_access/relay_subscription.dart';
 import '../../data/sources/source_config.dart';
+import '../../data/sources/source_sign_in.dart';
 import '../../data/sync/space_crypto.dart';
 import '../../data/sync/sync_service.dart';
 import '../../data/configuration/configuration_database.dart';
@@ -19,10 +27,38 @@ import 'source_manager.dart';
 ///   uploaded, a remote edit is applied, and concurrent edits use their operation timestamps.
 /// * Deleting a synced connection on a device keeps it off that device; it is
 ///   never deleted from the space or from other devices.
+/// * Every source is handled on its own: one that fails is retried by the next
+///   sync and never holds back the others.
 class SourceSpaceSync {
-  SourceSpaceSync(this.sync, this.sources);
+  SourceSpaceSync(
+    this.sync,
+    this.sources, {
+    Future<JellyfinSession> Function(SourceConfig config, String password)?
+    signIn,
+    this.signInTimeout = const Duration(seconds: 20),
+  }) : _signIn = signIn ?? _mediaServerSignIn;
   final AccountSyncService sync;
   final SourceManager sources;
+  final Future<JellyfinSession> Function(SourceConfig config, String password)
+  _signIn;
+
+  /// A server that does not answer must not hold up the rest of the sync.
+  final Duration signInTimeout;
+
+  /// When to try a server again that did not answer a sign-in, by source.
+  final _signInRetry = <String, DateTime>{};
+
+  static Future<JellyfinSession> _mediaServerSignIn(
+    SourceConfig config,
+    String password,
+  ) async {
+    final client = SourceSignIn();
+    try {
+      return await client.jellyfin(config, password);
+    } finally {
+      client.close();
+    }
+  }
 
   /// Local folder grants exist only on their device, and DLNA servers are
   /// discovered on the local network, so neither connection is shared.
@@ -79,14 +115,17 @@ class SourceSpaceSync {
     for (final key in value.keys.toList()..sort()) key: value[key],
   });
 
-  /// Same server and account, whatever the spelling of the address.
+  /// Same server and account, whatever the spelling of the address. A cloud
+  /// drive also needs the same folder: two folders of one account are two
+  /// sources, and matching them would replace one with the other.
   static String _identity(Map<dynamic, dynamic> connection) {
     var address = (connection['address'] as String? ?? '').trim().toLowerCase();
     while (address.endsWith('/')) {
       address = address.substring(0, address.length - 1);
     }
     return '${connection['kind']}|$address|${connection['username'] ?? ''}'
-        '|${connection['cloud_drive_id'] ?? ''}';
+        '|${connection['cloud_drive_id'] ?? ''}'
+        '|${connection['cloud_root_id'] ?? ''}';
   }
 
   Map<String, dynamic> _values(String uid) =>
@@ -96,6 +135,30 @@ class SourceSpaceSync {
     final value = _values(uid)['connection'];
     return value is Map ? Map<String, dynamic>.from(value) : null;
   }
+
+  /// Runs one source's step. Its failure is left to the next sync, unless it
+  /// is the Space itself that does not answer: then every source would fail.
+  Future<void> _isolated(String owner, Future<void> Function() step) async {
+    try {
+      await step();
+    } on Object catch (e) {
+      sync.checkAccount(owner);
+      if (e is SocketException ||
+          e is TimeoutException ||
+          e is http.ClientException ||
+          e is RelayApiException &&
+              (e.status == 401 || e.status == 429 || e.status >= 500)) {
+        rethrow;
+      }
+    }
+  }
+
+  /// Saves a source, keeping one without a password on this device marked as
+  /// waiting for sign-in instead of storing an empty password for it.
+  Future<void> _save(SourceConfig config, String secret) async =>
+      secret.isEmpty && await sources.storedSecret(config.id) == null
+      ? sources.saveAwaitingSignIn(config)
+      : sources.save(config, secret);
 
   /// Returns whether any binding changed.
   Future<bool> run(String owner) async {
@@ -149,57 +212,64 @@ class SourceSpaceSync {
       if (match == null) continue;
       final uid = match[1]!.toLowerCase();
       if (bindings[config.id]?['source_uid'] == uid) continue;
-      await sync.registerSource(
-        config.id,
-        name: config.configuredName.isNotEmpty
-            ? config.configuredName
-            : remote.serviceName ?? config.kind.label,
-        protocol: config.kind.name,
-        namespace: 'connector:${remote.connectorId}:${remote.proxy}',
-        sourceUid: uid,
-      );
-      bindings[config.id] = {'local_id': config.id, 'source_uid': uid};
-      changed = true;
-    }
-    for (final config in locals.values.where(eligible)) {
-      var uid = bindings[config.id]?['source_uid'] as String?;
-      if (uid == null) {
-        final bound = {for (final b in bindings.values) b['source_uid']};
-        final identity = _identity(connectionOf(config));
-        final match = shared.where((s) {
-          final connection = _connection(s['source_uid'] as String);
-          return !bound.contains(s['source_uid']) &&
-              s['protocol'] == config.kind.name &&
-              connection != null &&
-              _identity(connection) == identity;
-        }).firstOrNull;
-        uid = await sync.registerSource(
+      await _isolated(owner, () async {
+        await sync.registerSource(
           config.id,
-          name: match?['name'] as String? ?? config.displayName,
+          name: config.configuredName.isNotEmpty
+              ? config.configuredName
+              : remote.serviceName ?? config.kind.label,
           protocol: config.kind.name,
-          namespace: match?['namespace'] as String? ?? 'connection',
-          sourceUid: match?['source_uid'] as String?,
+          namespace: 'connector:${remote.connectorId}:${remote.proxy}',
+          sourceUid: uid,
         );
-        store.remove(owner, 'source_dismissed', uid);
         bindings[config.id] = {'local_id': config.id, 'source_uid': uid};
         changed = true;
-      }
-      await _reconcile(owner, config, uid, key);
+      });
+    }
+    for (final config in locals.values.where(eligible)) {
+      await _isolated(owner, () async {
+        var uid = bindings[config.id]?['source_uid'] as String?;
+        if (uid == null) {
+          final bound = {for (final b in bindings.values) b['source_uid']};
+          final identity = _identity(connectionOf(config));
+          final match = shared.where((s) {
+            final connection = _connection(s['source_uid'] as String);
+            return !bound.contains(s['source_uid']) &&
+                s['protocol'] == config.kind.name &&
+                connection != null &&
+                _identity(connection) == identity;
+          }).firstOrNull;
+          uid = await sync.registerSource(
+            config.id,
+            name: match?['name'] as String? ?? config.displayName,
+            protocol: config.kind.name,
+            namespace: match?['namespace'] as String? ?? 'connection',
+            sourceUid: match?['source_uid'] as String?,
+          );
+          store.remove(owner, 'source_dismissed', uid);
+          bindings[config.id] = {'local_id': config.id, 'source_uid': uid};
+          changed = true;
+        }
+        await _reconcile(owner, config, uid, key);
+      });
     }
 
     final bound = {for (final b in bindings.values) b['source_uid']};
     for (final source in shared) {
       final uid = source['source_uid'] as String;
       if (bound.contains(uid) || dismissed.contains(uid)) continue;
-      if (await _adopt(owner, source, key, locals.keys.toSet())) {
-        changed = true;
-      }
+      await _isolated(owner, () async {
+        if (await _adopt(owner, source, key, locals.keys.toSet())) {
+          changed = true;
+        }
+      });
     }
     for (final binding in store.all(owner, 'source_binding')) {
       final config = sources.configs
           .where((c) => c.id == binding['local_id'])
           .firstOrNull;
-      if (config != null) await _visibility(owner, config, binding);
+      if (config == null) continue;
+      await _isolated(owner, () => _visibility(owner, config, binding));
     }
     return changed;
   }
@@ -226,9 +296,11 @@ class SourceSpaceSync {
     if (enabled != remoteEnabled) {
       patch['scan_enabled'] = enabled;
     }
-    final exclusions = (values['scan_exclusions'] as List? ?? [])
+    Set<String> excluded() => (values['scan_exclusions'] as List? ?? [])
         .cast<String>()
+        .map(SourceVisibility.folderPath)
         .toSet();
+    final exclusions = excluded();
     final oldFolders = previous?['folders'] as Map? ?? {};
     final folders = <String, bool>{};
     for (final row in sync.configuration.select(
@@ -238,12 +310,7 @@ class SourceSpaceSync {
       final raw = row['root'] as String? ?? '';
       String path;
       try {
-        path = raw.isEmpty
-            ? ''
-            : sync
-                  .canonicalItem(binding, raw)
-                  .replaceAll('\\', '/')
-                  .replaceFirst(RegExp(r'/+$'), '');
+        path = raw.isEmpty ? '' : sync.sharedFolder(binding, raw);
       } on StateError {
         continue; // A folder outside this binding has no shared identity.
       }
@@ -273,9 +340,7 @@ class SourceSpaceSync {
         );
       }
     }
-    final original = (values['scan_exclusions'] as List? ?? [])
-        .cast<String>()
-        .toSet();
+    final original = excluded();
     if (original.length != exclusions.length ||
         !original.containsAll(exclusions)) {
       patch['scan_exclusions'] = exclusions.toList()..sort();
@@ -294,7 +359,7 @@ class SourceSpaceSync {
       );
     }
     if (config.enabled != enabled) {
-      await sources.save(config.copyWith(enabled: enabled), '');
+      await _save(config.copyWith(enabled: enabled), '');
     }
     sync.store.put(owner, 'source_visibility', config.id, {
       'enabled': enabled,
@@ -325,7 +390,7 @@ class SourceSpaceSync {
         DateTime.tryParse(current['updated_at'] as String? ?? '')
             ?.millisecondsSinceEpoch ??
         0;
-    final roots = {...?shared};
+    final roots = {...?shared?.map(SourceVisibility.folderPath)};
     for (final row in sync.configuration.select(
       "SELECT root,created FROM file_sources WHERE source_id=? AND id NOT LIKE 'sync:%' AND id NOT LIKE 'sync-folder:%'",
       [config.id],
@@ -340,7 +405,11 @@ class SourceSpaceSync {
         continue; // A folder outside this binding has no shared identity.
       }
     }
-    if (roots.length == (shared?.toSet().length ?? 0)) return;
+    // Also rewrites a folder listed twice or spelled with a slash.
+    if (roots.length == (shared?.length ?? 0) &&
+        roots.containsAll(shared ?? const [])) {
+      return;
+    }
     await sync.patchConfig(document, {'scan_roots': roots.toList()..sort()});
   }
 
@@ -359,6 +428,60 @@ class SourceSpaceSync {
         uid,
       );
     } on Object {
+      return null;
+    }
+  }
+
+  /// Signs in to a Connector's Jellyfin or Emby with the account it publishes:
+  /// these servers want a token of this device, not the password. Null leaves
+  /// the source among the discovered ones, which offer to sign in.
+  Future<({SourceConfig config, String token})?> _mediaServer(
+    String owner,
+    SourceConfig config,
+    SpaceKey? key,
+    String? password,
+  ) async {
+    if (config.username.trim().isEmpty || key == null || password == null) {
+      return null;
+    }
+    final retryAt = _signInRetry[config.id];
+    if (retryAt != null && DateTime.now().isBefore(retryAt)) return null;
+    // A refused account is tried again only after the Connector changes it:
+    // repeating it, also after a restart, would make the server lock it.
+    final account = await SpaceCrypto.digest(
+      key,
+      jsonEncode([config.username, password]),
+    );
+    if (sync.store.get(
+          owner,
+          'source_sign_in_refused',
+          config.id,
+        )?['account'] ==
+        account) {
+      return null;
+    }
+    try {
+      final session = await _signIn(
+        sources.withRemoteRoute(config),
+        password,
+      ).timeout(signInTimeout);
+      sync.checkAccount(owner);
+      return (
+        config: config.copyWith(userId: session.userId),
+        token: session.token,
+      );
+    } on Object catch (e) {
+      sync.checkAccount(owner);
+      if (e is PluginException &&
+          const {'authRequired', 'permissionDenied'}.contains(e.code)) {
+        sync.store.put(owner, 'source_sign_in_refused', config.id, {
+          'account': account,
+        });
+      } else {
+        _signInRetry[config.id] = DateTime.now().add(
+          const Duration(minutes: 5),
+        );
+      }
       return null;
     }
   }
@@ -394,9 +517,24 @@ class SourceSpaceSync {
       if (entry == null) return false;
       final secret = await entry.openSecret(key);
       if (entry.connection?['secret'] != null && secret == null) return false;
-      final config = entry.draft();
+      var config = entry.draft();
       if (taken.contains(config.id)) return false;
-      await sources.save(config, secret ?? '');
+      // An SFTP server always needs an account: without one the source stays
+      // among the discovered ones until this device signs in.
+      if (config.kind == SourceKind.sftp && config.username.trim().isEmpty) {
+        return false;
+      }
+      if (config.kind.mediaBrowser) {
+        final session = await _mediaServer(owner, config, key, secret);
+        if (session == null) return false;
+        config = session.config;
+        await sources.save(config, session.token);
+      } else if (secret == null &&
+          (config.kind.requiresSecret || config.username.isNotEmpty)) {
+        await sources.saveAwaitingSignIn(config);
+      } else {
+        await sources.save(config, secret ?? '');
+      }
       await sync.registerSource(
         config.id,
         name: source['name'] as String,
@@ -427,9 +565,13 @@ class SourceSpaceSync {
         ? await _openSecret(owner, uid, values['secret'], key)
         : null;
     try {
-      if (kind.requiresSecret && secret == null) {
-        // Cloud drives, and media servers without the space key, appear
-        // here and wait for this device to sign in.
+      // A shared account without a password is an account without one; a
+      // sealed password this device cannot open, or no key, is a missing one.
+      final missing = key == null || values['secret'] != null;
+      if (secret == null &&
+          (kind.requiresSecret || missing && config.username.isNotEmpty)) {
+        // Cloud drives, and any account whose password this device cannot
+        // open, appear here and wait for this device to sign in.
         await sources.saveAwaitingSignIn(config);
       } else {
         await sources.save(config, secret ?? '');
@@ -539,7 +681,7 @@ class SourceSpaceSync {
       final next = applyConnection == null
           ? config
           : _withConnection(config, applyConnection);
-      await sources.save(next, applySecret ?? '');
+      await _save(next, applySecret ?? '');
     }
     sync.store.put(owner, 'source_sync', config.id, {
       'connection': connectionState,

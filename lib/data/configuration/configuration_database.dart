@@ -162,7 +162,25 @@ abstract final class ConfigurationDatabase {
     // results live in library.sqlite3, keyed by this id.
     db.execute('''CREATE TABLE IF NOT EXISTS file_sources (
       id TEXT PRIMARY KEY, source_id TEXT NOT NULL, root TEXT, name TEXT,
-      enabled INTEGER NOT NULL DEFAULT 1, created INTEGER NOT NULL)''');
+      enabled INTEGER NOT NULL DEFAULT 1, created INTEGER NOT NULL,
+      root_trail TEXT)''');
+    // The folders from the connection down to [root] as `[{id, name}]`, to
+    // show and compare a root that is an opaque ID. Null in older rows.
+    bool hasRootTrail() => db
+        .select('PRAGMA table_info(file_sources)')
+        .any((c) => c['name'] == 'root_trail');
+    if (!hasRootTrail()) {
+      db.execute('BEGIN IMMEDIATE');
+      try {
+        if (!hasRootTrail()) {
+          db.execute('ALTER TABLE file_sources ADD COLUMN root_trail TEXT');
+        }
+        db.execute('COMMIT');
+      } catch (_) {
+        db.execute('ROLLBACK');
+        rethrow;
+      }
+    }
     if (!db
         .select('PRAGMA table_info(plugin_instance_configs)')
         .any((c) => c['name'] == 'owner')) {

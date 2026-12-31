@@ -721,6 +721,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pickFolderFailed => 'Could not choose a folder. Try again.';
 
   @override
+  String get pickFolderUnavailable =>
+      'This device has no system folder picker, so local folders can\'t be added. Use another type of source.';
+
+  @override
   String get openBrowserFailed =>
       'Could not open the browser. Use the sign-in link to retry.';
 
@@ -3412,7 +3416,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errRemoteKinds =>
-      'Remote access currently supports Jellyfin, Emby, Plex and SMB.';
+      'Remote access supports Jellyfin, Emby, Plex, SMB, WebDAV and SFTP.';
 
   @override
   String get errRemoteProtocolMismatch =>
@@ -3808,6 +3812,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Cannot reach the media source. Check the address, permissions and credentials.';
 
   @override
+  String get errSourceBusy =>
+      'The media source is busy or has too many requests. Try again shortly.';
+
+  @override
+  String get errCloudQuota =>
+      'The cloud drive\'s download or access quota is used up. Try again in a few hours or tomorrow.';
+
+  @override
   String get errInvalidPaging => 'Invalid paging parameters.';
 
   @override
@@ -4035,6 +4047,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get errRemoteOutsideEndpoint =>
       'The request is outside the authorized service endpoint.';
+
+  @override
+  String get errRemoteRedirectElsewhere =>
+      'This file cannot be played remotely: the server hands it over to another website. Play it on your home network.';
 
   @override
   String get errRemoteCertMismatch =>
@@ -5068,7 +5084,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cloudDisconnectHelp =>
-      'Clears local credentials and stops cloud requests. Also remove this app in your Microsoft or Dropbox account permissions to revoke the platform grant.';
+      'Removes this source with its library records and the sign-in saved on this device. Playback from it stops; the files in your drive stay untouched. Also remove this app in your Microsoft or Dropbox account permissions to revoke the platform grant.';
 
   @override
   String get plSwitchToLandscape => 'Switch to landscape';
@@ -5543,7 +5559,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get connectorSourceRemoteOnlyHelp =>
-      'This service currently uses remote access. SMB LAN switching requires a supported secure local transport.';
+      'This service is reached over remote access and does not switch to the local network.';
 
   @override
   String get connectorSourcePending => 'Not connected yet';
@@ -7283,6 +7299,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sourceAccountAndPassword => 'Username and password';
 
   @override
+  String sourceReuseSignInTitle(String host) {
+    return 'Use the saved sign-in for $host?';
+  }
+
+  @override
+  String get sourceReuseSignInHelp =>
+      'The address points to another host, or the connection method changed. If this is still your own server, keep the current sign-in. If you are not sure, enter the password again.';
+
+  @override
+  String get sourceReuseSignInUse => 'Keep the sign-in';
+
+  @override
+  String get sourceReuseSignInAgain => 'Enter password';
+
+  @override
+  String get errPasswordForNewAddress =>
+      'No saved sign-in works at this address. Enter the password, then connect.';
+
+  @override
   String get sourceGuestAccess => 'Guest access';
 
   @override
@@ -8120,15 +8155,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cloudDisconnectHelpOneDrive =>
-      'Clears local credentials and stops OneDrive requests. Also remove this app in your Microsoft account permissions to revoke the platform grant.';
+      'Removes this source with its library records and the sign-in saved on this device. Playback from it stops; the files in your drive stay untouched. Also remove this app in your Microsoft account permissions to revoke the platform grant.';
 
   @override
   String get cloudDisconnectHelpGoogleDrive =>
-      'Clears local credentials and stops Google Drive requests. Also remove this app in your Google Account permissions to revoke the platform grant.';
+      'Removes this source with its library records and the sign-in saved on this device. Playback from it stops; the files in your drive stay untouched. Also remove this app in your Google Account permissions to revoke the platform grant.';
 
   @override
   String get cloudDisconnectHelpDropbox =>
-      'Clears local credentials and stops Dropbox requests. Also remove this app in your Dropbox Connected Apps settings to revoke the platform grant.';
+      'Removes this source with its library records and the sign-in saved on this device. Playback from it stops; the files in your drive stay untouched. Also remove this app in your Dropbox Connected Apps settings to revoke the platform grant.';
 
   @override
   String get cloudAuthStatusUnauthorized => 'Not authorized';

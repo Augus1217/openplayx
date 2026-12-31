@@ -13,15 +13,19 @@ void main() {
     expect(unnamed.displayName, 'SMB · smb://192.168.1.107');
     expect(unnamed.copyWith(name: '   ').displayName, unnamed.displayName);
     expect(unnamed.copyWith(name: '  Home NAS  ').displayName, 'Home NAS');
-    expect(
-      const SourceConfig(
-        id: 'drive',
-        kind: SourceKind.googledrive,
-        name: '',
-        address: 'googledrive://account',
-      ).displayName,
-      'Google Drive · googledrive://account',
+  });
+
+  test('unnamed cloud drives show the account, never the inner address', () {
+    const drive = SourceConfig(
+      id: 'drive',
+      kind: SourceKind.googledrive,
+      name: '',
+      address: 'googledrive://account',
+      username: 'me@example.com',
     );
+    expect(drive.displayName, 'Google Drive · me@example.com');
+    expect(drive.copyWith(username: ' ').displayName, 'Google Drive');
+    expect(drive.copyWith(name: 'Films').displayName, 'Films');
   });
 
   test('display labels never replace the stored configuration name', () {

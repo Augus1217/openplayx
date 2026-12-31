@@ -66,6 +66,7 @@ class SourceFormController extends ChangeNotifier {
     this.discoverLan,
     this.signInCloud,
     this.cloudProviderFactory,
+    this.confirmReuseSignIn,
     required this.onFailure,
   }) : _ownsSignIn = signIn == null,
        signIn = signIn ?? SourceSignIn() {
@@ -75,6 +76,8 @@ class SourceFormController extends ChangeNotifier {
     _preset = SourcePreset.byId(initial?.presetId);
     _cloudRootId = initial?.cloudRootId ?? '';
     _cloudDriveId = initial?.cloudDriveId ?? '';
+    // The saved folder is known by its id only; its name has to be read.
+    if (_cloudRootId.isNotEmpty) _cloudFolderName = '';
     if (initial != null && initial.kind.oauth) {
       final savedAccount = initial.username.trim();
       _cloudAccountName = savedAccount.isNotEmpty ? savedAccount : null;
@@ -194,6 +197,9 @@ class SourceFormController extends ChangeNotifier {
   })?
   cloudProviderFactory;
 
+  /// Asks before a saved sign-in is sent to a host it was not made for.
+  final Future<bool> Function(String host)? confirmReuseSignIn;
+
   /// Shows a failure to the user (the view toasts it).
   final void Function(String message) onFailure;
 
@@ -226,6 +232,8 @@ class SourceFormController extends ChangeNotifier {
   String get cloudRootId => _cloudRootId;
   String _cloudDriveId = '';
   String _cloudFolderName = '/';
+
+  /// Empty while the name of a saved folder is not known yet.
   String get cloudFolderName => _cloudFolderName;
   List<SourceEntry> _cloudFolders = [];
   List<SourceEntry> get cloudFolders => _cloudFolders;
@@ -278,6 +286,14 @@ class SourceFormController extends ChangeNotifier {
   bool _lanSearching = false;
   bool get lanSearching => _lanSearching;
   int _lanSearchGeneration = 0;
+
+  /// The address filled in from discovery.
+  String? _discoveredAddress;
+
+  /// What the discovered device calls itself, while the address is still its.
+  String? get discoveredName => address.text.trim() == _discoveredAddress
+      ? _device?.name ?? _lanService?.name
+      : null;
   bool get supportsLanDiscovery =>
       LanServiceDiscovery.supports(_kind) && _preset == null && !_remoteEnabled;
   LocalFolderPickStatus _localPickStatus = LocalFolderPickStatus.idle;
@@ -376,6 +392,8 @@ class SourceFormController extends ChangeNotifier {
       );
     }
     _preset = preset;
+    // A cloud preset is on the public internet; no home relay is involved.
+    if (preset != null) _remoteEnabled = false;
     _lanServices = null;
     _lanService = null;
     _lanSearching = false;
@@ -467,16 +485,11 @@ class SourceFormController extends ChangeNotifier {
     }
     final raw = SourceConnection.withoutWebPage(_kind, address.text.trim());
     final isSmbUnc =
-        _kind == SourceKind.smb &&
-        !raw.contains('://') &&
-        (raw.startsWith(r'\\') || raw.startsWith('//') || raw.contains('\\'));
+        _kind == SourceKind.smb && (raw.startsWith('//') || raw.contains('\\'));
     if (!raw.contains('://') && !isSmbUnc) {
       return;
     }
-    final normalizedInput = isSmbUnc
-        ? 'smb://${raw.replaceAll('\\', '/').replaceFirst(RegExp(r'^/+'), '')}'
-        : raw;
-    final uri = Uri.tryParse(normalizedInput);
+    final uri = SourceConnection.parse(_kind, raw);
     if (uri == null ||
         uri.host.isEmpty ||
         uri.userInfo.isNotEmpty ||
@@ -489,7 +502,8 @@ class SourceFormController extends ChangeNotifier {
     port.text = uri.hasPort || _kind.standardPort == null
         ? '${uri.port}'
         : '${_kind.standardPort}';
-    path.text = uri.path.replaceFirst(RegExp(r'^/+'), '');
+    // Shown decoded: the address is encoded once, when it is put together.
+    path.text = SourceConnection.pathOf(uri);
     address.text = uri.host.contains(':') ? '[${uri.host}]' : uri.host;
     if (notify) _notify();
   }
@@ -520,16 +534,22 @@ class SourceFormController extends ChangeNotifier {
 
   void selectDevice(DlnaDevice? device) {
     _device = device;
-    if (device != null) address.text = device.location.toString();
+    if (device != null) {
+      address.text = _discoveredAddress = device.location.toString();
+    }
     _notify();
   }
 
-  void selectLanService(DiscoveredLanService service) {
+  void _useLanService(DiscoveredLanService service) {
     _lanService = service;
-    address.text = service.address;
+    address.text = _discoveredAddress = service.address;
     _https = service.https;
     port.text = service.port == null ? '' : '${service.port}';
     path.text = service.path;
+  }
+
+  void selectLanService(DiscoveredLanService service) {
+    _useLanService(service);
     _analytics.detail(_kind.name, 'server_selected', field: 'server');
     _notify();
   }
@@ -577,9 +597,9 @@ class SourceFormController extends ChangeNotifier {
                   (password.text.trim().isEmpty &&
                       initial?.hasSecret != true)) ||
           _kind == SourceKind.plex &&
-              initial == null &&
               !_manualPlex &&
-              _server == null);
+              _server == null &&
+              (initial == null || _servers.isNotEmpty));
 
   String _connectionAddress() {
     normalizeAddress(notify: false);
@@ -600,11 +620,7 @@ class SourceFormController extends ChangeNotifier {
     // A blank name stays blank: it displays as "type · address". Only a
     // server the user picked from sign-in discovery brings its own name.
     final defaultName =
-        _server?.name ??
-        _device?.name ??
-        _lanService?.name ??
-        initial?.remote?.serviceName ??
-        '';
+        _server?.name ?? discoveredName ?? initial?.remote?.serviceName ?? '';
     final config =
         _saved ??
         initial ??
@@ -696,9 +712,14 @@ class SourceFormController extends ChangeNotifier {
     return false;
   }
 
+  /// Android could not show the folder picker: nothing was denied.
+  static const _pickerFailures = {'picker_unavailable', 'busy'};
+
   bool _isPermissionError(Object error) {
     if (error is FileSystemException) return true;
-    if (error is PlatformException) return true;
+    if (error is PlatformException) {
+      return !_pickerFailures.contains(error.code);
+    }
     if (error is PluginException) {
       final code = error.code.toLowerCase();
       final msg = error.message.toLowerCase();
@@ -761,7 +782,11 @@ class SourceFormController extends ChangeNotifier {
         _localPickStatus = LocalFolderPickStatus.permissionDenied;
         _notify();
       } else {
-        onFailure(appStrings.pickFolderFailed);
+        onFailure(
+          error is PlatformException && error.code == 'picker_unavailable'
+              ? appStrings.pickFolderUnavailable
+              : appStrings.pickFolderFailed,
+        );
       }
     }
   }
@@ -821,7 +846,12 @@ class SourceFormController extends ChangeNotifier {
         field: 'account',
         status: 'success',
       );
-      if (found.length == 1) selectServer(found.single);
+      if (initial != null) {
+        _server = await _savedPlexServer(found);
+        if (!current()) return;
+      } else if (found.length == 1) {
+        selectServer(found.single);
+      }
     } catch (error) {
       if (current()) {
         _analytics.detail(
@@ -845,6 +875,43 @@ class SourceFormController extends ChangeNotifier {
         _notify();
       }
     }
+  }
+
+  /// The server this source already uses, among those of the account that just
+  /// signed in; null when it is not there and the user has to choose.
+  Future<PlexServer?> _savedPlexServer(List<PlexServer> found) async {
+    final saved = Uri.tryParse(initial!.address);
+    if (saved != null) {
+      bool same(Uri uri) =>
+          uri.host.toLowerCase() == saved.host.toLowerCase() &&
+          uri.port == saved.port;
+      // `192-168-1-2.<server hash>.plex.direct`: the hash stays with a server
+      // when its address changes.
+      String? hash(Uri uri) {
+        final parts = uri.host.toLowerCase().split('.');
+        return parts.length == 4 && uri.host.endsWith('.plex.direct')
+            ? parts[1]
+            : null;
+      }
+
+      final savedHash = hash(saved);
+      final byAddress = found.where((s) => s.connections.any(same)).toList();
+      if (byAddress.length == 1) return byAddress.single;
+      final byHash = savedHash == null
+          ? const <PlexServer>[]
+          : found
+                .where((s) => s.connections.any((u) => hash(u) == savedHash))
+                .toList();
+      if (byHash.length == 1) return byHash.single;
+    }
+    String? token;
+    try {
+      token = await manager.storedSecret(id);
+    } catch (_) {
+      token = null; // Nothing saved to compare with.
+    }
+    final byToken = found.where((s) => s.token == token).toList();
+    return byToken.length == 1 ? byToken.single : null;
   }
 
   Future<bool> disconnectCloud() async {
@@ -912,6 +979,9 @@ class SourceFormController extends ChangeNotifier {
     _analytics.detail(_kind.name, 'authorization', field: 'account');
     final generation = ++_loginGeneration;
     final previousStatus = _cloudAuthStatus;
+    final previousTokens = _cloudTokens;
+    final previousAccount = (_cloudAccountName, username.text);
+    final previousFolder = (_cloudRootId, _cloudDriveId, _cloudFolderName);
     _busy = true;
     _authorizing = true;
     _cloudAuthStatus = CloudAuthStatus.authorizing;
@@ -931,29 +1001,33 @@ class SourceFormController extends ChangeNotifier {
       }
       _cloudTokens = tokens;
       _cloudParents.clear();
-      // A drive shared through a Space keeps its folder when this device
-      // signs in to the same account; another account starts at its root.
-      if (initial?.hasSecret == false && _cloudRootId.isNotEmpty) {
+      // The same account keeps its folder. OneDrive and Google Drive refuse a
+      // saved drive of another account; Dropbox has no such id, so there the
+      // folder itself has to open.
+      var keptFolder = false;
+      if (_cloudRootId.isNotEmpty) {
         try {
           await _loadCloudFolders();
-          _cloudAuthStatus = CloudAuthStatus.authorized;
-          _cloudJustAuthorized = true;
-          _analytics.detail(
-            _kind.name,
-            'authorization',
-            field: 'account',
-            status: 'success',
-          );
-          return;
-        } on PluginException {
+          keptFolder = true;
+        } on PluginException catch (error) {
           if (_disposed || generation != _loginGeneration) return;
+          // Being offline says nothing about the account: keep the folder.
+          if (!const {
+            'authRequired',
+            'permissionDenied',
+            'notFound',
+          }.contains(error.code)) {
+            rethrow;
+          }
         }
       }
-      _cloudRootId = '';
-      _cloudDriveId = '';
-      await _loadCloudFolders();
+      if (!keptFolder) {
+        _cloudRootId = '';
+        _cloudDriveId = '';
+        await _loadCloudFolders();
+      }
       _cloudAuthStatus = CloudAuthStatus.authorized;
-      _cloudJustAuthorized = true;
+      _cloudJustAuthorized = !keptFolder;
       _analytics.detail(
         _kind.name,
         'authorization',
@@ -962,6 +1036,12 @@ class SourceFormController extends ChangeNotifier {
       );
     } catch (error) {
       if (!_disposed && generation == _loginGeneration) {
+        _cloudTokens = previousTokens;
+        _cloudAccountName = previousAccount.$1;
+        username.text = previousAccount.$2;
+        _cloudRootId = previousFolder.$1;
+        _cloudDriveId = previousFolder.$2;
+        _cloudFolderName = previousFolder.$3;
         _analytics.detail(
           _kind.name,
           'authorization',
@@ -989,6 +1069,46 @@ class SourceFormController extends ChangeNotifier {
     }
   }
 
+  /// Reads the name of the saved folder, so that editing shows where the
+  /// source starts without changing anything.
+  Future<void> loadSavedCloudFolder() async {
+    final saved = initial;
+    final root = _cloudRootId;
+    if (saved == null ||
+        !_kind.oauth ||
+        root.isEmpty ||
+        _cloudAuthStatus != CloudAuthStatus.authorized) {
+      return;
+    }
+    bool current() =>
+        !_disposed && _cloudTokens == null && _cloudRootId == root;
+    CloudFileSource? provider;
+    try {
+      final session = await manager.cloudTokenSession(saved);
+      if (!current()) return;
+      provider = _cloudProvider(session, ownsSession: false);
+      final folder = await provider.root();
+      if (current()) _cloudFolderName = folder.name;
+    } catch (error) {
+      if (current() &&
+          !_busy &&
+          error is PluginException &&
+          error.code == 'authRequired') {
+        _cloudAuthStatus = CloudAuthStatus.expiredOrRevoked;
+      }
+    } finally {
+      await provider?.dispose();
+      _notify();
+    }
+  }
+
+  CloudFileSource _cloudProvider(
+    CloudTokenSession session, {
+    required bool ownsSession,
+  }) =>
+      cloudProviderFactory?.call(_draft(), session, ownsSession: ownsSession) ??
+      manager.createCloudPreview(_draft(), session, ownsSession: ownsSession);
+
   Future<void> _loadCloudFolders() async {
     final shared = _cloudTokens == null && initial != null;
     if (!shared && _cloudTokens == null) return;
@@ -1003,9 +1123,7 @@ class SourceFormController extends ChangeNotifier {
                 _cloudTokens = next;
               },
             );
-      provider = cloudProviderFactory != null
-          ? cloudProviderFactory!(_draft(), session, ownsSession: !shared)
-          : manager.createCloudPreview(_draft(), session, ownsSession: !shared);
+      provider = _cloudProvider(session, ownsSession: !shared);
       final folder = await provider.root();
       _cloudDriveId = await provider.accountId ?? '';
       final acctName = await provider.accountName;
@@ -1112,7 +1230,9 @@ class SourceFormController extends ChangeNotifier {
         status: found.isEmpty ? 'failed' : 'success',
         reason: found.isEmpty ? 'no_servers' : null,
       );
-      if (found.length == 1) selectDevice(found.single);
+      if (found.length == 1 && address.text.trim().isEmpty) {
+        selectDevice(found.single);
+      }
     } catch (error) {
       if (!_disposed) {
         _devices = const [];
@@ -1148,6 +1268,9 @@ class SourceFormController extends ChangeNotifier {
         status: found.isEmpty ? 'failed' : 'success',
         reason: found.isEmpty ? 'no_servers' : null,
       );
+      if (found.length == 1 && address.text.trim().isEmpty) {
+        _useLanService(found.single);
+      }
     } catch (error) {
       if (!_disposed && gen == _lanSearchGeneration) {
         _lanServices = const [];
@@ -1193,6 +1316,20 @@ class SourceFormController extends ChangeNotifier {
       _busy = false;
       _notify();
     }
+  }
+
+  /// Whether the saved Jellyfin or Emby sign-in may be tried at the address of
+  /// [next]. Another port or path on the same host is the user's own server;
+  /// any other host, a plain connection or a relay needs their word.
+  Future<bool> _mayReuseSignIn(SourceConfig saved, SourceConfig next) async {
+    final from = Uri.parse(saved.address);
+    final to = Uri.parse(next.address);
+    if (from.host.toLowerCase() == to.host.toLowerCase() &&
+        !(from.scheme == 'https' && to.scheme != 'https') &&
+        saved.remote?.proxy == next.remote?.proxy) {
+      return true;
+    }
+    return await confirmReuseSignIn?.call(to.host) ?? false;
   }
 
   /// Tests and saves the connection; true once saved.
@@ -1241,6 +1378,16 @@ class SourceFormController extends ChangeNotifier {
       stage = 'validation';
       field = 'address';
       var draft = _draft();
+      // Both fields blank means guest access, also for a source that had an
+      // account: the saved password goes with it.
+      guest =
+          guest ||
+          _kind.optionalCredential &&
+              _kind != SourceKind.s3 &&
+              _preset == null &&
+              draft.username.isEmpty &&
+              password.text.isEmpty &&
+              (password.hasStored || initial?.username.isNotEmpty == true);
       if (guest) draft = draft.copyWith(username: '', hasSecret: false);
       switch (_kind) {
         case SourceKind.onedrive ||
@@ -1281,23 +1428,46 @@ class SourceFormController extends ChangeNotifier {
           await testConnection(draft, secret);
         case SourceKind.jellyfin || SourceKind.emby:
           final initial = _saved ?? this.initial;
-          final reauthenticate =
+          final newAccount =
               initial == null ||
               !initial.hasSecret ||
               password.text.isNotEmpty ||
-              draft.username != initial.username ||
-              draft.address != initial.address ||
-              draft.remote?.proxy != initial.remote?.proxy;
-          if (reauthenticate) {
+              draft.username != initial.username;
+          final moved =
+              draft.address != initial?.address ||
+              draft.remote?.proxy != initial?.remote?.proxy;
+          var signedIn = !newAccount && !moved;
+          if (!newAccount && moved && await _mayReuseSignIn(initial, draft)) {
+            if (_disposed) return false;
+            try {
+              await testConnection(draft, '');
+              signedIn = true;
+            } on PluginException catch (error) {
+              // Not the server that issued it: sign in there instead.
+              if (error.code != 'authRequired') rethrow;
+            }
+          }
+          if (_disposed) return false;
+          if (signedIn && moved) break;
+          if (!signedIn) {
             stage = 'authorization';
             field = null;
-            final session = await signIn.jellyfin(
-              manager.withRemoteRoute(draft),
-              password.text,
-            );
-            _analytics.detail(sourceType, stage, status: 'success');
-            draft = draft.copyWith(userId: session.userId, clearExpiry: true);
-            secret = session.token;
+            try {
+              final session = await signIn.jellyfin(
+                manager.withRemoteRoute(draft),
+                password.text,
+              );
+              _analytics.detail(sourceType, stage, status: 'success');
+              draft = draft.copyWith(userId: session.userId, clearExpiry: true);
+              secret = session.token;
+            } on PluginException catch (error) {
+              if (newAccount || error.code != 'authRequired') rethrow;
+              field = 'password';
+              throw PluginException(
+                'authRequired',
+                appStrings.errPasswordForNewAddress,
+              );
+            }
           }
           await testConnection(draft, secret);
         case SourceKind.plex:

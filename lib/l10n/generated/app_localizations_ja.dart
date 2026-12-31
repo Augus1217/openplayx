@@ -693,6 +693,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get pickFolderFailed => 'フォルダーを選択できませんでした。もう一度お試しください。';
 
   @override
+  String get pickFolderUnavailable =>
+      'このデバイスにはシステムのフォルダー選択画面がないため、ローカルフォルダーを追加できません。別の種類のソースをご利用ください。';
+
+  @override
   String get openBrowserFailed => 'ブラウザを開けませんでした。サインイン用リンクからもう一度お試しください。';
 
   @override
@@ -3225,7 +3229,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get errConfigUnknownFields => '構成に不明なフィールドが含まれているため、元の構成を保持する必要があります。';
 
   @override
-  String get errRemoteKinds => 'リモートアクセスは現在、Jellyfin、Emby、Plex、SMBに対応しています。';
+  String get errRemoteKinds =>
+      'リモートアクセスはJellyfin、Emby、Plex、SMB、WebDAV、SFTPに対応しています。';
 
   @override
   String get errRemoteProtocolMismatch =>
@@ -3579,6 +3584,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get errSourceUnreachable => 'メディアソースにアクセスできません。アドレス、権限、認証情報を確認してください。';
 
   @override
+  String get errSourceBusy => 'メディアソースが混み合っているか、リクエストが多すぎます。しばらくしてから再試行してください。';
+
+  @override
+  String get errCloudQuota =>
+      'クラウドドライブのダウンロードまたはアクセスの上限に達しました。数時間後または明日、もう一度お試しください。';
+
+  @override
   String get errInvalidPaging => 'ページ指定のパラメーターが無効です。';
 
   @override
@@ -3781,6 +3793,10 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get errRemoteOutsideEndpoint => 'リクエストが、許可されたサービスエンドポイントの範囲外です。';
+
+  @override
+  String get errRemoteRedirectElsewhere =>
+      'このファイルはリモートアクセスでは再生できません。サーバーが別のサイトへ転送しています。自宅のネットワークに接続して再生してください。';
 
   @override
   String get errRemoteCertMismatch => 'サービスの証明書が、ペアリング済みの識別情報と一致しません。';
@@ -4759,7 +4775,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get cloudDisconnectHelp =>
-      'このデバイスの認証情報を消去し、クラウドへのリクエストを停止します。プラットフォーム側の許可を取り消すには、MicrosoftまたはDropboxアカウントの権限ページでもこのアプリを削除してください。';
+      'このソースとライブラリの記録、このデバイスのサインイン情報を削除します。再生中の場合は停止しますが、ドライブ内のファイルはそのまま残ります。プラットフォーム側の許可を取り消すには、MicrosoftまたはDropboxアカウントの権限ページでもこのアプリを削除してください。';
 
   @override
   String get plSwitchToLandscape => '横向きに切り替え';
@@ -5211,7 +5227,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get connectorSourceRemoteOnlyHelp =>
-      'このサービスは現在、リモートアクセスを使用しています。SMBをLANに切り替えるには、対応する安全なローカル通信経路が必要です。';
+      'このサービスにはリモート接続でアクセスします。ローカルネットワークへの切り替えはありません。';
 
   @override
   String get connectorSourcePending => '未接続';
@@ -6886,6 +6902,25 @@ class AppLocalizationsJa extends AppLocalizations {
   String get sourceAccountAndPassword => 'ユーザー名とパスワード';
 
   @override
+  String sourceReuseSignInTitle(String host) {
+    return '保存済みのサインインで$hostに接続しますか？';
+  }
+
+  @override
+  String get sourceReuseSignInHelp =>
+      'アドレスが別のホストに変わったか、接続方法が変わりました。ご自身のサーバーであれば、現在のサインインをそのまま使えます。確信がない場合は、パスワードを入力し直してください。';
+
+  @override
+  String get sourceReuseSignInUse => 'サインインをそのまま使う';
+
+  @override
+  String get sourceReuseSignInAgain => 'パスワードを入力';
+
+  @override
+  String get errPasswordForNewAddress =>
+      'このアドレスで使える保存済みのサインインがありません。パスワードを入力してから接続してください。';
+
+  @override
   String get sourceGuestAccess => 'ゲストアクセス';
 
   @override
@@ -7682,15 +7717,15 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get cloudDisconnectHelpOneDrive =>
-      'このデバイスの認証情報を消去し、OneDriveへのリクエストを停止します。許可を取り消すには、Microsoftアカウントの権限ページでもこのアプリを削除してください。';
+      'このソースとライブラリの記録、このデバイスのサインイン情報を削除します。再生中の場合は停止しますが、ドライブ内のファイルはそのまま残ります。許可を取り消すには、Microsoftアカウントの権限ページでもこのアプリを削除してください。';
 
   @override
   String get cloudDisconnectHelpGoogleDrive =>
-      'このデバイスの認証情報を消去し、Google Driveへのリクエストを停止します。許可を取り消すには、Googleアカウントの権限設定からもこのアプリを削除してください。';
+      'このソースとライブラリの記録、このデバイスのサインイン情報を削除します。再生中の場合は停止しますが、ドライブ内のファイルはそのまま残ります。許可を取り消すには、Googleアカウントの権限設定からもこのアプリを削除してください。';
 
   @override
   String get cloudDisconnectHelpDropbox =>
-      'このデバイスの認証情報を消去し、Dropboxへのリクエストを停止します。許可を取り消すには、Dropboxの「接続済みアプリ」の設定からもこのアプリを削除してください。';
+      'このソースとライブラリの記録、このデバイスのサインイン情報を削除します。再生中の場合は停止しますが、ドライブ内のファイルはそのまま残ります。許可を取り消すには、Dropboxの「接続済みアプリ」の設定からもこのアプリを削除してください。';
 
   @override
   String get cloudAuthStatusUnauthorized => '未認証';

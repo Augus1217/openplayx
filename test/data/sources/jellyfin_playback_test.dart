@@ -17,6 +17,9 @@ void main() {
   late JellyfinPlugin plugin;
   late List<Map<String, dynamic>> negotiations;
   late List<String> stopped;
+
+  /// Conversions ended without a word about the watch state.
+  late List<String> ended;
   late List<(String, Map<String, dynamic>)> reports;
   late String transcodingUrl;
   late int bytesRequested;
@@ -26,6 +29,7 @@ void main() {
   setUp(() async {
     negotiations = [];
     stopped = [];
+    ended = [];
     reports = [];
     bytesRequested = 0;
     hlsRequests = [];
@@ -161,6 +165,11 @@ void main() {
           stopped.add(body['PlaySessionId'] as String);
           reports.add((r.uri.path, Map<String, dynamic>.from(body as Map)));
           r.response.statusCode = 204;
+        case '/base/Videos/ActiveEncodings':
+          expect(r.method, 'DELETE');
+          expect(r.uri.queryParameters['deviceId'], 'jf');
+          ended.add(r.uri.queryParameters['playSessionId']!);
+          r.response.statusCode = 204;
         case '/base/Videos/movie/stream':
         case '/base/Videos/movie/stream.ts':
           bytesRequested++;
@@ -221,7 +230,8 @@ void main() {
       await stream.release();
       await stream.release();
     }
-    expect(stopped, ['session-1', 'session-2']);
+    expect(stopped, isEmpty);
+    expect(ended, ['session-2']);
     expect(bytesRequested, 2);
   });
   test(
@@ -257,7 +267,13 @@ void main() {
     'a stop without any report leaves the server position untouched',
     () async {
       await (await resolve()).release();
-      expect(reports.single.$2.containsKey('PositionTicks'), isFalse);
+      final direct = await resolve();
+      final remux = (await direct.retry())!;
+      await remux.release();
+      await direct.release();
+      // Jellyfin takes a stop without a position for watched to the end.
+      expect(reports, isEmpty);
+      expect(ended, ['session-3']);
     },
   );
 
@@ -277,7 +293,7 @@ void main() {
         ),
       );
       expect(bytesRequested, 0);
-      expect(stopped, ['session-2']);
+      expect(stopped, isEmpty);
       await direct.release();
     },
   );
@@ -287,9 +303,13 @@ void main() {
       final first = await resolve();
       await first.release();
       expect(await first.retry(), isNull);
-      await resolve();
+      final open = await resolve();
+      await open.report(
+        const Duration(seconds: 5),
+        const Duration(seconds: 100),
+      );
       await plugin.dispose();
-      expect(stopped, ['session-1', 'session-2']);
+      expect(stopped, ['session-2']);
     },
   );
   test(
@@ -359,7 +379,7 @@ void main() {
       await lighter.release();
       await smaller.release();
       await direct.release();
-      expect(stopped, ['session-2', 'session-3', 'session-1']);
+      expect(ended, ['session-2', 'session-3']);
     });
 
     test('reaches the player without the credentials', () async {
@@ -420,7 +440,7 @@ void main() {
       await direct.release();
       expect((await get(lighter.uri)).$1, 200);
       await lighter.release();
-      expect(stopped, ['session-1', 'session-2']);
+      expect(ended, ['session-2']);
     });
 
     test('fails and ends its session when the server refuses', () async {
@@ -430,7 +450,7 @@ void main() {
         direct.lighter!(1080),
         throwsA(isA<PluginException>()),
       );
-      expect(stopped, ['session-2']);
+      expect(ended, ['session-2']);
       await direct.release();
     });
 
@@ -447,7 +467,7 @@ void main() {
       expect(playlist, contains('main.m3u8?MediaSourceId=uhd&VideoBitrate=5\n'));
       await recovered.release();
       await direct.release();
-      expect(stopped, ['session-2', 'session-1']);
+      expect(ended, ['session-2']);
     });
 
     test('fallback reports unsupported when the server disables transcoding', () async {
@@ -459,7 +479,7 @@ void main() {
           isA<PluginException>().having((e) => e.code, 'code', 'unsupported'),
         ),
       );
-      expect(stopped, ['session-2']);
+      expect(stopped, isEmpty);
       await direct.release();
     });
 

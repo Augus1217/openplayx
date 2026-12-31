@@ -677,6 +677,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pickFolderFailed => '无法选择文件夹，请重试。';
 
   @override
+  String get pickFolderUnavailable => '此设备的系统没有提供文件夹选择器，无法添加本地文件夹。请改用其他类型的来源。';
+
+  @override
   String get openBrowserFailed => '无法打开浏览器，请点击登录链接重试。';
 
   @override
@@ -3182,7 +3185,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get errConfigUnknownFields => '配置包含未知字段，原始配置必须保留。';
 
   @override
-  String get errRemoteKinds => '当前远程访问支持 Jellyfin、Emby、Plex 和 SMB。';
+  String get errRemoteKinds => '远程访问支持 Jellyfin、Emby、Plex、SMB、WebDAV 和 SFTP。';
 
   @override
   String get errRemoteProtocolMismatch => '远程服务协议不匹配；SMB 当前仅支持远程模式。';
@@ -3526,6 +3529,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get errSourceUnreachable => '无法访问媒体源，请检查地址、权限和凭据。';
 
   @override
+  String get errSourceBusy => '媒体源繁忙或请求过多，请稍后重试。';
+
+  @override
+  String get errCloudQuota => '已达到云盘的下载或访问额度，请过几小时或明天再试。';
+
+  @override
   String get errInvalidPaging => '无效的分页参数。';
 
   @override
@@ -3716,6 +3725,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get errRemoteOutsideEndpoint => '请求超出已授权的服务端点。';
+
+  @override
+  String get errRemoteRedirectElsewhere =>
+      '远程访问时无法播放此文件：服务器把它转到了其他网站。请连接家中网络后播放。';
 
   @override
   String get errRemoteCertMismatch => '服务证书与已配对身份不匹配。';
@@ -4679,7 +4692,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get cloudDisconnectHelp =>
-      '清除本地凭据并停止云盘请求。还需在微软或 Dropbox 账号权限页面移除此应用，以解除平台授权。';
+      '移除这个来源及其影视库记录，并清除本机的登录状态；正在播放的内容会停止，云盘里的文件不受影响。还需在微软或 Dropbox 账号权限页面移除此应用，以解除平台授权。';
 
   @override
   String get plSwitchToLandscape => '切换到横屏';
@@ -5106,8 +5119,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get connectorSourceLoginHelp => '填写媒体服务的账号；服务支持访客访问时，用户名和密码均可留空。';
 
   @override
-  String get connectorSourceRemoteOnlyHelp =>
-      '此服务目前使用远程连接。SMB 局域网切换需要受支持的安全本地通道。';
+  String get connectorSourceRemoteOnlyHelp => '此服务通过远程连接访问，不提供局域网切换。';
 
   @override
   String get connectorSourcePending => '待连接';
@@ -6703,6 +6715,24 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sourceAccountAndPassword => '账号和密码';
 
   @override
+  String sourceReuseSignInTitle(String host) {
+    return '用已保存的登录连接 $host？';
+  }
+
+  @override
+  String get sourceReuseSignInHelp =>
+      '地址换成了另一台主机，或连接方式变了。确认它仍是你自己的服务器后，可以直接沿用原来的登录；不确定时请重新输入密码。';
+
+  @override
+  String get sourceReuseSignInUse => '沿用原来的登录';
+
+  @override
+  String get sourceReuseSignInAgain => '重新输入密码';
+
+  @override
+  String get errPasswordForNewAddress => '这个地址没有可沿用的登录，请输入密码后再连接。';
+
+  @override
   String get sourceGuestAccess => '访客访问';
 
   @override
@@ -7467,15 +7497,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get cloudDisconnectHelpOneDrive =>
-      '清除本地凭据并停止 OneDrive 请求。还需在微软账号权限页面移除此应用，以解除平台授权。';
+      '移除这个来源及其影视库记录，并清除本机的登录状态；正在播放的内容会停止，云盘里的文件不受影响。还需在微软账号权限页面移除此应用，以解除平台授权。';
 
   @override
   String get cloudDisconnectHelpGoogleDrive =>
-      '清除本地凭据并停止 Google Drive 请求。还需在 Google 账号权限页面移除此应用，以解除平台授权。';
+      '移除这个来源及其影视库记录，并清除本机的登录状态；正在播放的内容会停止，云盘里的文件不受影响。还需在 Google 账号权限页面移除此应用，以解除平台授权。';
 
   @override
   String get cloudDisconnectHelpDropbox =>
-      '清除本地凭据并停止 Dropbox 请求。还需在 Dropbox「已连接的应用」设置中移除此应用，以解除平台授权。';
+      '移除这个来源及其影视库记录，并清除本机的登录状态；正在播放的内容会停止，云盘里的文件不受影响。还需在 Dropbox「已连接的应用」设置中移除此应用，以解除平台授权。';
 
   @override
   String get cloudAuthStatusUnauthorized => '未授权';
@@ -9083,6 +9113,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get pickFolderFailed => '无法选择文件夹，请重试。';
 
   @override
+  String get pickFolderUnavailable => '此设备的系统没有提供文件夹选择器，无法添加本地文件夹。请改用其他类型的来源。';
+
+  @override
   String get openBrowserFailed => '无法打开浏览器，请点击登录链接重试。';
 
   @override
@@ -11588,7 +11621,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get errConfigUnknownFields => '配置包含未知字段，原始配置必须保留。';
 
   @override
-  String get errRemoteKinds => '当前远程访问支持 Jellyfin、Emby、Plex 和 SMB。';
+  String get errRemoteKinds => '远程访问支持 Jellyfin、Emby、Plex、SMB、WebDAV 和 SFTP。';
 
   @override
   String get errRemoteProtocolMismatch => '远程服务协议不匹配；SMB 当前仅支持远程模式。';
@@ -11932,6 +11965,12 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get errSourceUnreachable => '无法访问媒体源，请检查地址、权限和凭据。';
 
   @override
+  String get errSourceBusy => '媒体源繁忙或请求过多，请稍后重试。';
+
+  @override
+  String get errCloudQuota => '已达到云盘的下载或访问额度，请过几小时或明天再试。';
+
+  @override
   String get errInvalidPaging => '无效的分页参数。';
 
   @override
@@ -12122,6 +12161,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get errRemoteOutsideEndpoint => '请求超出已授权的服务端点。';
+
+  @override
+  String get errRemoteRedirectElsewhere =>
+      '远程访问时无法播放此文件：服务器把它转到了其他网站。请连接家中网络后播放。';
 
   @override
   String get errRemoteCertMismatch => '服务证书与已配对身份不匹配。';
@@ -13085,7 +13128,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get cloudDisconnectHelp =>
-      '清除本地凭据并停止云盘请求。还需在微软或 Dropbox 账号权限页面移除此应用，以解除平台授权。';
+      '移除这个来源及其影视库记录，并清除本机的登录状态；正在播放的内容会停止，云盘里的文件不受影响。还需在微软或 Dropbox 账号权限页面移除此应用，以解除平台授权。';
 
   @override
   String get plSwitchToLandscape => '切换到横屏';
@@ -13512,8 +13555,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get connectorSourceLoginHelp => '填写媒体服务的账号；服务支持访客访问时，用户名和密码均可留空。';
 
   @override
-  String get connectorSourceRemoteOnlyHelp =>
-      '此服务目前使用远程连接。SMB 局域网切换需要受支持的安全本地通道。';
+  String get connectorSourceRemoteOnlyHelp => '此服务通过远程连接访问，不提供局域网切换。';
 
   @override
   String get connectorSourcePending => '待连接';
@@ -15109,6 +15151,24 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get sourceAccountAndPassword => '账号和密码';
 
   @override
+  String sourceReuseSignInTitle(String host) {
+    return '用已保存的登录连接 $host？';
+  }
+
+  @override
+  String get sourceReuseSignInHelp =>
+      '地址换成了另一台主机，或连接方式变了。确认它仍是你自己的服务器后，可以直接沿用原来的登录；不确定时请重新输入密码。';
+
+  @override
+  String get sourceReuseSignInUse => '沿用原来的登录';
+
+  @override
+  String get sourceReuseSignInAgain => '重新输入密码';
+
+  @override
+  String get errPasswordForNewAddress => '这个地址没有可沿用的登录，请输入密码后再连接。';
+
+  @override
   String get sourceGuestAccess => '访客访问';
 
   @override
@@ -15873,15 +15933,15 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get cloudDisconnectHelpOneDrive =>
-      '清除本地凭据并停止 OneDrive 请求。还需在微软账号权限页面移除此应用，以解除平台授权。';
+      '移除这个来源及其影视库记录，并清除本机的登录状态；正在播放的内容会停止，云盘里的文件不受影响。还需在微软账号权限页面移除此应用，以解除平台授权。';
 
   @override
   String get cloudDisconnectHelpGoogleDrive =>
-      '清除本地凭据并停止 Google Drive 请求。还需在 Google 账号权限页面移除此应用，以解除平台授权。';
+      '移除这个来源及其影视库记录，并清除本机的登录状态；正在播放的内容会停止，云盘里的文件不受影响。还需在 Google 账号权限页面移除此应用，以解除平台授权。';
 
   @override
   String get cloudDisconnectHelpDropbox =>
-      '清除本地凭据并停止 Dropbox 请求。还需在 Dropbox「已连接的应用」设置中移除此应用，以解除平台授权。';
+      '移除这个来源及其影视库记录，并清除本机的登录状态；正在播放的内容会停止，云盘里的文件不受影响。还需在 Dropbox「已连接的应用」设置中移除此应用，以解除平台授权。';
 
   @override
   String get cloudAuthStatusUnauthorized => '未授权';
@@ -17487,6 +17547,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get pickFolderFailed => '無法選擇資料夾，請重試。';
+
+  @override
+  String get pickFolderUnavailable => '此裝置的系統沒有提供資料夾選擇器，無法新增本機資料夾。請改用其他類型的來源。';
 
   @override
   String get openBrowserFailed => '無法開啟瀏覽器，請點選登入連結重試。';
@@ -19995,7 +20058,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get errConfigUnknownFields => '設定包含未知欄位，原始設定必須保留。';
 
   @override
-  String get errRemoteKinds => '目前遠端存取支援 Jellyfin、Emby、Plex 和 SMB。';
+  String get errRemoteKinds => '遠端存取支援 Jellyfin、Emby、Plex、SMB、WebDAV 和 SFTP。';
 
   @override
   String get errRemoteProtocolMismatch => '遠端服務協定不相符；SMB 目前僅支援遠端模式。';
@@ -20339,6 +20402,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get errSourceUnreachable => '無法存取媒體來源，請檢查位址、權限和憑證。';
 
   @override
+  String get errSourceBusy => '媒體來源忙碌或請求過多，請稍後重試。';
+
+  @override
+  String get errCloudQuota => '已達到雲端硬碟的下載或存取額度，請過幾小時或明天再試。';
+
+  @override
   String get errInvalidPaging => '無效的分頁參數。';
 
   @override
@@ -20529,6 +20598,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get errRemoteOutsideEndpoint => '請求超出已授權的服務端點。';
+
+  @override
+  String get errRemoteRedirectElsewhere =>
+      '遠端存取時無法播放此檔案：伺服器把它轉到了其他網站。請連接家中網路後播放。';
 
   @override
   String get errRemoteCertMismatch => '服務憑證與已配對身分不相符。';
@@ -21492,7 +21565,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get cloudDisconnectHelp =>
-      '清除本機憑證並停止雲端硬碟請求。還需在 Microsoft 或 Dropbox 帳號權限頁面移除此應用程式，以解除平台授權。';
+      '移除這個來源及其影視庫記錄，並清除本機的登入狀態；正在播放的內容會停止，雲端硬碟裡的檔案不受影響。還需在 Microsoft 或 Dropbox 帳號權限頁面移除此應用程式，以解除平台授權。';
 
   @override
   String get plSwitchToLandscape => '切換到橫向';
@@ -21919,8 +21992,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get connectorSourceLoginHelp => '填寫媒體服務帳號；服務支援訪客存取時，使用者名稱和密碼均可留空。';
 
   @override
-  String get connectorSourceRemoteOnlyHelp =>
-      '此服務目前使用遠端連線。SMB 區域網路切換需要受支援的安全區域網路通道。';
+  String get connectorSourceRemoteOnlyHelp => '此服務透過遠端連線存取，不提供區域網路切換。';
 
   @override
   String get connectorSourcePending => '待連線';
@@ -23517,6 +23589,24 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get sourceAccountAndPassword => '帳號和密碼';
 
   @override
+  String sourceReuseSignInTitle(String host) {
+    return '用已儲存的登入連線至 $host？';
+  }
+
+  @override
+  String get sourceReuseSignInHelp =>
+      '位址換成了另一台主機，或連線方式變了。確認它仍是你自己的伺服器後，可以直接沿用原來的登入；不確定時請重新輸入密碼。';
+
+  @override
+  String get sourceReuseSignInUse => '沿用原來的登入';
+
+  @override
+  String get sourceReuseSignInAgain => '重新輸入密碼';
+
+  @override
+  String get errPasswordForNewAddress => '這個位址沒有可沿用的登入，請輸入密碼後再連線。';
+
+  @override
   String get sourceGuestAccess => '訪客存取';
 
   @override
@@ -24282,15 +24372,15 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get cloudDisconnectHelpOneDrive =>
-      '清除本機憑證並停止 OneDrive 請求。還需在 Microsoft 帳號權限頁面移除此應用程式，以解除平台授權。';
+      '移除這個來源及其影視庫記錄，並清除本機的登入狀態；正在播放的內容會停止，雲端硬碟裡的檔案不受影響。還需在 Microsoft 帳號權限頁面移除此應用程式，以解除平台授權。';
 
   @override
   String get cloudDisconnectHelpGoogleDrive =>
-      '清除本機憑證並停止 Google Drive 請求。還需在 Google 帳號權限頁面移除此應用程式，以解除平台授權。';
+      '移除這個來源及其影視庫記錄，並清除本機的登入狀態；正在播放的內容會停止，雲端硬碟裡的檔案不受影響。還需在 Google 帳號權限頁面移除此應用程式，以解除平台授權。';
 
   @override
   String get cloudDisconnectHelpDropbox =>
-      '清除本機憑證並停止 Dropbox 請求。還需在 Dropbox「已連結的應用程式」設定中移除此應用程式，以解除平台授權。';
+      '移除這個來源及其影視庫記錄，並清除本機的登入狀態；正在播放的內容會停止，雲端硬碟裡的檔案不受影響。還需在 Dropbox「已連結的應用程式」設定中移除此應用程式，以解除平台授權。';
 
   @override
   String get cloudAuthStatusUnauthorized => '未授權';

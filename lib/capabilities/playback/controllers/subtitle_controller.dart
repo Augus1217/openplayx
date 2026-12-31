@@ -5,11 +5,14 @@ import 'package:flutter/foundation.dart';
 import 'package:openplayx_playback/playback.dart';
 
 import '../../../core/capabilities/source_capability.dart';
+import '../../../core/capabilities/source_subtitle.dart';
 import '../../speech/recognized_subtitles.dart';
+import '../models/source_subtitle_file.dart';
 import '../models/subtitle_choice.dart';
 import '../models/subtitle_language.dart';
 import '../models/subtitle_state.dart';
 import 'player_attempt.dart';
+import 'source_subtitle_files.dart';
 
 /// Remembers the chosen subtitle of the current resource across sessions.
 abstract class SubtitleChoiceStore {
@@ -48,7 +51,16 @@ class SubtitleController extends ChangeNotifier {
     this.repository,
     this.choices,
     List<String> Function()? preferredLanguages,
-  }) : preferredLanguages = preferredLanguages ?? systemLanguages;
+    SourceSubtitleList? Function()? sourceSubtitles,
+    Future<Map<String, int>?> Function()? loadedFiles,
+  }) : preferredLanguages = preferredLanguages ?? systemLanguages,
+       _source = SourceSubtitleFiles(
+         sourceSubtitles ?? () => null,
+         loadedFiles ?? () => loadedSubtitleFiles(backend),
+       );
+
+  /// Subtitles that the source keeps beside the media.
+  final SourceSubtitleFiles _source;
 
   /// The system's preferred languages, most preferred first.
   static List<String> systemLanguages() => [
@@ -134,7 +146,16 @@ class SubtitleController extends ChangeNotifier {
               isForced: t.isForced,
             ),
         for (final a in _attachments)
-          if (a.source is ExternalSubtitle) attachment(a),
+          if (a.source is ExternalSubtitle && a.source is! SourceSubtitleFile)
+            attachment(a),
+        for (final file in _source.files)
+          if (_attachment(SourceSubtitleFile.keyOf(file.subtitle))
+              case final a?)
+            file.option(playerId: a.playerId, added: true)
+          else if (!_source.playerTracks.containsKey(
+            SourceSubtitleFile.keyOf(file.subtitle),
+          ))
+            file.option(),
         for (final s in _saved)
           if (_attachment(SubtitleOption.recognizedKey(s.bindingId))
               case final a?)
@@ -186,6 +207,19 @@ class SubtitleController extends ChangeNotifier {
     _absorb(tracks);
     _saved = saved;
     _publish();
+    // Again after a failure, once the start is over.
+    if (_sourceAsked) unawaited(_listSource());
+  }
+
+  /// Set once the media plays: listing must not slow down its start.
+  bool _sourceAsked = false;
+
+  Future<bool> _listSource() async {
+    if (!backend.supportsExternalSubtitles) return false;
+    final media = _media, before = _source.files;
+    if (!await _source.list() || _stale(media)) return false;
+    if (!identical(before, _source.files)) _publish();
+    return true;
   }
 
   /// Saved recognised subtitles of the current resource, newest first.
@@ -268,7 +302,52 @@ class SubtitleController extends ChangeNotifier {
 
   /// Shows the option [key]: switches to its track, loading a recognised
   /// subtitle into the player the first time.
-  Future<bool> choose(String key) => _enqueue(() async {
+  Future<bool> choose(String key) {
+    if (_state.option(key)?.source case final SourceSubtitleFile file
+        when _attachment(key) == null) {
+      return _chooseSource(key, file);
+    }
+    return _choose(key);
+  }
+
+  /// Reads the file before its turn, so that it holds up no other command.
+  Future<bool> _chooseSource(
+    String key,
+    SourceSubtitleFile file, {
+    bool automatic = false,
+  }) async {
+    final request = ++_request, media = _media;
+    var read = false;
+    Future<void> fetch() async {
+      try {
+        await _source.fetch(file);
+        read = true;
+      } catch (_) {
+        // Leaving the media ends the request, which is no failure.
+        if (!_stale(media)) rethrow;
+      }
+    }
+
+    file.reading = true;
+    _publish();
+    // Nobody asked for an automatic one, so its failure is not shown.
+    await (automatic ? fetch().catchError((Object _) {}) : attempt(fetch));
+    file.reading = false;
+    if (_stale(media)) return false;
+    _publish();
+    if (!read || request != _request) return false;
+    return _enqueue(() async {
+      final ok = await _attach(_Attachment(key, file.file, file), media);
+      if (!ok || _stale(media)) return false;
+      _chosen(key, remember: !automatic);
+      return true;
+    });
+  }
+
+  Future<bool> _choose(
+    String key, {
+    bool automatic = false,
+  }) => _enqueue(() async {
     final media = _media;
     final option = _state.option(key);
     if (option == null) return false;
@@ -293,13 +372,13 @@ class SubtitleController extends ChangeNotifier {
       return false;
     }
     if (!ok || _stale(media)) return false;
-    _chosen(key);
+    _chosen(key, remember: !automatic);
     return true;
   });
 
-  void _chosen(String key) {
+  void _chosen(String key, {bool remember = true}) {
     _publish(selection: SubtitleChosen(key), lastChosen: key);
-    if (!_restoring) {
+    if (remember && !_restoring) {
       if (_state.option(key) case final option?) {
         choices?.saveSubtitleChoice(SubtitleChoice.of(option));
       }
@@ -339,7 +418,44 @@ class SubtitleController extends ChangeNotifier {
   /// rather than left to the player, so engines agree and the panel shows
   /// it. Players that cannot report the flags keep their own pick, which
   /// for libVLC is the flagged track. Automatic picks are not remembered.
+  ///
+  /// The subtitles of the source are asked for last, as the media already
+  /// plays, and replace an automatic pick they are better than.
   Future<bool> restore() async {
+    _automatic = null;
+    final shown = await _restoreOwn();
+    final request = _request, media = _media;
+    _sourceAsked = true;
+    if (!await _listSource() ||
+        _stale(media) ||
+        request != _request ||
+        _automatic == null) {
+      return shown;
+    }
+    final key = _source.pick(
+      _state,
+      choice: choices?.loadSubtitleChoice(),
+      languages: _automatic!,
+      onlyChoice: defaultLanguage == 'off',
+    );
+    if (key == null) return shown;
+    return switch (_state.option(key)?.source) {
+          final SourceSubtitleFile file => await _chooseSource(
+            key,
+            file,
+            automatic: true,
+          ),
+          null => false,
+          _ => await _choose(key, automatic: true),
+        } ||
+        shown;
+  }
+
+  /// The languages of the last automatic pick; null when the subtitle was
+  /// remembered or is off by default.
+  List<String>? _automatic;
+
+  Future<bool> _restoreOwn() async {
     if (_state.selection is! SubtitleDefault) return false;
     final choice = choices?.loadSubtitleChoice();
     final media = _media;
@@ -372,8 +488,14 @@ class SubtitleController extends ChangeNotifier {
       if (remembered != null) return await choose(remembered.key);
       // A remembered language this media lacks goes to the flags directly.
       if (choice is SubtitleRuleChoice && choice.rule['language'] != null) {
+        _automatic = ['${choice.rule['language']}'];
         return await _chooseAutomatically(languages: const []);
       }
+      _automatic = switch (defaultLanguage) {
+        'off' => choice is SourceSubtitleChoice ? const [] : null,
+        'system' => preferredLanguages(),
+        final language => [language],
+      };
       return switch (defaultLanguage) {
         'off' => await turnOff(),
         'system' => await _chooseAutomatically(languages: preferredLanguages()),
@@ -481,6 +603,9 @@ class SubtitleController extends ChangeNotifier {
     _saved = const [];
     _seen.clear();
     _attachments.clear();
+    _source.reset();
+    _sourceAsked = false;
+    _automatic = null;
     if (_disposed) return;
     _state = const SubtitleState();
     notifyListeners();
@@ -489,6 +614,7 @@ class SubtitleController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _source.reset();
     unawaited(_changes?.cancel());
     super.dispose();
   }

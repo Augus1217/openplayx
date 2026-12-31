@@ -12,6 +12,7 @@ import '../../data/sources/android_saf_access.dart';
 import '../sources/source_manager.dart';
 import 'providers/nfo_metadata_plugin.dart';
 import '../library/library_service.dart';
+import '../library/scan_paths.dart';
 import 'media_name_parser.dart';
 import '../../l10n/l10n.dart';
 
@@ -98,7 +99,9 @@ class MetadataService {
     return const MediaNameParser().parse(
       name,
       kind: known,
-      path: files.firstOrNull?['item'] as String?,
+      path: files.isEmpty
+          ? null
+          : evidencePath(name, resourcePath(files.first)),
     );
   }
 
@@ -108,13 +111,13 @@ class MetadataService {
   String? extraHost(String media) {
     final file = library.resources(media).firstOrNull;
     if (file == null) return null;
-    final item = file['item'] as String;
-    final folder = MediaNameParser.hostFolder(item);
+    final path = resourcePath(file);
+    final folder = path == null ? null : MediaNameParser.hostFolder(path);
     if (folder == null) return null;
     final rows = library.db.select(
-      '''SELECT r.media_id,r.item,r.name FROM resources r JOIN memberships m ON m.media_id=r.media_id
-      WHERE r.source=? AND substr(r.item,1,?)=? AND r.media_id<>? LIMIT 3001''',
-      [file['source'], folder.length + 1, '$folder/', media],
+      '''SELECT r.media_id,$resourcePathSql AS item,r.name FROM resources r JOIN memberships m ON m.media_id=r.media_id
+      WHERE r.source=? AND substr($resourcePathSql,1,length(?))=? AND r.media_id<>? LIMIT 3001''',
+      [file['source'], '$folder/', '$folder/', media],
     );
     if (rows.isEmpty || rows.length > 3000) return null;
     const parser = MediaNameParser();
@@ -156,16 +159,15 @@ class MetadataService {
   /// so its owning title may become identifiable later.
   bool extraHostPending(String media) {
     final file = library.resources(media).firstOrNull;
-    final folder = file == null
-        ? null
-        : MediaNameParser.hostFolder(file['item'] as String);
+    final path = file == null ? null : resourcePath(file);
+    final folder = path == null ? null : MediaNameParser.hostFolder(path);
     if (folder == null) return false;
     return library.db
         .select(
           '''SELECT 1 FROM resources r JOIN metadata_queue q ON q.media_id=r.media_id
-      WHERE r.source=? AND substr(r.item,1,?)=? AND r.media_id<>?
+      WHERE r.source=? AND substr($resourcePathSql,1,length(?))=? AND r.media_id<>?
         AND q.state IN ('queued','running') LIMIT 1''',
-          [file!['source'], folder.length + 1, '$folder/', media],
+          [file!['source'], '$folder/', '$folder/', media],
         )
         .isNotEmpty;
   }

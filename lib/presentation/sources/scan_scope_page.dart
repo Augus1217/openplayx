@@ -16,15 +16,20 @@ import '../shared/components/media/content_row.dart';
 import '../shared/foundations/tokens/app_metrics.dart';
 import '../shared/foundations/tokens/app_spacing.dart';
 import '../shared/foundations/icons/app_icons.dart';
+import 'file_source_path.dart';
 
 /// Result returned by [ScanScopePage]: either a newly chosen [entry] to import,
 /// or an existing [reused] file source when the user chooses to reuse an
 /// overlapping folder instead of indexing it again.
 class ScanScopeSelection {
-  const ScanScopeSelection.entry(this.entry) : reused = null;
-  const ScanScopeSelection.reuse(this.reused) : entry = null;
+  const ScanScopeSelection.entry(this.entry, {this.trail = const []})
+    : reused = null;
+  const ScanScopeSelection.reuse(this.reused) : entry = null, trail = const [];
 
   final SourceEntry? entry;
+
+  /// The folders from the connection down to [entry], itself included.
+  final List<ScopeStep> trail;
   final FileSource? reused;
 }
 
@@ -57,6 +62,9 @@ class _ScanScopePageState extends State<ScanScopePage> {
   int? _next;
   String? _error;
   bool _busy = false;
+  List<ScopeStep> get _trail => [
+    for (final entry in _path) (id: entry.ref.id, name: entry.name),
+  ];
   @override
   void initState() {
     super.initState();
@@ -79,6 +87,9 @@ class _ScanScopePageState extends State<ScanScopePage> {
         BrowseRequest(node: _path.lastOrNull?.ref, offset: more ? _next! : 0),
       );
       final extensions = widget.sources.scanExtensionsFor(widget.source);
+      final config = widget.sources.configs
+          .where((config) => config.id == widget.source)
+          .firstOrNull;
       if (mounted) {
         setState(() {
           _folders = [
@@ -91,8 +102,9 @@ class _ScanScopePageState extends State<ScanScopePage> {
             ...(more ? _files : <SourceEntry>[]),
             ...page.entries.where(
               (e) =>
-                  !e.isFolder &&
-                  (e.isDisc || matchesScanExtension(e.name, extensions)),
+                  isPlayableEntry(config, e, extensions) ||
+                  // A film in several versions: one item, not a folder to scan.
+                  e.isFolder && e.ref.id.startsWith('versions:'),
             ),
           ];
           _next = page.nextOffset;
@@ -114,7 +126,13 @@ class _ScanScopePageState extends State<ScanScopePage> {
         overlap.existing.name ?? connection?.displayName ?? l.rootFolder;
     final existingPath = overlap.existing.isRoot
         ? l.sourceRootFolder
-        : overlap.existing.root!;
+        : readableScopePath(
+                overlap.existing.root!,
+                overlap.existing.rootTrail,
+                connection,
+              ) ??
+              connection?.displayName ??
+              existingName;
     return switch (overlap.kind) {
       ScopeOverlapKind.exact => l.scopeOverlapExact(existingName, existingPath),
       ScopeOverlapKind.coveredByExisting => l.scopeOverlapCoveredBy(
@@ -134,7 +152,7 @@ class _ScanScopePageState extends State<ScanScopePage> {
     SourceConfig? connection,
   ) async {
     if (overlaps.isEmpty) {
-      Navigator.pop(context, ScanScopeSelection.entry(selected));
+      Navigator.pop(context, ScanScopeSelection.entry(selected, trail: _trail));
       return;
     }
     final primary = overlaps.first;
@@ -177,7 +195,7 @@ class _ScanScopePageState extends State<ScanScopePage> {
       Navigator.pop(context, ScanScopeSelection.reuse(primary.existing));
       return;
     }
-    Navigator.pop(context, ScanScopeSelection.entry(selected));
+    Navigator.pop(context, ScanScopeSelection.entry(selected, trail: _trail));
   }
 
   @override
@@ -193,6 +211,7 @@ class _ScanScopePageState extends State<ScanScopePage> {
         widget.library?.detectScopeOverlaps(
           widget.source,
           folder?.ref.id ?? '',
+          rootTrail: _trail,
         ) ??
         const <ScopeOverlap>[];
     final exact = overlaps.firstOrNull;

@@ -5,6 +5,7 @@ import '../../core/diagnostics/playback_startup.dart';
 import '../../data/analytics/failure_reason.dart';
 import '../../data/analytics/playback_startup_reporting.dart';
 import '../../data/remote_access/remote_transport.dart';
+import '../../data/sources/sibling_subtitles.dart';
 
 import '../../core/capabilities/source_capability.dart';
 import '../sources/source_manager.dart';
@@ -55,7 +56,8 @@ class PlaybackLauncher {
   }) async {
     if (ref.instanceId == '@local') {
       if (!await File(ref.id).exists()) throw MediaUnavailable(ref);
-      return PlayableStream(Uri.file(ref.id));
+      final uri = Uri.file(ref.id);
+      return PlayableStream(uri, subtitles: localSubtitles(uri));
     }
     return runZoned(
       () => sources.resolve(ref),

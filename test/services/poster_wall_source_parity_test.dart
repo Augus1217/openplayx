@@ -725,6 +725,8 @@ class _EdgeCaseJellyfinHttp extends SourceHttp {
     String path, {
     required int maxBytes,
     Map<String, String> query = const {},
+    bool subtitle = false,
+    Future<void>? cancelled,
   }) async {
     lastAttachmentPath = path;
     lastAttachmentQuery = query;

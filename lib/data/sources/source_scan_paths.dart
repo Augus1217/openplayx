@@ -21,3 +21,48 @@ extension SourceScanPaths on SourceConfig {
     return root;
   }
 }
+
+/// The folder of a Windows path (`C:\Films\a.mkv`, `\\nas\share\a.mkv`),
+/// null for a drive, a share or another kind of path.
+String? windowsParentPath(String path) {
+  final root = RegExp(r'^(?:[A-Za-z]:[\\/]|\\\\[^\\/]+[\\/][^\\/]+[\\/]?)')
+      .firstMatch(path)?[0];
+  if (root == null) return null;
+  final trimmed = path.replaceFirst(RegExp(r'[\\/]+$'), '');
+  if (trimmed.length <= root.length) return null;
+  final slash = trimmed.lastIndexOf(RegExp(r'[\\/]'));
+  return slash < root.length ? root : trimmed.substring(0, slash);
+}
+
+/// Path of the Android document [uri] below the folder [folder], empty for the
+/// folder itself; null when it lies elsewhere or either is no such address.
+String? androidPathBelow(String folder, String uri) {
+  if (!isAndroidContentUri(folder) || !isAndroidContentUri(uri)) return null;
+  const apart = '\u0000';
+  final path = androidSafRelativePath(folder, uri, fallbackName: apart);
+  return path == apart ? null : path;
+}
+
+/// Folder names of the Android folder [uri], empty for a whole volume or a
+/// provider whose IDs say nothing.
+String androidFolderPath(String uri) {
+  if (uri.trim().toLowerCase().endsWith('%3a') || uri.trim().endsWith(':')) {
+    return '';
+  }
+  final path = androidSafDisplayPath(uri);
+  return RegExp(r'^\d+$').hasMatch(path) ? '' : path;
+}
+
+/// Whether [config] names its files by ID, so a scan has to remember the
+/// folder names itself.
+bool usesOpaqueIds(SourceConfig config) =>
+    config.kind.oauth ||
+    config.kind == SourceKind.local && isAndroidContentUri(config.address);
+
+/// Folder and file names an [item] ID holds, `/`-separated; null when it is
+/// opaque. [name] is the file's own name.
+String? itemPath(String item, String name) {
+  if (isAndroidContentUri(item)) return androidSafDisplayPath(item);
+  final known = item == name || item.contains(RegExp(r'[/\\]'));
+  return known ? item.replaceAll('\\', '/') : null;
+}

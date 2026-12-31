@@ -739,6 +739,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get pickFolderFailed => 'Impossible de choisir un dossier. Réessayez.';
 
   @override
+  String get pickFolderUnavailable =>
+      'Cet appareil n’a pas de sélecteur de dossiers système : impossible d’ajouter un dossier local. Utilisez un autre type de source.';
+
+  @override
   String get openBrowserFailed =>
       'Impossible d’ouvrir le navigateur. Utilisez le lien de connexion pour réessayer.';
 
@@ -3471,7 +3475,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get errRemoteKinds =>
-      'L’accès à distance prend actuellement en charge Jellyfin, Emby, Plex et SMB.';
+      'L’accès à distance prend en charge Jellyfin, Emby, Plex, SMB, WebDAV et SFTP.';
 
   @override
   String get errRemoteProtocolMismatch =>
@@ -3876,6 +3880,14 @@ class AppLocalizationsFr extends AppLocalizations {
       'Impossible d’accéder à la source multimédia. Vérifiez l’adresse, les autorisations et les identifiants.';
 
   @override
+  String get errSourceBusy =>
+      'La source multimédia est occupée ou reçoit trop de requêtes. Réessayez dans un instant.';
+
+  @override
+  String get errCloudQuota =>
+      'Le quota de téléchargement ou d’accès du stockage cloud est épuisé. Réessayez dans quelques heures ou demain.';
+
+  @override
   String get errInvalidPaging => 'Paramètres de pagination non valides.';
 
   @override
@@ -4110,6 +4122,10 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get errRemoteOutsideEndpoint =>
       'La requête est en dehors du point de terminaison de service autorisé.';
+
+  @override
+  String get errRemoteRedirectElsewhere =>
+      'Ce fichier ne peut pas être lu à distance : le serveur le redirige vers un autre site web. Lisez-le sur votre réseau domestique.';
 
   @override
   String get errRemoteCertMismatch =>
@@ -5176,7 +5192,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get cloudDisconnectHelp =>
-      'Efface les identifiants locaux et arrête les requêtes cloud. Retirez aussi cette application des autorisations de votre compte Microsoft ou Dropbox pour révoquer l’accès accordé sur la plateforme.';
+      'Supprime cette source, ses entrées dans la médiathèque et la connexion enregistrée sur cet appareil. La lecture en cours s’arrête ; les fichiers de votre espace cloud restent intacts. Retirez aussi cette application des autorisations de votre compte Microsoft ou Dropbox pour révoquer l’accès accordé sur la plateforme.';
 
   @override
   String get plSwitchToLandscape => 'Passer en mode paysage';
@@ -5660,7 +5676,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get connectorSourceRemoteOnlyHelp =>
-      'Ce service utilise actuellement l’accès à distance. Pour basculer SMB sur le LAN, un transport local sécurisé pris en charge est nécessaire.';
+      'Ce service est accessible par connexion à distance et ne bascule pas vers le réseau local.';
 
   @override
   String get connectorSourcePending => 'Pas encore connecté';
@@ -7425,6 +7441,25 @@ class AppLocalizationsFr extends AppLocalizations {
   String get sourceAccountAndPassword => 'Nom d’utilisateur et mot de passe';
 
   @override
+  String sourceReuseSignInTitle(String host) {
+    return 'Utiliser la connexion enregistrée pour $host ?';
+  }
+
+  @override
+  String get sourceReuseSignInHelp =>
+      'L’adresse mène à un autre hôte, ou le mode de connexion a changé. S’il s’agit toujours de votre propre serveur, vous pouvez garder la connexion actuelle. En cas de doute, saisissez à nouveau le mot de passe.';
+
+  @override
+  String get sourceReuseSignInUse => 'Garder la connexion';
+
+  @override
+  String get sourceReuseSignInAgain => 'Saisir le mot de passe';
+
+  @override
+  String get errPasswordForNewAddress =>
+      'Aucune connexion enregistrée n’est valable à cette adresse. Saisissez le mot de passe, puis connectez-vous.';
+
+  @override
   String get sourceGuestAccess => 'Accès invité';
 
   @override
@@ -8292,15 +8327,15 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get cloudDisconnectHelpOneDrive =>
-      'Efface les identifiants locaux et arrête les requêtes OneDrive. Retirez aussi cette application des autorisations de votre compte Microsoft pour révoquer l’accès accordé sur la plateforme.';
+      'Supprime cette source, ses entrées dans la médiathèque et la connexion enregistrée sur cet appareil. La lecture en cours s’arrête ; les fichiers de votre espace cloud restent intacts. Retirez aussi cette application des autorisations de votre compte Microsoft pour révoquer l’accès accordé sur la plateforme.';
 
   @override
   String get cloudDisconnectHelpGoogleDrive =>
-      'Efface les identifiants locaux et arrête les requêtes Google Drive. Retirez aussi cette application des autorisations de votre compte Google pour révoquer l’accès accordé sur la plateforme.';
+      'Supprime cette source, ses entrées dans la médiathèque et la connexion enregistrée sur cet appareil. La lecture en cours s’arrête ; les fichiers de votre espace cloud restent intacts. Retirez aussi cette application des autorisations de votre compte Google pour révoquer l’accès accordé sur la plateforme.';
 
   @override
   String get cloudDisconnectHelpDropbox =>
-      'Efface les identifiants locaux et arrête les requêtes Dropbox. Retirez aussi cette application dans les réglages « Applications connectées » de Dropbox pour révoquer l’accès accordé sur la plateforme.';
+      'Supprime cette source, ses entrées dans la médiathèque et la connexion enregistrée sur cet appareil. La lecture en cours s’arrête ; les fichiers de votre espace cloud restent intacts. Retirez aussi cette application dans les réglages « Applications connectées » de Dropbox pour révoquer l’accès accordé sur la plateforme.';
 
   @override
   String get cloudAuthStatusUnauthorized => 'Non autorisé';

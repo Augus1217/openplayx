@@ -215,6 +215,7 @@ class LibraryWriteWorker implements LibraryWorkExecutor, LibraryWriter {
                   a['scope'] as String,
                   a['batch'] as String,
                   (a['extensions'] as List).cast<String>(),
+                  folder: a['folder'] as String?,
                 );
               case 'finishScan':
                 service.finishScan(a['scope'] as String, a['batch'] as String);

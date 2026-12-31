@@ -25,8 +25,13 @@ class GoogleDriveSource extends CloudFileSource {
   String? _accountName;
   String? _root;
 
-  Future<void> _initialize() async {
-    if (_account != null) return;
+  Future<void>? _initializing;
+  Future<void> _initialize() =>
+      _initializing ??= _load().catchError((Object error) {
+        _initializing = null;
+        throw error;
+      });
+  Future<void> _load() async {
     final about = await api(
       Uri.https(apiHost, '/drive/v3/about', {
         'fields': 'user(permissionId,displayName,emailAddress)',
@@ -45,7 +50,9 @@ class GoogleDriveSource extends CloudFileSource {
     _accountName = (email != null && email.isNotEmpty)
         ? email
         : (displayName != null && displayName.isNotEmpty ? displayName : null);
-    _root = (await _get('root')).id;
+    final root = await _get('root');
+    rememberItem(root);
+    _root = root.id;
     _account = account;
   }
 
@@ -94,9 +101,7 @@ class GoogleDriveSource extends CloudFileSource {
   @override
   Future<CloudFile> root() async {
     await _initialize();
-    return config.cloudRootId.isEmpty
-        ? metadata(_root!)
-        : metadata(config.cloudRootId);
+    return config.cloudRootId.isEmpty ? item(_root!) : item(config.cloudRootId);
   }
 
   @override
@@ -120,7 +125,7 @@ class GoogleDriveSource extends CloudFileSource {
       Uri.https(apiHost, '/drive/v3/files', {
         'q': "'${_checkId(id)}' in parents and trashed = false",
         'fields': 'nextPageToken,files($_fields)',
-        'pageSize': '200',
+        'pageSize': '1000',
         'orderBy': 'folder,name',
         'spaces': 'drive',
         'pageToken': ?cursor,
@@ -133,6 +138,29 @@ class GoogleDriveSource extends CloudFileSource {
           .map(_entry)
           .toList(),
       result['nextPageToken'] as String?,
+    );
+  }
+
+  /// Drive answers 403 for limits and missing consent as well.
+  @override
+  PluginException failure(int status, String body) {
+    if (status != 403) return super.failure(status, body);
+    bool names(List<String> reasons) =>
+        reasons.any((r) => body.contains('"$r"'));
+    if (names(const ['rateLimitExceeded', 'userRateLimitExceeded'])) {
+      return super.failure(429, body);
+    }
+    if (names(const [
+      'dailyLimitExceeded',
+      'downloadQuotaExceeded',
+      'quotaExceeded',
+    ])) {
+      // Lasts for hours, so it is not worth another attempt.
+      return PluginException('rateLimited', appStrings.errCloudQuota);
+    }
+    return super.failure(
+      names(const ['insufficientPermissions', 'authError']) ? 401 : 403,
+      body,
     );
   }
 

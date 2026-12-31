@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import 'directory_worker.dart';
 
@@ -14,16 +15,19 @@ import 'package:smb_connect/src/exceptions.dart'
     show SmbAuthException, SmbException;
 
 import '../../core/capabilities/source_capability.dart';
+import '../../core/capabilities/source_subtitle.dart';
 import 'source_config.dart';
 import '../remote_access/remote_transport.dart';
 import 'source_schema.dart';
 import 'stream_gateway.dart';
 import 'mp4_index_cache.dart';
+import 'natural_compare.dart';
 import 'video_cache_pool.dart';
 import 'video_cache_session.dart';
 import 'video_read_ahead.dart';
 import 'cached_video_reader.dart';
 import 'cached_file_range.dart';
+import 'resuming_reader.dart';
 import 'playback_warmup.dart';
 import 'disc_directory.dart';
 import 'android_saf_access.dart';
@@ -43,12 +47,7 @@ BrowseResult pageEntries(
   BrowseRequest request, {
   bool sorted = false,
 }) {
-  if (!sorted)
-    entries.sort(
-      (a, b) => a.isFolder != b.isFolder
-          ? (a.isFolder ? -1 : 1)
-          : a.name.toLowerCase().compareTo(b.name.toLowerCase()),
-    );
+  if (!sorted) entries.sort(compareEntries);
   final end = (request.offset + request.limit).clamp(0, entries.length);
   return BrowseResult(
     List.unmodifiable(
@@ -105,8 +104,11 @@ class LocalFolderPlugin
 
   bool get _isSaf => isAndroidContentUri(config.address);
 
+  @visibleForTesting
+  static bool? debugAndroid;
+
   bool get _isLegacyAndroidSharedStorage =>
-      Platform.isAndroid &&
+      (debugAndroid ?? Platform.isAndroid) &&
       (config.address.startsWith('/storage/emulated/') ||
           config.address.startsWith('/sdcard/'));
 
@@ -203,6 +205,32 @@ class LocalFolderPlugin
     return bytes;
   }
 
+  /// Tells a missing or forbidden file apart from a source that is gone:
+  /// a scan passes over the first two and must stop at the last.
+  Future<T> _translated<T>(Future<T> Function() action) async {
+    try {
+      return await action();
+    } on FileSystemException catch (error) {
+      if (error is PathAccessException) {
+        throw PluginException('permissionDenied', appStrings.errPathDenied);
+      }
+      if (error is! PathNotFoundException) rethrow;
+      await _checkRoot();
+      throw PluginException('notFound', appStrings.errFileNotFound);
+    }
+  }
+
+  Future<void> _checkRoot() async {
+    if (await Directory(config.address).exists()) return;
+    // The folder itself is gone, such as on a drive that was unplugged.
+    throw PluginException(
+      'networkUnavailable',
+      appStrings.errSourceUnreachable,
+      retryable: true,
+      reason: 'source_missing',
+    );
+  }
+
   Future<Uri?> _disc(String path) async {
     final uri = await discDirectoryUri(path);
     if (uri == null) return null;
@@ -229,6 +257,7 @@ class LocalFolderPlugin
     final candidate = id ?? root;
     final type = await FileSystemEntity.type(candidate);
     if (type == FileSystemEntityType.notFound) {
+      await _checkRoot();
       throw PluginException('notFound', appStrings.errFileNotFound);
     }
     final resolved = type == FileSystemEntityType.directory
@@ -263,6 +292,10 @@ class LocalFolderPlugin
     if (_isSaf) return _browseSaf(request);
     if (background)
       return (_worker ??= DirectoryWorker(config, '')).browse(request);
+    return _translated(() => _browseFolder(request));
+  }
+
+  Future<BrowseResult> _browseFolder(BrowseRequest request) async {
     final directory = Directory(await _path(request.node?.id));
     final cached = _pages.cached(directory.path, request);
     if (cached != null) return cached;
@@ -285,6 +318,8 @@ class LocalFolderPlugin
           disc = await _disc(file.path);
         } on PluginException {
           continue;
+        } on FileSystemException {
+          // Not readable as a disc; opening the folder reports why.
         }
       }
       entries.add(
@@ -299,9 +334,11 @@ class LocalFolderPlugin
         ),
       );
     }
+    // Without the permission Android shows shared storage as empty. A folder
+    // that only holds subfolders is a normal library.
     if (_isLegacyAndroidSharedStorage &&
         request.node == null &&
-        entries.where((e) => !e.isFolder).isEmpty) {
+        entries.isEmpty) {
       throw PluginException(
         'permissionDenied',
         appStrings.localFolderPermissionDenied,
@@ -317,22 +354,16 @@ class LocalFolderPlugin
   ) async {
     checkOwnership(config.id, request.resource, context);
     if (_isSaf) return _resolveSaf(request);
-    if (!await Directory(config.address).exists()) {
-      // The folder itself is gone, such as on a drive that was unplugged.
-      throw PluginException(
-        'networkUnavailable',
-        appStrings.errSourceUnreachable,
-        retryable: true,
-        reason: 'source_missing',
-      );
-    }
-    final file = File(await _path(request.resource.id));
-    final disc = await _disc(file.path);
-    if (disc != null) return PlayableStream(disc);
-    if (await FileSystemEntity.type(file.path) != FileSystemEntityType.file) {
-      throw PluginException('invalidInput', appStrings.errChooseFile);
-    }
-    return PlayableStream(file.uri);
+    await _checkRoot();
+    return _translated(() async {
+      final file = File(await _path(request.resource.id));
+      final disc = await _disc(file.path);
+      if (disc != null) return PlayableStream(disc);
+      if (await FileSystemEntity.type(file.path) != FileSystemEntityType.file) {
+        throw PluginException('invalidInput', appStrings.errChooseFile);
+      }
+      return PlayableStream(file.uri);
+    });
   }
 
   @override
@@ -344,6 +375,10 @@ class LocalFolderPlugin
     checkOwnership(config.id, ref, context);
     validateAttachment(ref, maxBytes);
     if (_isSaf) return _readAttachmentSaf(ref, maxBytes);
+    return _translated(() => _readFile(ref, maxBytes));
+  }
+
+  Future<List<int>> _readFile(ResourceRef ref, int maxBytes) async {
     final file = File(await _path(ref.id));
     if (await file.length() > maxBytes) {
       throw PluginException('quotaExceeded', appStrings.errAttachmentTooLarge);
@@ -453,6 +488,9 @@ class SmbPlugin
       (file.size, file.lastModified, file.createTime);
   String _memoryPath(String path, VideoCacheFile? disk) =>
       disk == null ? path : '$path#video-pool-${disk.generation}';
+
+  @override
+  bool get preparesPlayback => config.remoteAccess != null;
 
   @override
   Future<void> preparePlayback(
@@ -738,17 +776,13 @@ class SmbPlugin
         );
         try {
           final stream = await dedicated.resolve(request, context);
-          return PlayableStream(
-            stream.uri,
-            playhead: stream.playhead,
-            release: () async {
-              try {
-                await stream.release();
-              } finally {
-                await dedicated.dispose();
-              }
-            },
-          );
+          return stream.withRelease(() async {
+            try {
+              await stream.release();
+            } finally {
+              await dedicated.dispose();
+            }
+          });
         } on PluginException catch (e) {
           await dedicated.dispose();
           if (e.code == 'notFound' || e.code == 'permissionDenied') rethrow;
@@ -770,17 +804,13 @@ class SmbPlugin
           );
       try {
         final stream = await dedicated.resolve(request, context);
-        return PlayableStream(
-          stream.uri,
-          playhead: stream.playhead,
-          release: () async {
-            try {
-              await stream.release();
-            } finally {
-              await dedicated.dispose();
-            }
-          },
-        );
+        return stream.withRelease(() async {
+          try {
+            await stream.release();
+          } finally {
+            await dedicated.dispose();
+          }
+        });
       } catch (_) {
         await dedicated.dispose();
         rethrow;
@@ -797,17 +827,36 @@ class SmbPlugin
     // is live then, so playback resumed after the original connection died
     // (paused in the background, network change) reconnects instead of
     // failing on the dead one.
-    Future<SmbFile> fileOn(SmbConnect live) async =>
-        identical(live, connection) ? file : await live.file(path);
+    Future<SmbFile> fileOn(SmbConnect live) async {
+      if (identical(live, connection)) return file;
+      final again = await live.file(path);
+      // Never continue in the middle of another file. One that only grew is
+      // still being downloaded or recorded.
+      if (!again.isExists ||
+          again.size < file.size ||
+          again.createTime != file.createTime ||
+          again.size == file.size && again.lastModified != file.lastModified) {
+        throw PluginException('notFound', appStrings.errFileNotFound);
+      }
+      return again;
+    }
+
     request.startup?.mark('connection_ms');
     request.startup?.context({
       'cache_status': _videoCache.enabled ? 'unknown' : 'disabled',
     });
     final disk = await _diskFile(path, file);
-    Future<RandomAccessFile> source([SmbReadRamp? ramp]) => _access.run(
-      (live) async => live.open(await fileOn(live), readRamp: ramp),
-      quick: true,
-    );
+    // A READ that breaks off is repeated on a new connection. The player only
+    // sees a short wait; without this it had to ask for the rest again.
+    Future<RandomAccessFile> source([SmbReadRamp? ramp]) =>
+        ResumingReader.open(() async {
+          SmbConnect? used;
+          final handle = await _access.run((live) async {
+            used = live;
+            return live.open(await fileOn(live), readRamp: ramp);
+          }, quick: true);
+          return (handle, () => _access._discard(used!));
+        }, lost: smbConnectionLost);
     final session = disk == null
         ? null
         : VideoCacheSession(
@@ -1371,6 +1420,18 @@ class SmbAccess {
 
 PluginException? mapSmbFailure(SmbException error) => _smbFailure(error);
 
+/// Whether a READ failed because of the connection. A refusal (missing file,
+/// denied access) and a misuse of the reader are final.
+bool smbConnectionLost(Object error) => switch (error) {
+  PluginException() ||
+  FileSystemException() ||
+  ArgumentError() ||
+  UnsupportedError() ||
+  TypeError() => false,
+  SmbException() => _smbFailure(error) == null,
+  _ => true,
+};
+
 PluginException? _smbFailure(SmbException error) {
   if (error is SmbAuthException) {
     return PluginException('authRequired', appStrings.errSignInFailed);
@@ -1415,7 +1476,7 @@ void validateAttachment(ResourceRef ref, int maxBytes) {
   if (maxBytes < 1 ||
       maxBytes > 20 * 1024 * 1024 ||
       !RegExp(
-        r'\.(nfo|jpg|jpeg|png|webp)$',
+        '\\.(nfo|jpg|jpeg|png|webp|${sourceSubtitleSuffixes.join('|')})\$',
         caseSensitive: false,
       ).hasMatch(ref.id)) {
     throw PluginException('invalidInput', appStrings.errAttachmentTypeOrLimit);

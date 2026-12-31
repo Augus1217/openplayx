@@ -733,6 +733,10 @@ class AppLocalizationsRu extends AppLocalizations {
       'Не удалось выбрать папку. Попробуйте еще раз.';
 
   @override
+  String get pickFolderUnavailable =>
+      'На этом устройстве нет системного выбора папок, поэтому добавить локальную папку нельзя. Используйте источник другого типа.';
+
+  @override
   String get openBrowserFailed =>
       'Не удалось открыть браузер. Используйте ссылку для входа, чтобы повторить попытку.';
 
@@ -3510,7 +3514,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get errRemoteKinds =>
-      'Удаленный доступ в настоящее время поддерживает Jellyfin, Emby, Plex и SMB.';
+      'Удалённый доступ поддерживает Jellyfin, Emby, Plex, SMB, WebDAV и SFTP.';
 
   @override
   String get errRemoteProtocolMismatch =>
@@ -3911,6 +3915,14 @@ class AppLocalizationsRu extends AppLocalizations {
       'Медиаисточник недоступен. Проверьте адрес, разрешения и учетные данные.';
 
   @override
+  String get errSourceBusy =>
+      'Медиаисточник занят или получает слишком много запросов. Повторите попытку чуть позже.';
+
+  @override
+  String get errCloudQuota =>
+      'Исчерпан лимит загрузок или обращений к облачному диску. Повторите попытку через несколько часов или завтра.';
+
+  @override
   String get errInvalidPaging => 'Неверные параметры постраничной загрузки.';
 
   @override
@@ -4142,6 +4154,10 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get errRemoteOutsideEndpoint =>
       'Запрос выходит за пределы разрешенной конечной точки сервиса.';
+
+  @override
+  String get errRemoteRedirectElsewhere =>
+      'Этот файл нельзя воспроизвести удалённо: сервер перенаправляет его на другой сайт. Воспроизведите его в домашней сети.';
 
   @override
   String get errRemoteCertMismatch =>
@@ -5202,7 +5218,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get cloudDisconnectHelp =>
-      'Локальные учетные данные будут удалены, а запросы к облаку остановлены. Чтобы отозвать доступ на стороне платформы, также удалите это приложение в разрешениях аккаунта Microsoft или Dropbox.';
+      'Удаляет этот источник, его записи в медиатеке и сохранённый на устройстве вход. Воспроизведение из него остановится, файлы в облаке останутся без изменений. Чтобы отозвать доступ на стороне платформы, также удалите это приложение в разрешениях аккаунта Microsoft или Dropbox.';
 
   @override
   String get plSwitchToLandscape => 'Переключиться на альбомную ориентацию';
@@ -5679,7 +5695,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get connectorSourceRemoteOnlyHelp =>
-      'Сейчас этот сервис использует удаленный доступ. Для переключения SMB на локальную сеть нужен поддерживаемый защищенный локальный канал.';
+      'Доступ к этому сервису идёт через удалённое подключение, переключения на локальную сеть нет.';
 
   @override
   String get connectorSourcePending => 'Еще не подключено';
@@ -7441,6 +7457,25 @@ class AppLocalizationsRu extends AppLocalizations {
   String get sourceAccountAndPassword => 'Имя пользователя и пароль';
 
   @override
+  String sourceReuseSignInTitle(String host) {
+    return 'Использовать сохранённый вход для $host?';
+  }
+
+  @override
+  String get sourceReuseSignInHelp =>
+      'Адрес ведёт на другой узел, или изменился способ подключения. Если это по-прежнему ваш сервер, можно оставить текущий вход. Если не уверены, введите пароль ещё раз.';
+
+  @override
+  String get sourceReuseSignInUse => 'Оставить вход';
+
+  @override
+  String get sourceReuseSignInAgain => 'Ввести пароль';
+
+  @override
+  String get errPasswordForNewAddress =>
+      'Для этого адреса нет подходящего сохранённого входа. Введите пароль и подключитесь.';
+
+  @override
   String get sourceGuestAccess => 'Гостевой доступ';
 
   @override
@@ -8300,15 +8335,15 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get cloudDisconnectHelpOneDrive =>
-      'Локальные учетные данные будут удалены, а запросы к OneDrive остановлены. Чтобы отозвать доступ на стороне платформы, также удалите это приложение в разрешениях аккаунта Microsoft.';
+      'Удаляет этот источник, его записи в медиатеке и сохранённый на устройстве вход. Воспроизведение из него остановится, файлы в облаке останутся без изменений. Чтобы отозвать доступ на стороне платформы, также удалите это приложение в разрешениях аккаунта Microsoft.';
 
   @override
   String get cloudDisconnectHelpGoogleDrive =>
-      'Локальные учетные данные будут удалены, а запросы к Google Drive остановлены. Чтобы отозвать доступ на стороне платформы, также удалите это приложение в разрешениях аккаунта Google.';
+      'Удаляет этот источник, его записи в медиатеке и сохранённый на устройстве вход. Воспроизведение из него остановится, файлы в облаке останутся без изменений. Чтобы отозвать доступ на стороне платформы, также удалите это приложение в разрешениях аккаунта Google.';
 
   @override
   String get cloudDisconnectHelpDropbox =>
-      'Удаляет учётные данные с этого устройства и останавливает запросы к Dropbox. Чтобы отозвать разрешение, удалите это приложение и в настройках подключённых приложений Dropbox.';
+      'Удаляет этот источник, его записи в медиатеке и сохранённый на устройстве вход. Воспроизведение из него остановится, файлы в облаке останутся без изменений. Чтобы отозвать разрешение, удалите это приложение и в настройках подключённых приложений Dropbox.';
 
   @override
   String get cloudAuthStatusUnauthorized => 'Нет авторизации';

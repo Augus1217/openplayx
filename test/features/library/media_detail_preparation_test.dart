@@ -26,14 +26,21 @@ class PreparingSources extends Sources {
       address: 'smb://host/share',
       remote: SourceRemote(proxy: 'smb'),
     ),
+    const SourceConfig(
+      id: 'drive',
+      kind: SourceKind.googledrive,
+      name: 'Drive',
+      address: '',
+    ),
   ];
   @override
-  Future<void> preparePlayback(
+  Future<bool> preparePlayback(
     ResourceRef ref,
     PlaybackPreparationCancellation cancellation,
   ) async {
     refs.add(ref);
     tokens.add(cancellation);
+    return true;
   }
 }
 
@@ -85,6 +92,39 @@ void main() {
       expect(sources.tokens.last.cancelled, isTrue);
     },
   );
+  testWidgets('every source is asked, by name where the reference is an ID', (
+    tester,
+  ) async {
+    final sources = PreparingSources();
+    final library = LibraryService(sqlite3.openInMemory());
+    final artwork = ArtworkService(sources);
+    addTearDown(library.close);
+    addTearDown(artwork.dispose);
+    final id = library.register(
+      const SourceEntry(
+        ResourceRef('drive', '1AbC'),
+        'Movie.mp4',
+        isFolder: false,
+      ),
+    );
+    addToLibrary(library, id);
+    await tester.pumpWidget(
+      TestApp(
+        home: MediaDetailPage(
+          service: library,
+          sources: sources,
+          artwork: artwork,
+          media: {'id': id, 'title': 'Movie'},
+          play: (_, _) async {},
+          resourceLabel: (_) => 'Drive',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(sources.refs.single.id, '1AbC');
+    await tester.pumpWidget(const SizedBox());
+  });
   testWidgets(
     'covering the detail page cancels prefetch and returning retries',
     (tester) async {

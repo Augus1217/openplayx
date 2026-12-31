@@ -19,13 +19,16 @@ import 'video_read_ahead.dart';
 /// stream opener (FTP, SFTP, HTTP). Sequential reads reuse a single persistent
 /// stream; seeks reopen only when jumping outside the currently buffered chunk.
 ///
-/// A transfer that breaks off (peer reset, early end, dropped session) is
-/// reopened at the current position, so the player only sees a short wait.
-class StreamRangeRandomAccessFile implements RandomAccessFile {
+/// A transfer that breaks off (peer reset, early end, dropped session), goes
+/// silent or is refused for now (HTTP 429, 5xx) is reopened at the current
+/// position, so the player only sees a short wait.
+class StreamRangeRandomAccessFile implements RandomAccessFile, ExactRangeReads {
   StreamRangeRandomAccessFile({
     required int length,
     required String path,
     required Stream<List<int>> Function(int start, int end) openStream,
+    this.readTimeout = const Duration(seconds: 30),
+    this.skipAhead = 256 * 1024,
   }) : _length = length,
        _path = path,
        _openStream = openStream;
@@ -38,6 +41,20 @@ class StreamRangeRandomAccessFile implements RandomAccessFile {
     Duration(seconds: 2),
   ];
 
+  /// Longest silence while the reader waits for bytes; opening a transfer,
+  /// which can take several requests, may last twice as long. A paused player
+  /// asks for nothing, so its pause never counts.
+  final Duration readTimeout;
+
+  /// A jump forward up to this many bytes reads on instead of opening another
+  /// transfer.
+  final int skipAhead;
+
+  /// Asks for the bytes of each read only, and takes the answer to its end, so
+  /// that the connection can serve the next request and is free in between.
+  @override
+  bool exactReads = false;
+
   final int _length;
   final String _path;
   final Stream<List<int>> Function(int start, int end) _openStream;
@@ -46,6 +63,12 @@ class StreamRangeRandomAccessFile implements RandomAccessFile {
   StreamIterator<List<int>>? _iterator;
   Uint8List _buffered = Uint8List(0);
   int _bufferedOffset = 0;
+
+  /// Bytes of the open transfer in front of [_position], see [skipAhead].
+  int _skip = 0;
+
+  /// The open transfer has sent something.
+  bool _flowing = false;
   bool _closed = false;
   int _failures = 0;
 
@@ -58,38 +81,63 @@ class StreamRangeRandomAccessFile implements RandomAccessFile {
   Future<void> _dropStream() async {
     final it = _iterator;
     _iterator = null;
+    _skip = 0;
+    _flowing = false;
     _buffered = Uint8List(0);
     _bufferedOffset = 0;
     if (it != null) {
       try {
-        await it.cancel();
+        // A dead connection may never confirm the end, such as SFTP CLOSE.
+        await it.cancel().timeout(_cancelTimeout, onTimeout: () {});
       } catch (_) {}
     }
   }
 
-  StreamIterator<List<int>> _ensureStream() {
+  static const _cancelTimeout = Duration(seconds: 1);
+
+  StreamIterator<List<int>> _ensureStream(int wanted) {
     final existing = _iterator;
     if (existing != null) return existing;
     return _iterator = StreamIterator<List<int>>(
-      _openStream(_position, _length - 1),
+      _openStream(_position, exactReads ? _position + wanted - 1 : _length - 1),
     );
   }
 
-  /// False when the retries are used up or the reader was closed.
-  Future<bool> _waitToRetry() async {
+  /// False when the retries are used up, the reader was closed, or the server
+  /// asks for a longer wait than a viewer would accept.
+  Future<bool> _waitToRetry([Object? error]) async {
     if (_closed || _failures >= _retryDelays.length) return false;
-    await Future<void>.delayed(_retryDelays[_failures++]);
+    var delay = _retryDelays[_failures++];
+    if (error is RangeStatusException && error.retryAfter != null) {
+      if (error.retryAfter! > maxRetryAfter) return false;
+      if (error.retryAfter! > delay) delay = error.retryAfter!;
+    }
+    await Future<void>.delayed(delay);
     return !_closed;
   }
 
-  /// Refusals (missing file, denied access, HTTP status) are final.
-  static bool _connectionLost(Object error) =>
-      error is! RangeStatusException &&
-      (error is IOException ||
+  static const maxRetryAfter = Duration(seconds: 30);
+
+  /// Refusals (missing file, denied access) are final; a lost connection and a
+  /// server that is busy for the moment are not.
+  static bool _passing(Object error) => switch (error) {
+    RangeStatusException() => error.passing,
+    PluginException() => error.retryable,
+    _ =>
+      error is IOException ||
           error is TimeoutException ||
           error is SftpAbortError ||
           error is SSHStateError ||
-          error is SSHSocketError);
+          error is SSHSocketError,
+  };
+
+  /// Takes the end of an exact answer, which returns its connection.
+  Future<void> _finishExact() async {
+    try {
+      await _iterator?.moveNext().timeout(_cancelTimeout);
+    } catch (_) {}
+    await _dropStream();
+  }
 
   @override
   Future<Uint8List> read(int count) async {
@@ -121,13 +169,15 @@ class StreamRangeRandomAccessFile implements RandomAccessFile {
         }
         continue;
       }
-      final it = _ensureStream();
+      final it = _ensureStream(wanted - collected);
       final bool more;
       try {
-        more = await it.moveNext();
+        more = await it.moveNext().timeout(
+          _flowing ? readTimeout : readTimeout * 2,
+        );
       } catch (error) {
         await _dropStream();
-        if (!_connectionLost(error) || !await _waitToRetry()) rethrow;
+        if (!_passing(error) || !await _waitToRetry(error)) rethrow;
         continue;
       }
       if (!more) {
@@ -138,9 +188,16 @@ class StreamRangeRandomAccessFile implements RandomAccessFile {
       final chunk = it.current;
       if (chunk.isEmpty) continue;
       _failures = 0;
+      _flowing = true;
+      if (_skip >= chunk.length) {
+        _skip -= chunk.length;
+        continue;
+      }
       _buffered = chunk is Uint8List ? chunk : Uint8List.fromList(chunk);
-      _bufferedOffset = 0;
+      _bufferedOffset = _skip;
+      _skip = 0;
     }
+    if (exactReads && _iterator != null) await _finishExact();
     return builder.takeBytes();
   }
 
@@ -158,7 +215,14 @@ class StreamRangeRandomAccessFile implements RandomAccessFile {
       }
       return this;
     }
-    await _dropStream();
+    final jump = position - _position - available;
+    if (_iterator != null && !exactReads && jump > 0 && jump <= skipAhead) {
+      _skip += jump;
+      _buffered = Uint8List(0);
+      _bufferedOffset = 0;
+    } else {
+      await _dropStream();
+    }
     _position = position;
     return this;
   }
@@ -189,8 +253,62 @@ class StreamRangeRandomAccessFile implements RandomAccessFile {
 
 /// The server answered a range request with a status that carries no media.
 class RangeStatusException extends HttpException {
-  const RangeStatusException(super.message, {super.uri});
+  const RangeStatusException(
+    super.message, {
+    super.uri,
+    this.statusCode,
+    this.retryAfter,
+  });
+  final int? statusCode;
+
+  /// What the server asks to wait before the next request.
+  final Duration? retryAfter;
+
+  /// Too many requests or a server in trouble: the same request may succeed
+  /// a little later.
+  bool get passing => switch (statusCode) {
+    HttpStatus.tooManyRequests => true,
+    HttpStatus.notImplemented => false,
+    final code? => code >= 500,
+    null => false,
+  };
 }
+
+/// The error for [response], which has no media for a range at [start].
+RangeStatusException rangeStatusFailure(
+  HttpClientResponse response,
+  int start, {
+  Uri? uri,
+}) {
+  final header = response.headers.value(HttpHeaders.retryAfterHeader);
+  final seconds = int.tryParse(header?.trim() ?? '');
+  Duration? wait = seconds == null ? null : Duration(seconds: seconds);
+  if (wait == null && header != null) {
+    try {
+      wait = HttpDate.parse(header).difference(DateTime.now());
+    } catch (_) {}
+  }
+  return RangeStatusException(
+    'Unexpected HTTP ${response.statusCode} for range at $start',
+    uri: uri,
+    statusCode: response.statusCode,
+    retryAfter: wait,
+  );
+}
+
+/// Ends [response] without reading its body, which can be a whole film. Does
+/// nothing once somebody listened to it.
+Future<void> discardResponse(HttpClientResponse response) async {
+  try {
+    await response.listen(null).cancel();
+  } catch (_) {}
+}
+
+/// Connections a client of [config] may open to its server: the App's own
+/// requests, up to two of the player, one that reports the progress, and those
+/// of the read-ahead. With fewer, a playback keeps the others waiting.
+int sourceHttpConnections(SourceConfig config) =>
+    config.maxConcurrentRequests + 3 + VideoCacheSession.maxLanes;
 
 /// Convenience factory for HTTP/HTTPS byte-range streams (DLNA, WebDAV, etc.).
 StreamRangeRandomAccessFile httpRangeRandomAccessFile({
@@ -202,24 +320,59 @@ StreamRangeRandomAccessFile httpRangeRandomAccessFile({
 }) => StreamRangeRandomAccessFile(
   length: length,
   path: uri.toString(),
-  openStream: (start, end) async* {
-    final req = await client.getUrl(uri).timeout(timeout);
-    for (final entry in headers.entries) {
-      req.headers.set(entry.key, entry.value);
-    }
-    req.headers.set(HttpHeaders.rangeHeader, 'bytes=$start-$end');
-    final res = await req.close().timeout(timeout);
+  readTimeout: timeout,
+  openStream: (start, end) => httpRangeStream(
+    client: client,
+    uri: uri,
+    start: start,
+    end: end,
+    timeout: timeout,
+    headers: headers,
+  ),
+);
+
+/// The bytes of [uri] from [start] to [end], from one request.
+Stream<List<int>> httpRangeStream({
+  required HttpClient client,
+  required Uri uri,
+  required int start,
+  required int end,
+  required Duration timeout,
+  Map<String, String> headers = const {},
+  bool followRedirects = true,
+}) async* {
+  final opening = client.getUrl(uri);
+  final HttpClientRequest req;
+  try {
+    req = await opening.timeout(timeout);
+  } on TimeoutException {
+    // It may still open and would then hold a connection for good.
+    unawaited(opening.then((late) => late.abort(), onError: (Object _) {}));
+    rethrow;
+  }
+  req.followRedirects = followRedirects;
+  for (final entry in headers.entries) {
+    req.headers.set(entry.key, entry.value);
+  }
+  req.headers.set(HttpHeaders.rangeHeader, 'bytes=$start-$end');
+  final res = await req.close().timeout(
+    timeout,
+    onTimeout: () {
+      req.abort();
+      throw TimeoutException('Range request', timeout);
+    },
+  );
+  try {
     if (res.statusCode != HttpStatus.partialContent &&
         !(res.statusCode == HttpStatus.ok && start == 0)) {
-      await res.drain<void>().catchError((Object _) {});
-      throw RangeStatusException(
-        'Unexpected HTTP ${res.statusCode} for range at $start',
-        uri: uri,
-      );
+      throw rangeStatusFailure(res, start, uri: uri);
     }
     yield* res;
-  },
-);
+  } finally {
+    // Refused, or the reader left before the body was listened to.
+    await discardResponse(res);
+  }
+}
 
 /// Resolves the live network route (LAN, internet, or Relay) for [config].
 VideoSourceRoute videoRouteForConfig(SourceConfig config) {
@@ -234,18 +387,29 @@ VideoSourceRoute videoRouteForConfig(SourceConfig config) {
       : VideoSourceRoute.internet;
 }
 
-/// Wraps a versioned [VideoCacheFile] with [VideoCacheSession] active
+/// Serves a source of known [length] to the player. Without [cacheFile], when
+/// the cache is off or the file has no version, broken transfers still resume.
+///
+/// Otherwise wraps the versioned [VideoCacheFile] with [VideoCacheSession] active
 /// read-ahead and [StreamGateway.randomAccess], matching SMB's full cache
 /// lifecycle (playhead-driven adaptive prefetch, low-space protection, and
 /// clean teardown on release).
 Future<PlayableStream> openCachedVideoStream({
-  required VideoCacheFile cacheFile,
+  required VideoCacheFile? cacheFile,
   required SourceConfig config,
   required int length,
   required String? filename,
   required Future<RandomAccessFile> Function() openSource,
   PlaybackStartup? startup,
 }) async {
+  if (cacheFile == null) {
+    return StreamGateway.randomAccess(
+      length: length,
+      filename: filename,
+      startup: startup,
+      open: openSource,
+    );
+  }
   final session = VideoCacheSession(
     cacheFile,
     open: ([_]) => openSource(),

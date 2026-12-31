@@ -65,6 +65,7 @@ Future<bool> setupConnectorSource(
                         root: scope.ref.id,
                         name: scope.name,
                         entry: scope,
+                        rootTrail: selection.trail,
                       );
                     }
                     library.startScan(binding, sources);

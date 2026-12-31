@@ -81,6 +81,11 @@ class _Sftp implements SftpClient {
     ];
   }
 
+  @override
+  Stream<List<SftpName>> readdir(String path) async* {
+    yield await listdir(path);
+  }
+
   final folders = <String>{'/'};
   @override
   Future<SftpFileAttrs> stat(String path, {bool followLink = true}) async {

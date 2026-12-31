@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../../capabilities/library/file_source.dart';
 import '../../../capabilities/library/library_service.dart';
 import '../../../capabilities/sources/source_manager.dart';
 import '../../../core/capabilities/source_capability.dart';
@@ -68,7 +69,12 @@ class FileSourceController extends ChangeNotifier {
 
   /// Adds [scope] of [connection] as a file source named [name] and scans
   /// it right away.
-  Future<void> add(String connection, SourceEntry scope, String name) async {
+  Future<void> add(
+    String connection,
+    SourceEntry scope,
+    String name, {
+    List<ScopeStep> trail = const [],
+  }) async {
     final String id;
     try {
       id = await library.addFileSourceAsync(
@@ -76,6 +82,7 @@ class FileSourceController extends ChangeNotifier {
         root: scope.ref.id.isEmpty ? null : scope.ref.id,
         name: name,
         rootEntry: scope,
+        rootTrail: trail,
       );
     } catch (_) {
       _failure = FileSourceFailure.bind;

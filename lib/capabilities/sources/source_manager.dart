@@ -27,6 +27,7 @@ import '../../data/sources/video_cache_pool.dart';
 import '../../data/sources/video_cache_session.dart';
 import '../../core/diagnostics/playback_startup.dart';
 import '../../data/sources/mp4_index_cache.dart';
+import '../../data/sources/network_file_sources.dart' show SftpPlugin;
 import '../../data/sources/source_config.dart';
 import '../../data/sources/source_address_probe.dart';
 import '../../data/remote_access/remote_transport.dart';
@@ -40,8 +41,10 @@ import '../../data/remote_access/remote_config.dart';
 import 'dart:convert';
 
 import '../../data/sources/source_provider_factory.dart';
+import '../../data/sources/source_scan_paths.dart';
 import '../../data/sources/source_schema.dart';
 import '../../l10n/l10n.dart';
+import 'source_subtitles.dart';
 
 class SourceSelection {
   const SourceSelection(
@@ -464,6 +467,7 @@ class SourceManager {
     String? newSecret;
     if (config.kind != SourceKind.local &&
         config.kind != SourceKind.dlna &&
+        !awaitingSignIn &&
         (secret.isNotEmpty ||
             previous?.hasSecret != true &&
                 (config.kind.optionalCredential ||
@@ -520,7 +524,13 @@ class SourceManager {
   }
 
   Future<void> setEnabled(String id, bool enabled) async {
-    await save(_config(id).copyWith(enabled: enabled), '');
+    final config = _config(id);
+    // A source still waiting for sign-in keeps waiting.
+    await _save(
+      config.copyWith(enabled: enabled),
+      '',
+      awaitingSignIn: !config.hasSecret,
+    );
     announce(SourceEnabledChanged(id, enabled));
   }
 
@@ -978,7 +988,12 @@ class SourceManager {
       }
       final page = await browse(
         directory.instanceId,
-        BrowseRequest(node: directory, offset: offset!, limit: 200),
+        BrowseRequest(
+          node: directory,
+          offset: offset!,
+          limit: 200,
+          allowRecent: true,
+        ),
       );
       entries.addAll(page.entries);
       if (entries.length > 10000) {
@@ -1032,28 +1047,63 @@ class SourceManager {
       });
 
   /// Speculative work never changes source health or delays a play request.
-  Future<void> preparePlayback(
+  /// False when the source does not prepare, so another version may.
+  Future<bool> preparePlayback(
     ResourceRef resource,
     PlaybackPreparationCancellation cancellation,
   ) async {
+    var prepares = false;
     try {
-      if (_disposed || !_warm || cancellation.cancelled) return;
+      if (_disposed || !_warm || cancellation.cancelled) return false;
       await load();
-      if (_disposed || !_warm || cancellation.cancelled) return;
+      if (_disposed || !_warm || cancellation.cancelled) return false;
       final runtime = await _runtime(resource.instanceId);
+      final provider = runtime.provider;
+      if (provider is! SourcePlaybackPreparationCapability) return false;
+      final capability = provider as SourcePlaybackPreparationCapability;
+      prepares = capability.preparesPlayback;
+      if (!prepares) return false;
       await runtime.prepare(cancellation, () async {
         if (cancellation.cancelled || !_warm) return;
-        final provider = runtime.provider;
-        if (provider is SourcePlaybackPreparationCapability) {
-          await (provider as SourcePlaybackPreparationCapability)
-              .preparePlayback(
-                resource,
-                CallContext.forInstance(resource.instanceId),
-                cancellation,
-              );
-        }
+        await capability.preparePlayback(
+          resource,
+          CallContext.forInstance(resource.instanceId),
+          cancellation,
+        );
       });
     } catch (_) {}
+    return prepares;
+  }
+
+  /// Tells the media servers among the sources of [resources] that the viewer
+  /// marked them. Best effort: the library has its own record, and a server
+  /// that does not answer changes neither that nor the health of the source.
+  Future<void> setWatched(List<ResourceRef> resources, bool watched) async {
+    final bySource = <String, List<ResourceRef>>{};
+    for (final ref in resources) {
+      (bySource[ref.instanceId] ??= []).add(ref);
+    }
+    for (final MapEntry(key: id, value: refs) in bySource.entries) {
+      try {
+        await load();
+        if (_disposed || !_configs.any((c) => c.id == id && c.enabled)) {
+          continue;
+        }
+        final runtime = await _runtime(id);
+        final provider = runtime.provider;
+        if (provider is! SourceWatchStateCapability) continue;
+        // Small steps, so that a long series does not keep others waiting.
+        for (var i = 0; i < refs.length; i += 10) {
+          await runtime.run(
+            () => (provider as SourceWatchStateCapability).setWatched(
+              refs.sublist(i, i + 10 > refs.length ? refs.length : i + 10),
+              watched,
+              CallContext.forInstance(id),
+            ),
+          );
+        }
+      } catch (_) {}
+    }
   }
 
   Future<PlayableStream> resolve(ResourceRef resource) async {
@@ -1064,7 +1114,7 @@ class SourceManager {
           ResolveRequest(resource, startup: PlaybackStartup.current),
           CallContext.forInstance(resource.instanceId),
         );
-        return _retainPlaybackStream(runtime, stream);
+        return _retainPlaybackStream(runtime, stream, resource);
       },
       releaseLate: (stream) => stream.release(),
       priority: true,
@@ -1094,6 +1144,7 @@ class SourceManager {
   PlayableStream _retainPlaybackStream(
     _SourceRuntime runtime,
     PlayableStream stream,
+    ResourceRef resource,
   ) {
     runtime.streams++;
     final config = runtime.config;
@@ -1102,9 +1153,13 @@ class SourceManager {
       stream.uri,
       startup: stream.startup ?? PlaybackStartup.current,
       playbackMethod: stream.playbackMethod,
+      progress: stream.progress,
       playhead: stream.playhead,
       previews: stream.previews,
       chapters: stream.chapters,
+      watchState: stream.watchState,
+      subtitles:
+          stream.subtitles ?? subtitlesBeside(this, config, resource, stream),
       // Decoding fallback on a direct source may open a compatible version.
       // Do not start a second metered session for a remote source.
       fallback:
@@ -1119,7 +1174,7 @@ class SourceManager {
                   appStrings.errInstanceChanged,
                 );
               }
-              return _retainPlaybackStream(current, await fallback());
+              return _retainPlaybackStream(current, await fallback(), resource);
             }, releaseLate: (late) => late.release()),
       // Only at the viewer's request, and it needs less of a remote link.
       lighter: lighter == null
@@ -1133,7 +1188,11 @@ class SourceManager {
                     appStrings.errInstanceChanged,
                   );
                 }
-                return _retainPlaybackStream(current, await lighter(lines));
+                return _retainPlaybackStream(
+                  current,
+                  await lighter(lines),
+                  resource,
+                );
               },
               releaseLate: (late) => late.release(),
               priority: true,
@@ -1158,11 +1217,32 @@ class SourceManager {
             CallContext.forInstance(ref.instanceId),
           );
         }
+        final config = runtime.config;
+        if (config.kind == SourceKind.local) {
+          if (isAndroidContentUri(ref.id)) {
+            final up = androidSafParentUri(config.address, ref.id);
+            return up == null ? null : ResourceRef(ref.instanceId, up);
+          }
+          final up = windowsParentPath(ref.id);
+          if (up != null) return ResourceRef(ref.instanceId, up);
+        }
         final slash = ref.id.replaceFirst(RegExp(r'/+$'), '').lastIndexOf('/');
         if (slash < 0) return null;
         return ResourceRef(
           ref.instanceId,
           slash == 0 ? '/' : ref.id.substring(0, slash),
+        );
+      });
+
+  /// Names of the folders down to [folder] in source [id], itself included;
+  /// null when the source addresses files by path.
+  Future<List<String>?> folderNames(String id, ResourceRef? folder) =>
+      _call(id, (runtime) async {
+        final provider = runtime.provider;
+        if (provider is! SourceHierarchyCapability) return null;
+        return (provider as SourceHierarchyCapability).folderNames(
+          folder,
+          CallContext.forInstance(id),
         );
       });
 
@@ -1422,7 +1502,12 @@ class SourceManager {
     RemoteTransport.networkChanged();
     // Retire cached clients for new work; existing playback retains its lease.
     for (final runtime in _runtimes.values.toList()) {
-      if (runtime.config.remote != null) unawaited(_retire(runtime.config.id));
+      if (runtime.config.remote != null) {
+        unawaited(_retire(runtime.config.id));
+      } else if (runtime.provider case final SftpPlugin provider) {
+        // Keeps the provider, so that a running scan goes on.
+        provider.networkChanged();
+      }
     }
   }
 

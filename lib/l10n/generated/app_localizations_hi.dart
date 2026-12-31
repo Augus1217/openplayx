@@ -718,6 +718,10 @@ class AppLocalizationsHi extends AppLocalizations {
   String get pickFolderFailed => 'फ़ोल्डर नहीं चुना जा सका। फिर कोशिश करें।';
 
   @override
+  String get pickFolderUnavailable =>
+      'इस डिवाइस में सिस्टम का फ़ोल्डर पिकर नहीं है, इसलिए लोकल फ़ोल्डर नहीं जोड़े जा सकते। किसी दूसरे प्रकार का सोर्स इस्तेमाल करें।';
+
+  @override
   String get openBrowserFailed =>
       'ब्राउज़र नहीं खुल सका। फिर कोशिश करने के लिए साइन इन लिंक इस्तेमाल करें।';
 
@@ -3377,7 +3381,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get errRemoteKinds =>
-      'रिमोट ऐक्सेस अभी Jellyfin, Emby, Plex और SMB के साथ काम करता है।';
+      'रिमोट ऐक्सेस Jellyfin, Emby, Plex, SMB, WebDAV और SFTP के साथ काम करता है।';
 
   @override
   String get errRemoteProtocolMismatch =>
@@ -3769,6 +3773,14 @@ class AppLocalizationsHi extends AppLocalizations {
       'मीडिया स्रोत तक नहीं पहुँचा जा सका। पता, अनुमतियाँ और साइन इन की जानकारी जाँचें।';
 
   @override
+  String get errSourceBusy =>
+      'मीडिया स्रोत व्यस्त है या उस पर बहुत ज़्यादा अनुरोध हो गए हैं। थोड़ी देर बाद फिर कोशिश करें।';
+
+  @override
+  String get errCloudQuota =>
+      'क्लाउड ड्राइव का डाउनलोड या ऐक्सेस कोटा खत्म हो गया है। कुछ घंटे बाद या कल फिर कोशिश करें।';
+
+  @override
   String get errInvalidPaging => 'पेजिंग के पैरामीटर अमान्य हैं।';
 
   @override
@@ -3998,6 +4010,10 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get errRemoteOutsideEndpoint =>
       'यह अनुरोध अनुमति वाले सेवा एंडपॉइंट के बाहर है।';
+
+  @override
+  String get errRemoteRedirectElsewhere =>
+      'यह फ़ाइल दूर से नहीं चलाई जा सकती: सर्वर इसे किसी दूसरी वेबसाइट पर भेज देता है। इसे अपने घर के नेटवर्क पर चलाएँ।';
 
   @override
   String get errRemoteCertMismatch =>
@@ -5020,7 +5036,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get cloudDisconnectHelp =>
-      'इस डिवाइस से साइन इन की जानकारी मिट जाती है और क्लाउड अनुरोध रुक जाते हैं। प्लैटफ़ॉर्म की अनुमति रद्द करने के लिए अपने Microsoft या Dropbox खाते की अनुमतियों से भी इस ऐप को हटाएँ।';
+      'यह सोर्स, लाइब्रेरी में इसके रिकॉर्ड और इस डिवाइस पर सेव साइन इन हट जाते हैं। इससे चल रहा प्लेबैक रुक जाता है; ड्राइव की फ़ाइलें वैसी ही रहती हैं। प्लैटफ़ॉर्म की अनुमति रद्द करने के लिए अपने Microsoft या Dropbox खाते की अनुमतियों से भी इस ऐप को हटाएँ।';
 
   @override
   String get plSwitchToLandscape => 'लैंडस्केप में बदलें';
@@ -5495,7 +5511,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get connectorSourceRemoteOnlyHelp =>
-      'यह सेवा अभी रिमोट ऐक्सेस इस्तेमाल करती है। SMB को LAN पर बदलने के लिए समर्थित सुरक्षित स्थानीय ट्रांसपोर्ट ज़रूरी है।';
+      'इस सेवा तक रिमोट कनेक्शन से पहुँचा जाता है और यह लोकल नेटवर्क पर नहीं बदलती।';
 
   @override
   String get connectorSourcePending => 'अभी कनेक्ट नहीं है';
@@ -7237,6 +7253,25 @@ class AppLocalizationsHi extends AppLocalizations {
   String get sourceAccountAndPassword => 'उपयोगकर्ता नाम और पासवर्ड';
 
   @override
+  String sourceReuseSignInTitle(String host) {
+    return '$host के लिए सेव किया गया साइन इन इस्तेमाल करें?';
+  }
+
+  @override
+  String get sourceReuseSignInHelp =>
+      'पता किसी दूसरे होस्ट का है या कनेक्ट करने का तरीका बदल गया है। अगर यह अब भी आपका अपना सर्वर है, तो मौजूदा साइन इन जारी रख सकते हैं। पक्का न हो, तो पासवर्ड फिर से डालें।';
+
+  @override
+  String get sourceReuseSignInUse => 'साइन इन जारी रखें';
+
+  @override
+  String get sourceReuseSignInAgain => 'पासवर्ड डालें';
+
+  @override
+  String get errPasswordForNewAddress =>
+      'इस पते पर कोई सेव किया गया साइन इन काम नहीं करता। पासवर्ड डालें, फिर कनेक्ट करें।';
+
+  @override
   String get sourceGuestAccess => 'अतिथि पहुँच';
 
   @override
@@ -8082,15 +8117,15 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get cloudDisconnectHelpOneDrive =>
-      'इस डिवाइस से साइन इन की जानकारी मिटाता है और OneDrive के अनुरोध रोकता है। अनुमति वापस लेने के लिए अपने Microsoft खाते की अनुमतियों से भी यह ऐप हटाएँ।';
+      'यह सोर्स, लाइब्रेरी में इसके रिकॉर्ड और इस डिवाइस पर सेव साइन इन हट जाते हैं। इससे चल रहा प्लेबैक रुक जाता है; ड्राइव की फ़ाइलें वैसी ही रहती हैं। अनुमति वापस लेने के लिए अपने Microsoft खाते की अनुमतियों से भी यह ऐप हटाएँ।';
 
   @override
   String get cloudDisconnectHelpGoogleDrive =>
-      'इस डिवाइस से साइन इन की जानकारी मिटाता है और Google Drive के अनुरोध रोकता है। अनुमति वापस लेने के लिए अपने Google खाते की अनुमतियों से भी यह ऐप हटाएँ।';
+      'यह सोर्स, लाइब्रेरी में इसके रिकॉर्ड और इस डिवाइस पर सेव साइन इन हट जाते हैं। इससे चल रहा प्लेबैक रुक जाता है; ड्राइव की फ़ाइलें वैसी ही रहती हैं। अनुमति वापस लेने के लिए अपने Google खाते की अनुमतियों से भी यह ऐप हटाएँ।';
 
   @override
   String get cloudDisconnectHelpDropbox =>
-      'इस डिवाइस से साइन इन की जानकारी मिटाता है और Dropbox के अनुरोध रोकता है। अनुमति वापस लेने के लिए Dropbox की जुड़े हुए ऐप वाली सेटिंग से भी यह ऐप हटाएँ।';
+      'यह सोर्स, लाइब्रेरी में इसके रिकॉर्ड और इस डिवाइस पर सेव साइन इन हट जाते हैं। इससे चल रहा प्लेबैक रुक जाता है; ड्राइव की फ़ाइलें वैसी ही रहती हैं। अनुमति वापस लेने के लिए Dropbox की जुड़े हुए ऐप वाली सेटिंग से भी यह ऐप हटाएँ।';
 
   @override
   String get cloudAuthStatusUnauthorized => 'अनुमति नहीं दी गई';

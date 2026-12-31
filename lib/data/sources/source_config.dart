@@ -1,3 +1,4 @@
+import '../../core/capabilities/source_capability.dart';
 import '../remote_access/remote_config.dart';
 import 'android_saf_access.dart';
 import '../../l10n/l10n.dart';
@@ -128,6 +129,19 @@ bool matchesScanExtension(String name, List<String> extensions) {
   return dot >= 0 && extensions.contains(name.substring(dot + 1).toLowerCase());
 }
 
+/// Whether tapping [entry] of [config] plays it. Media servers and DLNA list
+/// titles without a suffix, and a disc folder plays as a whole; other files
+/// are told apart by the scan [extensions].
+bool isPlayableEntry(
+  SourceConfig? config,
+  SourceEntry entry,
+  List<String> extensions,
+) =>
+    !entry.isFolder &&
+    (entry.isDisc ||
+        config?.isFileSource == false ||
+        matchesScanExtension(entry.name, extensions));
+
 /// Host-owned immutable instance snapshot. Secrets are represented by a scoped
 /// credential reference; permissions and live authorization aren't booleans here.
 class SourceConfig {
@@ -208,9 +222,18 @@ class SourceConfig {
 
   /// The single user-facing connection label, shared by every screen.
   /// A custom name takes precedence; unnamed connections show type and address.
-  String get displayName => configuredName.trim().isEmpty
-      ? '$typeLabel · ${kind == SourceKind.local && isAndroidContentUri(address) ? androidSafDisplayPath(address) : address}'
-      : configuredName.trim();
+  /// A cloud drive has no address of its own and shows the account instead.
+  String get displayName {
+    final custom = configuredName.trim();
+    if (custom.isNotEmpty) return custom;
+    final detail = kind.oauth
+        ? username.trim()
+        : kind == SourceKind.local && isAndroidContentUri(address)
+        ? androidSafDisplayPath(address)
+        : address;
+    return detail.isEmpty ? typeLabel : '$typeLabel · $detail';
+  }
+
   bool get isFileSource => kind.files;
 
   /// Decoded root path inside the server ("/" or "/share/movies"); resource ids

@@ -7,6 +7,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../platform/network/local_network_access.dart';
 import '../shared/adaptive/app_experience.dart';
+import 'widgets/remove_source_confirm.dart';
 import 'widgets/source_kind_icon.dart';
 import 'widgets/source_voice_dialog.dart';
 
@@ -17,6 +18,8 @@ import '../shared/components/forms/form_actions.dart';
 import '../shared/components/forms/guided_step_header.dart';
 import '../shared/components/forms/secret_input.dart';
 import '../shared/components/forms/settings_text_input.dart';
+import '../shared/components/settings/settings_adaptive.dart'
+    show showAppConfirmDialog;
 import '../shared/components/settings/settings_section.dart';
 import '../shared/foundations/tokens/app_metrics.dart';
 import '../shared/foundations/tokens/app_semantic_colors.dart';
@@ -54,6 +57,7 @@ class SourceInstanceForm extends StatefulWidget {
     this.signInCloud,
     this.cloudProviderFactory,
     this.onAddToHome,
+    this.fileSources = 0,
     this.providerSelected = false,
     this.voice = const SourceVoice(),
     this.voiceDraft,
@@ -67,6 +71,10 @@ class SourceInstanceForm extends StatefulWidget {
   /// Saves the confirmed scope and schedules indexing before dismissing.
   final Future<bool> Function(String id)? onAddToHome;
   final SourceConfig? initial;
+
+  /// How many library folders use [initial]; they go with it when the account
+  /// is disconnected.
+  final int fileSources;
 
   /// A password supplied with [initial] (a Connector's published account);
   /// shown as typed, so saving stores it.
@@ -111,6 +119,7 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
     discoverLan: widget.discoverLan,
     signInCloud: widget.signInCloud,
     cloudProviderFactory: widget.cloudProviderFactory,
+    confirmReuseSignIn: _confirmReuseSignIn,
     onFailure: (message) {
       if (!mounted) return;
       if (_guided || widget.onAddToHome != null) {
@@ -140,7 +149,11 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
   final _scroll = ScrollController();
   String? _checkedAddress;
   bool get _credentialsStep => _checkedAddress != null;
-  bool _guest = false;
+  late bool _guest =
+      _c.initial != null &&
+      !_managed &&
+      _guestAvailable &&
+      _c.initial!.username.trim().isEmpty;
   late final bool _voiceSupported = _recorderSupported();
   bool _localNetworkRequested = false;
   bool _submitting = false;
@@ -154,6 +167,7 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
     _c.address.addListener(_onAddressChanged);
     _requestLocalNetworkAfterFrame();
     _maybeAutoSearchLan();
+    unawaited(_c.loadSavedCloudFolder());
     if (widget.onAddToHome != null && widget.initialKind == SourceKind.local) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) unawaited(_c.pickDirectory());
@@ -263,8 +277,8 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
 
   Future<void> _save() async {
     if (_submitting) return;
-    final guest = _guided && _guestAvailable && _guest;
-    if (_guided &&
+    final guest = !_managed && _guestAvailable && _guest;
+    if ((_guided || !_managed && _guestAvailable) &&
         !guest &&
         _c.kind != SourceKind.plex &&
         _c.kind != SourceKind.s3 &&
@@ -292,6 +306,31 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
+  }
+
+  Future<bool> _confirmReuseSignIn(String host) async =>
+      mounted &&
+      await showAppConfirmDialog(
+        context,
+        title: l.sourceReuseSignInTitle(host),
+        description: l.sourceReuseSignInHelp,
+        confirmLabel: l.sourceReuseSignInUse,
+        cancelLabel: l.sourceReuseSignInAgain,
+        confirmKey: const ValueKey('source-reuse-sign-in'),
+      );
+
+  Future<void> _disconnectCloud() async {
+    final source = _c.initial!;
+    final impact = widget.manager.impact(source.id);
+    final confirmed = await confirmRemoveSource(
+      context,
+      name: source.displayName,
+      fileSources: widget.fileSources,
+      playing: impact.playing,
+      running: impact.running,
+    );
+    if (!confirmed || !mounted) return;
+    if (await _c.disconnectCloud() && mounted) Navigator.pop(context, true);
   }
 
   bool _recorderSupported() {
@@ -431,7 +470,7 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
   /// What a blank name shows: the discovered server's own name, or
   /// "type · address" as the source list displays it.
   String get _nameHint {
-    final found = _c.server?.name ?? _c.device?.name ?? _c.lanService?.name;
+    final found = _c.server?.name ?? _c.discoveredName;
     final address = _c.address.text.trim();
     return SourceConfig(
       id: '',
@@ -673,6 +712,22 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
         : l.webdavPresetUrlExample(_c.preset!.exampleAddress),
   );
 
+  Widget _accessModeSection() => SettingsSection(
+    children: [
+      SettingsChoiceRow<bool>(
+        key: const ValueKey('source-auth-mode'),
+        title: l.s3AccessModeLabel,
+        value: _guest,
+        enabled: !_c.busy && !_submitting,
+        options: {false: l.sourceAccountAndPassword, true: l.sourceGuestAccess},
+        onChanged: (guest) => setState(() {
+          _guest = guest;
+          _failure = null;
+        }),
+      ),
+    ],
+  );
+
   List<Widget> _networkSections() => [
     if (_c.kind == SourceKind.webdav) _webdavPresetSection(),
     if (_c.kind == SourceKind.s3)
@@ -682,15 +737,17 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
             : l.s3ModeCredentialsHelp,
         children: [_s3AccessModeSelector()],
       ),
+    if (_guestAvailable) _accessModeSection(),
     SettingsSection(
       children: [
         _addressField(),
-        if (_c.kind != SourceKind.s3 ||
-            _c.s3AccessMode == S3AccessMode.credentials) ...[
+        if (!(_guestAvailable && _guest) &&
+            (_c.kind != SourceKind.s3 ||
+                _c.s3AccessMode == S3AccessMode.credentials)) ...[
           _field(
             _c.username,
             _c.kind == SourceKind.s3 ? l.s3AccessKey : l.username,
-            help: _usernameHelp,
+            help: _guestAvailable ? null : _usernameHelp,
           ),
           _field(
             _c.password,
@@ -781,25 +838,7 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
               : l.s3ModeCredentialsHelp,
           children: [_s3AccessModeSelector()],
         ),
-      if (_guestAvailable)
-        SettingsSection(
-          children: [
-            SettingsChoiceRow<bool>(
-              key: const ValueKey('source-auth-mode'),
-              title: l.s3AccessModeLabel,
-              value: _guest,
-              enabled: !_c.busy && !_submitting,
-              options: {
-                false: l.sourceAccountAndPassword,
-                true: l.sourceGuestAccess,
-              },
-              onChanged: (guest) => setState(() {
-                _guest = guest;
-                _failure = null;
-              }),
-            ),
-          ],
-        ),
+      if (_guestAvailable) _accessModeSection(),
       if (_c.kind == SourceKind.plex)
         SettingsSection(
           children: [_field(_c.manualToken, l.accessToken, password: true)],
@@ -1025,7 +1064,9 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
           children: [
             SettingsRow(
               title: l.cloudRoot,
-              description: _c.cloudFolderName,
+              description: _c.cloudFolderName.isEmpty
+                  ? null
+                  : _c.cloudFolderName,
               onTap: _c.busy ? null : () => _c.browseCloudFolder(),
             ),
             if (_c.cloudRootId.isNotEmpty)
@@ -1056,13 +1097,7 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
             SettingsRow(
               title: l.cloudDisconnect,
               icon: AppIcons.delete,
-              onTap: _c.busy
-                  ? null
-                  : () async {
-                      if (await _c.disconnectCloud() && mounted) {
-                        Navigator.pop(context, true);
-                      }
-                    },
+              onTap: _c.busy ? null : _disconnectCloud,
             ),
           ],
         ),
@@ -1196,7 +1231,7 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
 
   String? get _plexConnectDisabledReason {
     if (_c.kind != SourceKind.plex ||
-        _c.initial != null ||
+        _c.initial != null && _c.servers.isEmpty ||
         _c.manualPlex ||
         _c.canSave ||
         _c.busy ||
@@ -1275,7 +1310,14 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
           if (!_guided && _c.kind == SourceKind.smb)
             _field(_c.domain, l.optionalDomain),
           if (!_guided && _c.kind == SourceKind.sftp) _sftpFingerprintField(),
-          if (_c.kind.mediaBrowser || _c.kind.remoteOnly) ..._remoteRows(),
+          if (_c.kind.remoteCapable && (_c.preset == null || _c.remoteEnabled))
+            ..._remoteRows()
+          else if (const {SourceKind.s3, SourceKind.ftp}.contains(_c.kind) &&
+              _remoteProxyOptions.isNotEmpty)
+            SettingsRow(
+              key: const ValueKey('remote-unsupported'),
+              title: l.errRemoteKinds,
+            ),
         ],
       ],
     ],

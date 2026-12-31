@@ -18,40 +18,23 @@ extension _PlayerOnlineSubtitles on PlayerPageState {
     if (query.isEmpty && _name != null) {
       query = cleanName(_name!);
     }
-    int? tmdbId;
-    int? parentTmdbId;
-    int? seasonNumber;
-    int? episodeNumber;
-
+    OnlineSubtitleContext? known;
     final library = widget.libraryService;
     final ref = _history.session.ref;
     if (library != null && ref != null) {
       try {
-        final resource = library.resourceFor(ref);
-        final mediaId = resource?['media_id'] as String?;
-        if (mediaId != null) {
-          for (final obs in library.metadata.observations(mediaId)) {
-            if (obs.ref.provider != 'tmdb') continue;
-            if (obs.ref.kind == MediaKind.movie) {
-              tmdbId ??= int.tryParse(obs.ref.id);
-            } else if (obs.ref.kind == MediaKind.episode) {
-              parentTmdbId ??= int.tryParse(obs.ref.seriesId ?? '');
-              seasonNumber ??= obs.ref.season;
-              episodeNumber ??= obs.ref.episode;
-            }
-          }
-        }
+        known = onlineSubtitleContext(library, ref);
       } catch (_) {
         // Fall back to title query when library metadata cannot be read.
       }
     }
 
     return (
-      query: query,
-      tmdbId: tmdbId,
-      parentTmdbId: parentTmdbId,
-      seasonNumber: seasonNumber,
-      episodeNumber: episodeNumber,
+      query: known?.seriesTitle ?? query,
+      tmdbId: known?.tmdbId,
+      parentTmdbId: known?.parentTmdbId,
+      seasonNumber: known?.seasonNumber,
+      episodeNumber: known?.episodeNumber,
     );
   }
 

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/capabilities/sources/source_manager.dart';
@@ -12,6 +13,7 @@ import 'package:openplayx/data/sources/dropbox_source.dart';
 import 'package:openplayx/data/sources/google_drive_source.dart';
 import 'package:openplayx/data/sources/onedrive_source.dart';
 import 'package:openplayx/data/sources/source_config.dart';
+import 'package:openplayx/data/sources/video_cache_pool.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 class Headers implements HttpHeaders {
@@ -501,14 +503,15 @@ void main() {
         client: client,
       );
       final first = await source.browse(const BrowseRequest(limit: 1), context);
-      expect(first.entries.single.ref.id, 'id:one');
-      expect(first.entries.single.size, 6000000000);
+      // Folders come first, whatever the order of the API.
+      expect(first.entries.single.ref.id, 'id:folder');
       expect(first.nextOffset, 1);
       final second = await source.browse(
         const BrowseRequest(offset: 1, limit: 1),
         context,
       );
-      expect(second.entries.single.ref.id, 'id:folder');
+      expect(second.entries.single.ref.id, 'id:one');
+      expect(second.entries.single.size, 6000000000);
       final third = await source.browse(
         const BrowseRequest(offset: 2, limit: 1),
         context,
@@ -615,7 +618,7 @@ void main() {
     var requests = 0;
     final client = Client((r) {
       requests++;
-      return Response(429, {}, headers: {'retry-after': '20'});
+      return Response(429, {}, headers: {'retry-after': '10'});
     });
     final source = DropboxSource(
       config(SourceKind.dropbox),
@@ -655,7 +658,11 @@ void main() {
       }
       expect(r.followRedirects, isFalse);
       expect(r.headers.value('authorization'), isNull);
-      expect(r.headers.value('range'), 'bytes=4294967296-4294967298');
+      // The probe for the length, then the player's read past 4 GB.
+      expect(
+        r.headers.value('range'),
+        anyOf('bytes=0-0', startsWith('bytes=4294967296-')),
+      );
       if (r.uri.path == '/1') return Response(403, {});
       if (r.uri.host == 'cdn.example') {
         return Response(
@@ -701,7 +708,8 @@ void main() {
       'bytes 4294967296-4294967298/6000000000',
     );
     await headResponse.drain<void>();
-    expect(links, 3);
+    // The link that worked serves the next request as well.
+    expect(links, 2);
     reader.close(force: true);
     await stream.release();
     await source.dispose();
@@ -882,7 +890,7 @@ void main() {
         }
         if (r.uri.host == 'doc-0.googleusercontent.com') {
           expect(r.headers.value('authorization'), isNull);
-          expect(r.headers.value('range'), 'bytes=0-2');
+          expect(r.headers.value('range'), startsWith('bytes=0-'));
           return Response(
             206,
             [1, 2, 3],
@@ -910,6 +918,75 @@ void main() {
       expect(response.statusCode, 206);
       expect(await response.expand((c) => c).toList(), [1, 2, 3]);
       await stream.release();
+    });
+
+    test('the index of an MP4 is read ahead of playback, inside the root', () async {
+      List<int> atom(String type, int size) => [
+        ...(ByteData(4)..setUint32(0, size)).buffer.asUint8List(),
+        ...ascii.encode(type),
+        ...List.filled(size - 8, 0),
+      ];
+      final film = [
+        ...atom('ftyp', 32),
+        ...atom('mdat', 3 * 1024 * 1024),
+        ...atom('moov', 50000),
+      ];
+      var reads = 0;
+      final client = Client((r) {
+        if (r.uri.queryParameters['alt'] != 'media') return drive().handler(r);
+        reads++;
+        final range = r.headers.value('range')!.substring(6).split('-');
+        final start = int.parse(range[0]);
+        final end = int.parse(range[1]);
+        return Response(
+          206,
+          film.sublist(start, end + 1),
+          raw: true,
+          headers: {
+            'content-range': 'bytes $start-$end/${film.length}',
+            'content-length': '${end - start + 1}',
+            'etag': '"v"',
+          },
+        );
+      });
+      final directory = await Directory.systemTemp.createTemp('opx-cloud-');
+      addTearDown(() => directory.delete(recursive: true));
+      final pool = VideoCachePool(
+        directory: () async => directory,
+        limitBytes: 64 * 1024 * 1024,
+      );
+      addTearDown(pool.close);
+      final source = GoogleDriveSource(
+        config(SourceKind.googledrive),
+        session(SourceKind.googledrive),
+        client: client,
+        cachePool: pool,
+      );
+      addTearDown(source.dispose);
+      const movie = ResourceRef('account-a', 'movie');
+      expect(source.preparesPlayback, isTrue);
+      final left = PlaybackPreparationCancellation()..cancel();
+      await source.preparePlayback(movie, context, left);
+      expect(reads, 0);
+      await source.preparePlayback(
+        movie,
+        context,
+        PlaybackPreparationCancellation(),
+      );
+      final stream = await source.resolve(const ResolveRequest(movie), context);
+      addTearDown(stream.release);
+      final prepared = reads;
+      final reader = HttpClient();
+      addTearDown(() => reader.close(force: true));
+      final request = await reader.getUrl(stream.uri);
+      final start = film.length - 50000;
+      request.headers.set('Range', 'bytes=$start-${film.length - 1}');
+      final response = await request.close();
+      expect(
+        await response.expand((c) => c).toList(),
+        film.sublist(start),
+      );
+      expect(reads, prepared, reason: 'the index is on disk');
     });
 
     test('range requests do not repeat the ancestry check', () async {
@@ -960,7 +1037,7 @@ void main() {
       // Once the check is due again, a removed file is no longer served.
       moved = true;
       source.streamCheckInterval = Duration.zero;
-      expect(await read(), HttpStatus.badGateway);
+      await expectLater(read(), throwsA(isA<HttpException>()));
       expect(checks, greaterThan(afterResolve));
     });
   });

@@ -127,6 +127,18 @@ class RemoteSources extends OfflineSources {
   }
 }
 
+class WebDavSources extends RemoteSources {
+  @override
+  List<SourceConfig> get configs => const [
+    SourceConfig(
+      id: 'nas',
+      kind: SourceKind.webdav,
+      name: 'NAS',
+      address: 'https://host/share',
+    ),
+  ];
+}
+
 class CountingMetadataRunner extends MetadataQueueRunner {
   CountingMetadataRunner(
     super.library,
@@ -214,6 +226,32 @@ void main() {
       }
     },
   );
+
+  test('WebDAV sidecars wait for a network worker as well', () async {
+    final remote = WebDavSources();
+    final item = library.register(
+      const SourceEntry(
+        ResourceRef('nas', '/share/Film.2014.mkv'),
+        'Film.2014.mkv',
+        isFolder: false,
+      ),
+    );
+    addToLibrary(library, item);
+    final worker = MetadataQueueRunner(
+      library,
+      remote,
+      registry: MetadataRegistry()..register('tmdb', provider),
+      artwork: artwork,
+    );
+    try {
+      await worker.reconcile();
+      await worker.runBatch(allowOnline: false);
+      expect(remote.reads, 0);
+      expect(worker.queue.item(item)!['phase'], 2);
+    } finally {
+      await worker.dispose();
+    }
+  });
 
   test('direct open never enqueues; every library membership persists pending work', () {
     final queue = MetadataQueue(library.db);

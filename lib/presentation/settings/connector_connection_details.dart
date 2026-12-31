@@ -189,6 +189,10 @@ class _ConnectorConnectionDetailsState
                 .where((s) => s.remote?.proxy == proxy.name)
                 .map((s) => s.displayName)
                 .toList();
+            // Such as S3 or FTP, which a Connector only forwards.
+            if (users.isEmpty && proxy.kind == 'other_tcp') {
+              return l.errRemoteKinds;
+            }
             return users.isEmpty
                 ? l.remoteProxyUnused
                 : l.remoteProxyUsedBy(users.join(l.listSeparator));

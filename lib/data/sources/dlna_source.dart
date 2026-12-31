@@ -10,6 +10,7 @@ import 'lan_service_discovery.dart';
 import 'network_file_sources.dart';
 import 'source_config.dart';
 import 'source_schema.dart';
+import 'stream_gateway.dart';
 import 'stream_range_reader.dart';
 import 'video_cache_pool.dart';
 import '../../l10n/l10n.dart';
@@ -87,7 +88,9 @@ class DlnaDiscovery {
     }
     final sweptHosts = await sweepFuture;
     for (final ip in sweptHosts) {
-      locations.add(Uri(scheme: 'http', host: ip, port: 8200, path: '/rootDesc.xml'));
+      locations.add(
+        Uri(scheme: 'http', host: ip, port: 8200, path: '/rootDesc.xml'),
+      );
     }
     if (locations.isEmpty && sendError != null) {
       throw PluginException(
@@ -161,6 +164,13 @@ Future<XmlDocument> _fetchXml(
   return XmlDocument.parse(text);
 }
 
+typedef _DlnaProbe = ({
+  Uri uri,
+  int? length,
+  String? etag,
+  String? lastModified,
+});
+
 /// Browses a UPnP ContentDirectory. Containers are folders (`c:` + id),
 /// playable items are files (`i:` + id); media URLs are re-read on playback.
 class DlnaPlugin implements Plugin, SourceCapability {
@@ -175,6 +185,9 @@ class DlnaPlugin implements Plugin, SourceCapability {
   final VideoCachePool _videoCache;
   late final HttpClient _client = HttpClient()..connectionTimeout = _timeout;
   Future<(Uri, String)>? _service;
+
+  /// The next offset and the ids of the last page of a folder.
+  final _pages = <String, (int, String)>{};
   Duration get _timeout => Duration(seconds: config.requestTimeoutSeconds);
   Uri get _location => Uri.parse(config.address);
 
@@ -208,7 +221,8 @@ class DlnaPlugin implements Plugin, SourceCapability {
     throw PluginException('unsupported', appStrings.errDlnaNotMediaServer);
   }
 
-  Future<({XmlDocument didl, int returned, int total})> _browse(
+  /// `total` is 0 when the server does not know it, which UPnP allows.
+  Future<({XmlDocument didl, int? returned, int total})> _browse(
     String objectId,
     String flag, {
     int start = 0,
@@ -239,7 +253,7 @@ class DlnaPlugin implements Plugin, SourceCapability {
     final result = xmlText(response, 'Result') ?? '';
     return (
       didl: XmlDocument.parse(result.isEmpty ? '<DIDL-Lite/>' : result),
-      returned: int.tryParse(xmlText(response, 'NumberReturned') ?? '') ?? 0,
+      returned: int.tryParse(xmlText(response, 'NumberReturned') ?? ''),
       total: int.tryParse(xmlText(response, 'TotalMatches') ?? '') ?? 0,
     );
   }
@@ -307,8 +321,17 @@ class DlnaPlugin implements Plugin, SourceCapability {
       start: request.offset,
       count: request.limit,
     );
+    final elements = page.didl.rootElement.childElements.toList();
+    // Without a total, pages are read until one is empty. A server that
+    // ignores the starting index repeats its page for ever instead.
+    final folder = node ?? '';
+    final ids = elements.map((e) => e.getAttribute('id')).join('\n');
+    final before = _pages.remove(folder);
+    if (request.offset > 0 && before == (request.offset, ids)) {
+      return const BrowseResult([]);
+    }
     final entries = <SourceEntry>[];
-    for (final element in page.didl.rootElement.childElements) {
+    for (final element in elements) {
       final id = element.getAttribute('id');
       final title = xmlText(element, 'title') ?? appStrings.untitled;
       if (id == null) continue;
@@ -336,15 +359,23 @@ class DlnaPlugin implements Plugin, SourceCapability {
             title,
             isFolder: false,
             size: media.size,
+            // The same file listed again, such as in "All Video".
+            sameAs: switch (element.getAttribute('refID')?.trim()) {
+              final original? when original.isNotEmpty => 'i:$original',
+              _ => null,
+            },
           ),
         );
       }
     }
-    final next = request.offset + page.returned;
-    return BrowseResult(
-      entries,
-      nextOffset: page.returned > 0 && next < page.total ? next : null,
-    );
+    final returned = page.returned ?? elements.length;
+    final next = request.offset + returned;
+    final more = returned > 0 && (page.total <= 0 || next < page.total);
+    if (more) {
+      _pages[folder] = (next, ids);
+      if (_pages.length > 32) _pages.remove(_pages.keys.first);
+    }
+    return BrowseResult(entries, nextOffset: more ? next : null);
   }
 
   @override
@@ -365,84 +396,127 @@ class DlnaPlugin implements Plugin, SourceCapability {
     if (resource == null) {
       throw PluginException('notFound', appStrings.errNoPlayableAddress);
     }
-    final media = resource.uri;
-    if (_videoCache.enabled &&
-        (media.scheme == 'http' || media.scheme == 'https')) {
-      final probe = await _probeRangeInfo(media, resource.size);
-      if (probe != null && probe.length > 0) {
-        VideoCacheFile? disk;
-        try {
-          disk = await _videoCache.file(
-            scope: _diskScope,
-            path: id,
-            version: [
-              media.toString(),
-              probe.etag,
-              probe.lastModified,
-              probe.length,
-            ],
-            length: probe.length,
-          );
-        } catch (_) {
-          disk = null;
-        }
-        if (disk != null) {
-          request.startup?.context({'cache_status': 'unknown'});
-          final filename =
-              media.pathSegments.where((s) => s.isNotEmpty).lastOrNull ??
-              xmlText(item!, 'title');
-          return openCachedVideoStream(
-            cacheFile: disk,
-            config: config,
-            length: probe.length,
-            filename: filename,
-            startup: request.startup,
-            openSource: () => Future.value(
-              httpRangeRandomAccessFile(
-                client: _client,
-                uri: media,
-                length: probe.length,
-                timeout: _timeout,
-              ),
-            ),
-          );
-        }
-      }
+    final probe = await _probe(resource.uri, resource.size);
+    final media = probe.uri;
+    final filename =
+        media.pathSegments.where((s) => s.isNotEmpty).lastOrNull ??
+        xmlText(item!, 'title');
+    final length = probe.length;
+    if (length == null) {
+      // Live, converted on the fly or without ranges: passed on as it comes.
+      // The player gets a local address as for every other source, which
+      // subtitle recognition and cover capture need too.
+      return StreamGateway.http(
+        media,
+        const {},
+        filename: filename,
+        sharedClient: _client,
+      );
     }
-    // Fall back to direct streaming for live/chunked items or when cache is off.
-    return PlayableStream(media);
+    VideoCacheFile? disk;
+    if (_videoCache.enabled) {
+      try {
+        disk = await _videoCache.file(
+          scope: _diskScope,
+          path: id,
+          version: [media.toString(), probe.etag, probe.lastModified, length],
+          length: length,
+        );
+      } catch (_) {
+        disk = null;
+      }
+      request.startup?.context({'cache_status': 'unknown'});
+    }
+    return openCachedVideoStream(
+      cacheFile: disk,
+      config: config,
+      length: length,
+      filename: filename,
+      startup: request.startup,
+      openSource: () => Future.value(
+        httpRangeRandomAccessFile(
+          client: _client,
+          uri: media,
+          length: length,
+          timeout: _timeout,
+        ),
+      ),
+    );
   }
 
-  /// Checks whether [uri] advertises byte-range support with a known length
-  /// and extracts ETag / Last-Modified for cache invalidation.
-  Future<({int length, String? etag, String? lastModified})?> _probeRangeInfo(
-    Uri uri,
-    int? didlSize,
-  ) async {
-    try {
-      final req = await _client
-          .headUrl(uri)
-          .timeout(const Duration(seconds: 2));
-      final res = await req.close().timeout(const Duration(seconds: 2));
-      await res.drain<void>().catchError((Object _) {});
-      if (res.statusCode < 200 || res.statusCode >= 300) return null;
-      final acceptRanges =
-          res.headers.value(HttpHeaders.acceptRangesHeader)?.toLowerCase() ??
-          '';
-      if (!acceptRanges.contains('bytes')) return null;
-      final headerLen = res.contentLength;
-      final length = headerLen > 0
-          ? headerLen
-          : (didlSize != null && didlSize > 0 ? didlSize : 0);
-      if (length <= 0) return null;
-      return (
-        length: length,
-        etag: res.headers.value(HttpHeaders.etagHeader),
-        lastModified: res.headers.value(HttpHeaders.lastModifiedHeader),
-      );
-    } catch (_) {
-      return null;
+  static const _probeTimeout = Duration(seconds: 2);
+
+  /// Whether [uri] serves byte ranges: `length` is null when it does not, or
+  /// when the server does not tell. HEAD first; servers that refuse it or say
+  /// nothing about ranges are asked for one byte. `uri` is where redirects
+  /// lead.
+  Future<_DlnaProbe> _probe(Uri uri, int? didlSize) async {
+    for (final method in ['HEAD', 'GET']) {
+      try {
+        final opening = _client.openUrl(method, uri);
+        final HttpClientRequest request;
+        try {
+          request = await opening.timeout(_probeTimeout);
+        } on TimeoutException {
+          unawaited(
+            opening.then((late) => late.abort(), onError: (Object _) {}),
+          );
+          rethrow;
+        }
+        if (method == 'GET') {
+          request.headers.set(HttpHeaders.rangeHeader, 'bytes=0-0');
+        }
+        final response = await request.close().timeout(
+          _probeTimeout,
+          onTimeout: () {
+            request.abort();
+            throw TimeoutException('DLNA');
+          },
+        );
+        final headers = response.headers;
+        int? length;
+        if (method == 'HEAD') {
+          await response.drain<void>();
+          final ranges = headers
+              .value(HttpHeaders.acceptRangesHeader)
+              ?.toLowerCase();
+          if (response.statusCode == HttpStatus.ok &&
+              (ranges?.contains('bytes') ?? false)) {
+            length = response.contentLength;
+          }
+        } else {
+          // Anything but one byte may be the whole film.
+          await discardResponse(response);
+          if (response.statusCode == HttpStatus.partialContent) {
+            final total = RegExp(
+              r'/(\d+)\s*$',
+            ).firstMatch(headers.value(HttpHeaders.contentRangeHeader) ?? '');
+            length = int.tryParse(total?[1] ?? '');
+          }
+        }
+        var target = uri;
+        for (final hop in response.redirects) {
+          target = target.resolveUri(hop.location);
+        }
+        if (length == null || length <= 0) {
+          final known = didlSize ?? 0;
+          final ranged =
+              length != null ||
+              response.statusCode == HttpStatus.partialContent;
+          length = ranged && known > 0 ? known : null;
+        }
+        if (length == null && method == 'HEAD') continue;
+        return (
+          uri: target,
+          length: length,
+          etag: headers.value(HttpHeaders.etagHeader),
+          lastModified: headers.value(HttpHeaders.lastModifiedHeader),
+        );
+      } catch (_) {
+        // Some servers do not answer HEAD at all.
+      }
     }
+    return (uri: uri, length: null, etag: null, lastModified: null);
   }
 
   @override

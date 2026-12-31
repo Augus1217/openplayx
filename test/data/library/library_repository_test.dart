@@ -93,6 +93,7 @@ void main() {
       'id': 'f',
       'source': 's',
       'root': '/movies',
+      'root_trail': null,
       'name': 'Movies',
       'enabled': 1,
       'status': '扫描失败',

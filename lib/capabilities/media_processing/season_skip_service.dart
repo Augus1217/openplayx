@@ -8,6 +8,8 @@ import 'package:crypto/crypto.dart';
 import 'package:openplayx_ffmpeg/openplayx_ffmpeg.dart';
 
 import '../../core/capabilities/source_capability.dart';
+import '../../data/sources/android_saf_access.dart';
+import '../../data/sources/source_config.dart';
 import 'media_processing_service.dart';
 
 class SkipSegment {
@@ -109,6 +111,23 @@ class SeasonSkipService implements SkipSegmentStore {
     return Directory('${root.path}/skip_segments').create(recursive: true);
   }
 
+  /// Size and modification time of a file on this device, opened directly or
+  /// from a local folder source. Null for other sources, which do not tell a
+  /// stable version.
+  Future<String?> _version(ResourceRef ref) async {
+    final local =
+        ref.instanceId == '@local' ||
+        media.sources.configs.any(
+          (c) =>
+              c.id == ref.instanceId &&
+              c.kind == SourceKind.local &&
+              !isAndroidContentUri(c.address),
+        );
+    if (!local) return null;
+    final stat = await File(ref.id).stat();
+    return '${stat.size}:${stat.modified.millisecondsSinceEpoch}';
+  }
+
   @override
   Future<List<SkipSegment>> segments(ResourceRef ref) async {
     try {
@@ -117,13 +136,10 @@ class SeasonSkipService implements SkipSegmentStore {
       final data =
           jsonDecode(await file.readAsString()) as Map<String, dynamic>;
       if (data['revision'] != 1) return [];
-      if (ref.instanceId == '@local') {
-        final stat = await File(ref.id).stat();
-        if (data['source_version'] !=
-            '${stat.size}:${stat.modified.millisecondsSinceEpoch}') {
-          return [];
-        }
-      }
+      final version = await _version(ref), saved = data['source_version'];
+      // Local folders were saved without one before.
+      final unknown = saved == null && ref.instanceId != '@local';
+      if (version != null && saved != version && !unknown) return [];
       return (data['segments'] as List)
           .map((j) => SkipSegment.fromJson(j as Map<String, dynamic>))
           .where((s) => s.startMs >= 0 && s.endMs > s.startMs)
@@ -163,15 +179,13 @@ class SeasonSkipService implements SkipSegmentStore {
 
   Future<void> _persist(ResourceRef ref, List<SkipSegment> segments) async {
     final dir = await _directory();
-    final stat = ref.instanceId == '@local' ? await File(ref.id).stat() : null;
+    final version = await _version(ref);
     final file = File('${dir.path}/${_key(ref)}.json');
     final part = File('${file.path}.part');
     await part.writeAsString(
       jsonEncode({
         'revision': 1,
-        'source_version': stat == null
-            ? null
-            : '${stat.size}:${stat.modified.millisecondsSinceEpoch}',
+        'source_version': version,
         'segments': segments.map((s) => s.toJson()).toList(),
       }),
       flush: true,
@@ -262,16 +276,13 @@ class SeasonSkipService implements SkipSegmentStore {
   ) async {
     if (endMs - startMs < 15000) return null;
     final dir = await _directory();
-    final version = episode.$1.instanceId == '@local'
-        ? await File(episode.$1.id).stat()
-        : null;
+    final version = await _version(episode.$1);
     final signature = jsonEncode([
       1,
       probe.durationUs,
       probe.bitRate,
       probe.primaryAudio?.index,
-      version?.size,
-      version?.modified.millisecondsSinceEpoch,
+      version,
       startMs,
       endMs,
     ]);

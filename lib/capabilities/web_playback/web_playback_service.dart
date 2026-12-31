@@ -28,11 +28,38 @@ class WebPlaybackSession {
   DateTime lastSeen = DateTime.now();
   int positionMs = 0, durationMs = 0;
   bool active = true;
+  DateTime? _reported;
+  bool _completed = false, _unreported = false;
+
+  /// Passes the position on to a source that keeps its own watch state, such
+  /// as a media server: like the player now and then, not with every request.
+  void report({required bool completed}) {
+    final now = DateTime.now(), last = _reported;
+    _unreported = true;
+    if (completed == _completed &&
+        last != null &&
+        now.difference(last) < const Duration(seconds: 15)) {
+      return;
+    }
+    _completed = completed;
+    _reported = now;
+    unawaited(_report());
+  }
+
+  Future<void> _report() {
+    _unreported = false;
+    return stream.report(
+      Duration(milliseconds: positionMs),
+      Duration(milliseconds: durationMs),
+      completed: _completed,
+    );
+  }
 
   Future<void> close() async {
     if (!active) return;
     active = false;
     client.close(force: true);
+    if (_unreported) unawaited(_report());
     await stream.release();
   }
 }
@@ -569,6 +596,9 @@ class WebPlaybackService extends ChangeNotifier {
       await stream.release();
       rethrow;
     }
+    // Opening may have brought a newer position from the media server.
+    final positionMs =
+        catalog.find(_sharedScopes, id)?.positionMs ?? media.positionMs;
     final sid = _token();
     final s = WebPlaybackSession(
       id: sid,
@@ -583,7 +613,7 @@ class WebPlaybackService extends ChangeNotifier {
       'id': sid,
       'title': media.title,
       'url': '/api/playback/$sid/media',
-      'positionMs': media.positionMs,
+      'positionMs': positionMs,
       'mode': 'direct',
     });
     _changed();
@@ -615,6 +645,7 @@ class WebPlaybackService extends ChangeNotifier {
       d,
       body['completed'] == true,
     );
+    if (s.active) s.report(completed: body['completed'] == true);
     _json(r, 200, {'ok': true});
     _changed();
   }

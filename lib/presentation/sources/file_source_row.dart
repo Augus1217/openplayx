@@ -15,6 +15,7 @@ import '../shared/foundations/tokens/app_metrics.dart';
 import '../shared/foundations/tokens/app_spacing.dart';
 import 'controllers/file_source_controller.dart';
 import 'file_source_browser_page.dart';
+import 'file_source_path.dart';
 import 'scan_scope_page.dart';
 import 'widgets/remove_source_confirm.dart';
 import 'widgets/source_list_widgets.dart';
@@ -82,7 +83,7 @@ Future<void> addFileSource(
     initial: controller.suggestedName(connection, scope),
   );
   if (name == null || !context.mounted) return;
-  await controller.add(connection, scope, name);
+  await controller.add(connection, scope, name, trail: selection.trail);
 }
 
 Future<void> _rename(
@@ -123,16 +124,6 @@ Future<void> _remove(
 }
 
 /// One file source, shown as a child of its connection.
-bool _shouldShowRoot(SourceConfig? connection, String root) {
-  if (connection != null &&
-      !connection.isFileSource &&
-      root.isNotEmpty &&
-      !root.startsWith('/')) {
-    return false;
-  }
-  return true;
-}
-
 class FileSourceRow extends StatelessWidget {
   const FileSourceRow({
     super.key,
@@ -177,6 +168,9 @@ class FileSourceRow extends StatelessWidget {
         ? '${ScanStatus.label(f.status)}${scanning ? ' · ${l.scanFoundMedia(library.scannedMediaCount(id))}' : scrapeStatus}'
         : l.fileSourceDisabled;
     final root = f.root ?? '';
+    final path = root.isEmpty
+        ? l.sourceRootFolder
+        : readableScopePath(root, f.rootTrail, connection);
     final canBrowse = enabled && connection != null && connection!.enabled;
     final canScan = canBrowse && !busy;
     void browse() {
@@ -188,6 +182,7 @@ class FileSourceRow extends StatelessWidget {
             sourceId: connection!.id,
             title: title,
             root: root.isEmpty ? null : ResourceRef(connection!.id, root),
+            rootTrail: f.rootTrail,
             onPlay: onPlay,
           ),
         ),
@@ -221,12 +216,8 @@ class FileSourceRow extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (_shouldShowRoot(connection, root)) ...[
-            Text(
-              root.isEmpty ? l.sourceRootFolder : root,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
+          if (path != null) ...[
+            Text(path, maxLines: 2, overflow: TextOverflow.ellipsis),
             const SizedBox(height: AppSpacing.xs),
           ],
           Text(

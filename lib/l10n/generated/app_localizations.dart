@@ -1439,6 +1439,12 @@ abstract class AppLocalizations {
   /// **'Could not choose a folder. Try again.'**
   String get pickFolderFailed;
 
+  /// No description provided for @pickFolderUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This device has no system folder picker, so local folders can\'t be added. Use another type of source.'**
+  String get pickFolderUnavailable;
+
   /// No description provided for @openBrowserFailed.
   ///
   /// In en, this message translates to:
@@ -6085,7 +6091,7 @@ abstract class AppLocalizations {
   /// No description provided for @errRemoteKinds.
   ///
   /// In en, this message translates to:
-  /// **'Remote access currently supports Jellyfin, Emby, Plex and SMB.'**
+  /// **'Remote access supports Jellyfin, Emby, Plex, SMB, WebDAV and SFTP.'**
   String get errRemoteKinds;
 
   /// No description provided for @errRemoteProtocolMismatch.
@@ -6736,6 +6742,18 @@ abstract class AppLocalizations {
   /// **'Cannot reach the media source. Check the address, permissions and credentials.'**
   String get errSourceUnreachable;
 
+  /// No description provided for @errSourceBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'The media source is busy or has too many requests. Try again shortly.'**
+  String get errSourceBusy;
+
+  /// No description provided for @errCloudQuota.
+  ///
+  /// In en, this message translates to:
+  /// **'The cloud drive\'s download or access quota is used up. Try again in a few hours or tomorrow.'**
+  String get errCloudQuota;
+
   /// No description provided for @errInvalidPaging.
   ///
   /// In en, this message translates to:
@@ -7113,6 +7131,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The request is outside the authorized service endpoint.'**
   String get errRemoteOutsideEndpoint;
+
+  /// No description provided for @errRemoteRedirectElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'This file cannot be played remotely: the server hands it over to another website. Play it on your home network.'**
+  String get errRemoteRedirectElsewhere;
 
   /// No description provided for @errRemoteCertMismatch.
   ///
@@ -8947,7 +8971,7 @@ abstract class AppLocalizations {
   /// No description provided for @cloudDisconnectHelp.
   ///
   /// In en, this message translates to:
-  /// **'Clears local credentials and stops cloud requests. Also remove this app in your Microsoft or Dropbox account permissions to revoke the platform grant.'**
+  /// **'Removes this source with its library records and the sign-in saved on this device. Playback from it stops; the files in your drive stay untouched. Also remove this app in your Microsoft or Dropbox account permissions to revoke the platform grant.'**
   String get cloudDisconnectHelp;
 
   /// No description provided for @plSwitchToLandscape.
@@ -9769,7 +9793,7 @@ abstract class AppLocalizations {
   /// No description provided for @connectorSourceRemoteOnlyHelp.
   ///
   /// In en, this message translates to:
-  /// **'This service currently uses remote access. SMB LAN switching requires a supported secure local transport.'**
+  /// **'This service is reached over remote access and does not switch to the local network.'**
   String get connectorSourceRemoteOnlyHelp;
 
   /// No description provided for @connectorSourcePending.
@@ -12802,6 +12826,36 @@ abstract class AppLocalizations {
   /// **'Username and password'**
   String get sourceAccountAndPassword;
 
+  /// No description provided for @sourceReuseSignInTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the saved sign-in for {host}?'**
+  String sourceReuseSignInTitle(String host);
+
+  /// No description provided for @sourceReuseSignInHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The address points to another host, or the connection method changed. If this is still your own server, keep the current sign-in. If you are not sure, enter the password again.'**
+  String get sourceReuseSignInHelp;
+
+  /// No description provided for @sourceReuseSignInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the sign-in'**
+  String get sourceReuseSignInUse;
+
+  /// No description provided for @sourceReuseSignInAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter password'**
+  String get sourceReuseSignInAgain;
+
+  /// No description provided for @errPasswordForNewAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'No saved sign-in works at this address. Enter the password, then connect.'**
+  String get errPasswordForNewAddress;
+
   /// No description provided for @sourceGuestAccess.
   ///
   /// In en, this message translates to:
@@ -14203,19 +14257,19 @@ abstract class AppLocalizations {
   /// No description provided for @cloudDisconnectHelpOneDrive.
   ///
   /// In en, this message translates to:
-  /// **'Clears local credentials and stops OneDrive requests. Also remove this app in your Microsoft account permissions to revoke the platform grant.'**
+  /// **'Removes this source with its library records and the sign-in saved on this device. Playback from it stops; the files in your drive stay untouched. Also remove this app in your Microsoft account permissions to revoke the platform grant.'**
   String get cloudDisconnectHelpOneDrive;
 
   /// No description provided for @cloudDisconnectHelpGoogleDrive.
   ///
   /// In en, this message translates to:
-  /// **'Clears local credentials and stops Google Drive requests. Also remove this app in your Google Account permissions to revoke the platform grant.'**
+  /// **'Removes this source with its library records and the sign-in saved on this device. Playback from it stops; the files in your drive stay untouched. Also remove this app in your Google Account permissions to revoke the platform grant.'**
   String get cloudDisconnectHelpGoogleDrive;
 
   /// No description provided for @cloudDisconnectHelpDropbox.
   ///
   /// In en, this message translates to:
-  /// **'Clears local credentials and stops Dropbox requests. Also remove this app in your Dropbox Connected Apps settings to revoke the platform grant.'**
+  /// **'Removes this source with its library records and the sign-in saved on this device. Playback from it stops; the files in your drive stay untouched. Also remove this app in your Dropbox Connected Apps settings to revoke the platform grant.'**
   String get cloudDisconnectHelpDropbox;
 
   /// No description provided for @cloudAuthStatusUnauthorized.

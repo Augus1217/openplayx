@@ -26,13 +26,14 @@ source adapters, accessed through the existing source/library AI tools.
 For OneDrive/Dropbox/Google Drive, open a folder to select it as the root, then save. The
 current folder is selected; Back returns to the preceding selection. Opening
 Selected root folder loads its children when editing a saved connection.
-Signing in again starts selection from the account root. Add a file source
+Signing in again to the same account keeps the selected root folder; an account
+that cannot open that folder starts at its own root. Add a file source
 under the saved connection to scan it into the library. Multiple instances have
 separate credentials and resource namespaces.
 
 坚果云、123 云盘位于 WebDAV 的预设中。OneDrive、Dropbox、Google Drive 使用浏览器登录，
 打开文件夹即可选为根目录，再保存连接。编辑连接时点击“已选根目录”加载子目录；
-重新登录可从账号根目录重新选择。保存后在连接下添加文件来源，再扫描入库。
+用同一账号重新登录会保留已选根目录，换成打不开该目录的账号则从其根目录重新选择。保存后在连接下添加文件来源，再扫描入库。
 每个来源实例单独保存凭据，可添加多个账号。
 
 Editing an OAuth connection, connection tests and playback share one account
@@ -40,13 +41,16 @@ session. Token rotation is persisted immediately even if a form is cancelled.
 Access is checked against the selected root again for restored library refs;
 moving a file outside the root makes that reference inaccessible.
 
-Use **Disconnect account** in the cloud form (or delete the source) to stop
-local requests and erase the local credential. Also remove OpenPlayX in your
+**Disconnect account** in the cloud form removes the source, exactly like
+deleting it, after the same confirmation: local requests stop, the local
+credential and the source's library records are erased, and files in the drive
+stay untouched. Also remove OpenPlayX in your
 Microsoft account permissions / Dropbox Settings → Apps to revoke the platform
 grant. The app does not revoke an external grant automatically. Disconnecting
 interrupts current cloud playback. Disabling a source retains its credential.
 
-断开账号会停止本地请求、清除凭据并中断此云盘的播放；禁用来源会保留凭据。
+断开账号等同于移除来源，会先弹出同样的确认：停止本地请求、中断播放，并清除凭据和该来源的
+影视库记录，云盘里的文件不受影响；禁用来源会保留凭据。
 还需在微软账号权限页面或 Dropbox 设置的“应用”中移除 OpenPlayX，解除平台授权。
 
 ## Publisher setup / 开发者后台配置
@@ -193,8 +197,18 @@ path-addressed sources are not supported. API cursors translate to the host's
 offset paging contract and can be reconstructed after restart. Cloud sources
 do not advertise search or write capabilities.
 
-Playback uses the controlled, loopback-only gateway. Each GET/HEAD obtains a
-fresh temporary content link. Range is forwarded, including 64-bit offsets;
+File details, ancestry and folder listings are reused for at most one minute,
+so a scan, its NFO/artwork lookups and playback do not ask for the same page
+twice. A hit does not extend that minute. Opening a folder always lists it
+afresh. An open stream checks its ancestry again, with fresh answers, once a
+minute. A new account or root replaces the provider, and its answers with it.
+
+Folders come first, in natural name order. The provider APIs have no such order,
+so up to five API pages are read and sorted together; a larger folder is ordered
+within each such batch and is never read to its end just to be sorted.
+
+Playback uses the controlled, loopback-only gateway. A temporary content link is
+reused for up to ten minutes. Range is forwarded, including 64-bit offsets;
 401/403/410 at a signed content URL triggers one renewed link attempt. API calls
 never follow redirects with bearer authorization; content redirects receive
 no bearer header. No video passes through an OpenPlayX public server.
@@ -204,10 +218,14 @@ with API metadata checks for filename, size and selected-root ancestry. Ancestor
 NFO discovery follows provider parents for stable-ID sources. NFO-relative
 nested image paths are not resolved as cloud paths; adjacent named artwork is
 supported. Existing user-selected external subtitle files remain available.
-Automatic discovery of cloud sibling subtitles is not implemented.
+Once a film plays, subtitle files named after it, beside it or in a folder such
+as `Subs`, are listed as well (up to 20 MiB each) and read when they are shown.
 
-429 honors numeric or HTTP-date `Retry-After`, with bounded retries. A backoff
-longer than the source timeout is returned to the caller without an early retry.
+429 honors numeric or HTTP-date `Retry-After`, with bounded retries. Once the
+waits would add up to more than half the source timeout, the caller is told that
+the source is busy. Google Drive's 403 is read for its reason: a rate limit is
+retried like 429, a used-up quota is reported as such, and only the rest means
+that access is denied.
 Disconnection cancels pending retries and closes provider clients. A broken
 transfer or revoked account requires a user retry/re-authorization; uninterrupted
 playback across arbitrary network changes is not claimed.

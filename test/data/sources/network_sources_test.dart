@@ -564,7 +564,11 @@ void main() {
       ResolveRequest(root.entries.last.ref),
       context,
     );
-    expect(stream.uri, Uri.parse('$base/media/7.mp4'));
+    addTearDown(stream.release);
+    // Through the local gateway, like every other source.
+    expect(stream.uri.host, '127.0.0.1');
+    expect(stream.uri.port, isNot(server.port));
+    expect(stream.uri.pathSegments.last, '7.mp4');
   });
 
   test('Emby requests carry Emby token headers', () async {

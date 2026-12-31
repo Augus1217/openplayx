@@ -129,6 +129,10 @@ class _OnlineSubtitlePanelState extends State<OnlineSubtitlePanel> {
       _error = null;
       _searched = true;
     });
+    // The numbers belong to what plays, not to another title typed here.
+    final playing = query == widget.initialQuery.trim();
+    final season = canUseIds || playing ? widget.seasonNumber : null;
+    final episode = canUseIds || playing ? widget.episodeNumber : null;
     final timer = Stopwatch()..start();
     void report({int? found, Object? error}) => unawaited(
       AnalyticsService.instance.capture('online_subtitle_search_completed', {
@@ -143,8 +147,8 @@ class _OnlineSubtitlePanelState extends State<OnlineSubtitlePanel> {
         query: canUseIds ? null : query,
         tmdbId: canUseIds ? widget.tmdbId : null,
         parentTmdbId: canUseIds ? widget.parentTmdbId : null,
-        seasonNumber: canUseIds ? widget.seasonNumber : null,
-        episodeNumber: canUseIds ? widget.episodeNumber : null,
+        seasonNumber: season,
+        episodeNumber: episode,
         languages: _language.isEmpty ? null : _language,
       );
       var byIds = canUseIds;
@@ -153,6 +157,8 @@ class _OnlineSubtitlePanelState extends State<OnlineSubtitlePanel> {
         byIds = false;
         list = await widget.transport.search(
           query: query,
+          seasonNumber: playing ? season : null,
+          episodeNumber: playing ? episode : null,
           languages: _language.isEmpty ? null : _language,
         );
       }
@@ -163,7 +169,7 @@ class _OnlineSubtitlePanelState extends State<OnlineSubtitlePanel> {
           list,
           query: byIds ? null : query,
           fileName: widget.fileName,
-          queryIsPlaying: query == widget.initialQuery.trim(),
+          queryIsPlaying: playing,
           season: widget.seasonNumber,
           episode: widget.episodeNumber,
           localeName: widget.initialLanguage,
