@@ -9,6 +9,7 @@ import '../../data/library/library_work_executor.dart';
 import '../../data/metadata/metadata_repository.dart';
 import '../../data/sources/source_config.dart' show SourceConfig, SourceKind;
 import '../../data/sources/android_saf_access.dart';
+import '../../data/sources/source_scan_paths.dart';
 import '../sources/source_manager.dart';
 import 'providers/nfo_metadata_plugin.dart';
 import '../library/library_service.dart';
@@ -813,10 +814,18 @@ class MetadataService {
     final config = sources.configs.firstWhere(
       (c) => c.id == directory.instanceId,
     );
+    // Files of a local source carry their real path, while its address or a
+    // bound folder may lead there through a link.
+    Future<String> real(String path) async => _sidecarPath(
+      config,
+      config.kind == SourceKind.local
+          ? await config.copyWith(address: path).resolveScanRoot()
+          : path,
+    );
     var root = config.kind.oauth
         ? config.cloudRootId
-        : _sidecarPath(config, config.rootPath);
-    var path = _sidecarPath(config, directory.id);
+        : await real(config.rootPath);
+    var path = await real(directory.id);
     // Folders of the file sources on this connection that found [media].
     final found = {
       for (final r in library.db.select(
@@ -830,10 +839,10 @@ class MetadataService {
     );
     for (final row in fileSourceRoots) {
       final raw = row['root'] as String?;
-      final candidate = raw == null ? null : _sidecarPath(config, raw);
+      final candidate = raw == null ? null : await real(raw);
       if (candidate != null &&
           candidate.length > root.length &&
-          path.startsWith(candidate)) {
+          (path == candidate || path.startsWith('$candidate/'))) {
         root = candidate;
       }
     }

@@ -171,6 +171,51 @@ void main() {
         expect(library.query(contentType: 'series'), hasLength(1));
       },
     );
+    // The saved address, and the bound folder of the library, may lead through
+    // a link; the files found below carry their real path.
+    for (final bound in [false, true]) {
+      test('TV NFO is read below a linked folder (bound: $bound)', () async {
+        final link = await Link('${root.path}-link').create(root.path);
+        addTearDown(link.delete);
+        final real = await root.resolveSymbolicLinks();
+        await Directory('$real/Show/Season 01').create(recursive: true);
+        await File('$real/Show/tvshow.nfo')
+            .writeAsString('<tvshow><title>Example Show</title></tvshow>');
+        const name = 'Example.Show.S01E02';
+        final file = await File('$real/Show/Season 01/$name.mkv')
+            .writeAsString('video');
+        await File('$real/Show/Season 01/$name.nfo').writeAsString(
+          '<episodedetails><title>Second</title><season>1</season>'
+          '<episode>2</episode></episodedetails>',
+        );
+        final linked = LibraryService(sqlite3.openInMemory());
+        final linkedSources = FixtureSources(Directory(link.path));
+        final linkedService = MetadataService(linked, linkedSources);
+        addTearDown(() async {
+          await linkedService.dispose();
+          linked.close();
+        });
+        final episode = linked.register(
+          SourceEntry(
+            ResourceRef('files', file.path),
+            '$name.mkv',
+            isFolder: false,
+          ),
+        );
+        final folder = bound ? '${link.path}/Show' : null;
+        addToLibrary(
+          linked,
+          episode,
+          fileSource: linked.addFileSource('files', root: folder),
+        );
+        await linkedService.importSidecars(episode);
+        final shows = linked.query(contentType: 'series');
+        expect(shows.map((s) => s['title']), ['Example Show']);
+        final seasons = linked.children(shows.single['id'] as String);
+        final episodes = linked.children(seasons.single['id'] as String);
+        expect(episodes.single['id'], episode);
+      });
+    }
     test('TMDB alternative titles are read per kind and cached', () async {
       final paths = <String>[];
       final plugin = TmdbMetadataPlugin((path, query) async {
