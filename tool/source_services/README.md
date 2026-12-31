@@ -57,6 +57,14 @@ SMB 的 `openplayx-test` 是协议验证和集成测试专用账号，只能读�
 
 `probe_test.dart` 是不依赖 Flutter UI 的协议验证（源插件引用了 `package:flutter/services.dart`，所以用 `flutter test` 运行，不能用 `dart run`）：逐个服务浏览到测试视频，比较完整视频和非零偏移 Range 的字节内容，并列出媒体服务器的“最近添加”。原生集成测试另外验证 libVLC 视频尺寸、播放进度、暂停和 Seek。集成测试把这些服务当作必需依赖：缺少 `SOURCE_HOST` 或服务连不上时直接失败（见 [test_integration/README.md](https://github.com/openplayx/test-integration/blob/main/app/native/README.md)）。服务配置与 probe 共用 App 的 `test/support/source_services.dart`。
 
+## 特殊目录名
+
+`special_paths.sh` 检查把带空格、中文、`%`、`#`、`+` 的目录地址粘贴进来源表单后，能否保存、浏览并读取视频。它为 SMB、WebDAV、FTP、SFTP、S3 各起一个临时容器，使用单独的端口和临时素材，结束后自动清理，不影响已在运行的服务：
+
+```sh
+tool/source_services/special_paths.sh
+```
+
 ## SMB 自动封面诊断
 
 `cover_probe_test.dart` 验证 SMB 视频探测与自动封面生成，需要真实 SMB 服务及本机 FFmpeg 动态库。
