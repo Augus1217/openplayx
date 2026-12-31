@@ -178,7 +178,7 @@ void main() {
           id: 'nas',
           kind: SourceKind.smb,
           name: 'NAS',
-          address: 'nas',
+          address: 'smb://nas',
           username: 'user',
           hasSecret: true,
         ),

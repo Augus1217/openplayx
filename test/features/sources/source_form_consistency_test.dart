@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:openplayx/capabilities/sources/source_manager.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
 import 'package:openplayx/data/configuration/source_configuration_service.dart';
+import 'package:openplayx/data/remote_access/remote_config.dart';
 import 'package:openplayx/data/sources/cloud_file_source.dart';
 import 'package:openplayx/data/sources/cloud_oauth.dart';
 import 'package:openplayx/data/sources/dlna_source.dart';
@@ -14,6 +15,7 @@ import 'package:openplayx/data/sources/source_config.dart';
 import 'package:openplayx/data/sources/source_connection.dart';
 import 'package:openplayx/data/sources/source_sign_in.dart';
 import 'package:openplayx/l10n/l10n.dart';
+import 'package:openplayx/presentation/shared/components/forms/secret_input.dart';
 import 'package:openplayx/presentation/sources/controllers/source_form_controller.dart';
 import 'package:openplayx/presentation/sources/source_instance_form.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
@@ -281,13 +283,14 @@ void main() {
         hasSecret: true,
       );
       (SourceFormController, _Sources, _MediaSignIn, List<String>, List<String>)
-      open({bool? answer}) {
-        final sources = _Sources(saved);
+      open({bool? answer, SourceRemote? remote}) {
+        final initial = saved.copyWith(remote: remote);
+        final sources = _Sources(initial);
         final signIn = _MediaSignIn();
         final asked = <String>[], failures = <String>[];
         final form = SourceFormController(
           manager: sources,
-          initial: saved,
+          initial: initial,
           signIn: signIn,
           onFailure: failures.add,
           confirmReuseSignIn: (host) async {
@@ -316,6 +319,22 @@ void main() {
         expect(asked, ['nas.test']);
         expect(sources.tests, hasLength(1));
         expect(signIn.passwords, isEmpty);
+      });
+
+      test('$kind: another LAN host asks', () async {
+        final (form, sources, _, asked, failures) = open(
+          answer: true,
+          remote: SourceRemote(
+            proxy: 'home',
+            mode: RemoteConnectionMode.automatic,
+            localAddress: 'https://lan.test:8920',
+            localTlsSha256: 'a' * 64,
+          ),
+        );
+        form.localEndpoint.text = 'https://other.test:8920';
+        expect(await form.save(), isTrue, reason: '$failures');
+        expect(asked, ['other.test']);
+        expect(sources.tests, hasLength(1));
       });
 
       test('$kind: a declined host never sees the sign-in', () async {
@@ -383,6 +402,230 @@ void main() {
       expect(tokens, isNotEmpty);
       expect(await manager.storedSecret('media'), 'saved-token');
       expect(manager.configs.single.address, 'http://127.0.0.1:${server.port}');
+    });
+  });
+
+  group('A saved password at a new address', () {
+    for (final (kind, address, missing) in [
+      (SourceKind.smb, 'smb://nas.test/video', null),
+      (SourceKind.webdav, 'https://nas.test:5006/dav', null),
+      (SourceKind.ftp, 'ftp://nas.test/video', null),
+      (SourceKind.sftp, 'sftp://nas.test/video', null),
+      (SourceKind.s3, 'https://nas.test/bucket', 'secret'),
+      (SourceKind.plex, 'https://nas.test:32400', 'token'),
+    ]) {
+      final saved = SourceConfig(
+        id: 'files',
+        kind: kind,
+        name: '',
+        address: address,
+        username: kind == SourceKind.plex ? '' : 'bob',
+        hasSecret: true,
+      );
+      Future<(SourceFormController, _Sources, List<String>, List<String>)> open(
+        bool? answer, {
+        SourceConfig? source,
+      }) async {
+        final initial = source ?? saved;
+        final sources = _Sources(initial);
+        final asked = <String>[], failures = <String>[];
+        final form = SourceFormController(
+          manager: sources,
+          initial: initial,
+          onFailure: failures.add,
+          confirmReuseSignIn: answer == null
+              ? null
+              : (host) async {
+                  expect(sources.tests, isEmpty);
+                  asked.add(host);
+                  return answer;
+                },
+        );
+        addTearDown(form.dispose);
+        if (kind == SourceKind.plex) form.setManualPlex(true);
+        await pumpEventQueue();
+        return (form, sources, asked, failures);
+      }
+
+      SecretController field(SourceFormController form) =>
+          kind == SourceKind.plex ? form.manualToken : form.password;
+
+      test('${kind.name}: another port or path does not ask', () async {
+        final (form, sources, asked, _) = await open(true);
+        form.port.text = '4567';
+        if (kind != SourceKind.plex) form.path.text = 'other';
+        expect(await form.save(), isTrue);
+        expect(asked, isEmpty);
+        expect(sources.tests.single.$2, '');
+        expect(sources.saved.single.address, contains(':4567'));
+      });
+
+      test('${kind.name}: another host is used once agreed', () async {
+        final (form, sources, asked, _) = await open(true);
+        form.address.text = 'other.test';
+        expect(await form.save(), isTrue);
+        expect(asked, ['other.test']);
+        expect(sources.tests, hasLength(1));
+        expect(sources.saved.single.address, contains('other.test'));
+      });
+
+      test('${kind.name}: a declined host needs it entered again', () async {
+        for (final answer in [false, null]) {
+          final (form, sources, _, failures) = await open(answer);
+          expect(field(form).text, 'old');
+          form.address.text = 'other.test';
+          expect(await form.save(), isFalse);
+          expect(await form.save(), isFalse);
+          expect(sources.tests, isEmpty);
+          expect(sources.saved.single.address, address);
+          expect(field(form).text, isEmpty);
+          expect(failures.toSet().single, switch (missing) {
+            'secret' => appStrings.s3SecretKeyRequired,
+            'token' => appStrings.enterToken,
+            _ => appStrings.errPasswordForNewAddress,
+          });
+          // The same password, now entered for this host.
+          field(form).text = 'old';
+          expect(await form.save(), isTrue);
+          expect(sources.tests.single.$2, 'old');
+        }
+      });
+
+      test('${kind.name}: a new password does not ask', () async {
+        final (form, sources, asked, _) = await open(false);
+        form.address.text = 'other.test';
+        field(form).text = 'new';
+        expect(await form.save(), isTrue);
+        expect(asked, isEmpty);
+        expect(sources.tests.single.$2, 'new');
+      });
+
+      if (kind.isHttp) {
+        test('${kind.name}: dropping HTTPS asks', () async {
+          final (form, sources, asked, _) = await open(false);
+          form.setHttps(false);
+          expect(await form.save(), isFalse);
+          expect(asked, ['nas.test']);
+          expect(sources.tests, isEmpty);
+        });
+      }
+
+      if (kind.remoteCapable) {
+        SourceRemote relay(String proxy, [String? local]) => SourceRemote(
+          proxy: proxy,
+          mode: local == null
+              ? RemoteConnectionMode.remoteOnly
+              : RemoteConnectionMode.automatic,
+          localAddress: local,
+          localTlsSha256: local == null ? null : 'a' * 64,
+        );
+
+        test('${kind.name}: another relay asks', () async {
+          final (form, sources, asked, _) = await open(
+            false,
+            source: saved.copyWith(remote: relay('home')),
+          );
+          form.setRemoteProxy('office');
+          expect(await form.save(), isFalse);
+          expect(asked, ['nas.test']);
+          expect(sources.tests, isEmpty);
+        });
+
+        if (!kind.remoteOnly) {
+          test('${kind.name}: another LAN host asks', () async {
+            final (form, sources, asked, _) = await open(
+              false,
+              source: saved.copyWith(
+                remote: relay('home', 'https://lan.test:8920'),
+              ),
+            );
+            form.localEndpoint.text = 'https://other.test:8920';
+            expect(await form.save(), isFalse);
+            expect(asked, ['other.test']);
+            form.address.text = 'new.test';
+            expect(await form.save(), isFalse);
+            expect(asked.last, 'new.test, other.test');
+            expect(sources.tests, isEmpty);
+          });
+        }
+      }
+    }
+
+    test('a real server sees the password only after the answer', () async {
+      HttpOverrides.global = null;
+      final sent = <String?>[];
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      server.listen((request) async {
+        sent.add(request.headers.value('authorization'));
+        request.response.statusCode = 207;
+        request.response.headers.contentType = ContentType('text', 'xml');
+        request.response.write(
+          '<d:multistatus xmlns:d="DAV:"><d:response><d:href>/</d:href>'
+          '<d:propstat><d:prop><d:resourcetype><d:collection/>'
+          '</d:resourcetype></d:prop><d:status>HTTP/1.1 200 OK</d:status>'
+          '</d:propstat></d:response></d:multistatus>',
+        );
+        await request.response.close();
+      });
+      final manager = SourceManager(
+        configuration: SourceConfigurationService(sqlite3.openInMemory()),
+      );
+      addTearDown(manager.dispose);
+      await manager.save(
+        SourceConfig(
+          id: 'files',
+          kind: SourceKind.webdav,
+          name: '',
+          address: 'http://nas.test:${server.port}',
+          username: 'bob',
+        ),
+        'old',
+      );
+      var answer = false;
+      final failures = <String>[];
+      final form = SourceFormController(
+        manager: manager,
+        initial: manager.configs.single,
+        onFailure: failures.add,
+        confirmReuseSignIn: (_) async => answer,
+      );
+      addTearDown(form.dispose);
+      form.address.text = '127.0.0.1';
+      expect(await form.save(), isFalse);
+      expect(sent, isEmpty);
+      answer = true;
+      expect(await form.save(), isTrue, reason: '$failures');
+      expect(sent, isNotEmpty);
+      expect(
+        sent,
+        everyElement('Basic ${base64Encode(utf8.encode('bob:old'))}'),
+      );
+      expect(await manager.storedSecret('files'), 'old');
+    });
+
+    test('guest access at another host has nothing to ask about', () async {
+      const saved = SourceConfig(
+        id: 'files',
+        kind: SourceKind.smb,
+        name: '',
+        address: 'smb://nas.test/video',
+        username: 'bob',
+        hasSecret: true,
+      );
+      final sources = _Sources(saved);
+      final form = SourceFormController(
+        manager: sources,
+        initial: saved,
+        onFailure: fail,
+        confirmReuseSignIn: (_) async => fail('asked'),
+      );
+      addTearDown(form.dispose);
+      await pumpEventQueue();
+      form.address.text = 'other.test';
+      expect(await form.save(guest: true), isTrue);
+      final (draft, secret) = sources.tests.single;
+      expect((draft.username, draft.hasSecret, secret), ('', false, ''));
     });
   });
 
@@ -640,6 +883,54 @@ void main() {
     preset.setRemoteEnabled(true);
     preset.changePreset(SourcePreset.values.first);
     expect(preset.remoteEnabled, isFalse);
+  });
+
+  testWidgets('the form asks before a file source uses another host', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const saved = SourceConfig(
+      id: 'files',
+      kind: SourceKind.webdav,
+      name: 'NAS',
+      address: 'https://nas.test/dav',
+      username: 'bob',
+      hasSecret: true,
+    );
+    final sources = _Sources(saved);
+    await tester.pumpWidget(
+      TestApp(
+        home: SourceInstanceForm(manager: sources, initial: saved),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final host = find.byWidgetPredicate(
+      (w) => w is EditableText && w.controller.text == 'nas.test',
+    );
+    await tester.enterText(host, 'other.test');
+    await tester.tap(find.byKey(const ValueKey('source-save')));
+    // The save button keeps spinning while the question is open.
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(
+      find.text(appStrings.sourceReuseSignInTitle('other.test')),
+      findsOneWidget,
+    );
+    expect(sources.tests, isEmpty);
+    await tester.tap(find.text(appStrings.sourceReuseSignInAgain));
+    await tester.pumpAndSettle();
+    expect(sources.tests, isEmpty);
+    expect(find.text(appStrings.errPasswordForNewAddress), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('source-save')));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.byKey(const ValueKey('source-reuse-sign-in')));
+    await tester.pumpAndSettle();
+    expect(sources.tests, hasLength(1));
+    expect(sources.saved.single.address, 'https://other.test/dav');
+    await tester.pump(const Duration(seconds: 10));
   });
 
   testWidgets('disconnecting an account asks like removing a source', (

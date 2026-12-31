@@ -1318,18 +1318,46 @@ class SourceFormController extends ChangeNotifier {
     }
   }
 
-  /// Whether the saved Jellyfin or Emby sign-in may be tried at the address of
-  /// [next]. Another port or path on the same host is the user's own server;
-  /// any other host, a plain connection or a relay needs their word.
+  /// The LAN host a source reached through a Relay also connects to.
+  static String _localHost(SourceConfig config) {
+    final remote = config.remote;
+    if (remote == null || remote.mode == RemoteConnectionMode.remoteOnly) {
+      return '';
+    }
+    return Uri.tryParse(remote.localAddress ?? '')?.host.toLowerCase() ?? '';
+  }
+
+  /// Whether the saved sign-in may be tried at the address of [next]. Another
+  /// port or path on the same host is the user's own server; any other host, a
+  /// plain connection or a relay needs their word.
   Future<bool> _mayReuseSignIn(SourceConfig saved, SourceConfig next) async {
     final from = Uri.parse(saved.address);
     final to = Uri.parse(next.address);
-    if (from.host.toLowerCase() == to.host.toLowerCase() &&
+    final local = _localHost(next);
+    final sameServer =
+        from.host.toLowerCase() == to.host.toLowerCase() &&
         !(from.scheme == 'https' && to.scheme != 'https') &&
-        saved.remote?.proxy == next.remote?.proxy) {
-      return true;
-    }
-    return await confirmReuseSignIn?.call(to.host) ?? false;
+        saved.remote?.proxy == next.remote?.proxy;
+    final sameLocal = local.isEmpty || local == _localHost(saved);
+    if (sameServer && sameLocal) return true;
+    final hosts = {if (!sameServer) to.host, if (!sameLocal) local};
+    return await confirmReuseSignIn?.call(hosts.join(', ')) ?? false;
+  }
+
+  /// Keeps the saved password, key or token from reaching a server the user
+  /// has not agreed to. An empty [secret] means the saved one would be sent;
+  /// a refusal empties [input] so that it has to be entered again.
+  Future<void> _guardSavedSecret(
+    SourceConfig draft,
+    String secret, {
+    required String message,
+    SecretController? input,
+  }) async {
+    final saved = _saved ?? initial;
+    if (saved == null || secret.isNotEmpty || !draft.hasSecret) return;
+    if (await _mayReuseSignIn(saved, draft) || _disposed) return;
+    input?.forgetStored();
+    throw PluginException('authRequired', message);
   }
 
   /// Tests and saves the connection; true once saved.
@@ -1409,6 +1437,14 @@ class SourceFormController extends ChangeNotifier {
             }
           }
           secret = guest ? '' : password.edited;
+          field = 'password';
+          await _guardSavedSecret(
+            draft,
+            secret,
+            input: password,
+            message: appStrings.errPasswordForNewAddress,
+          );
+          if (_disposed) return false;
           await testConnection(draft, secret);
         case SourceKind.s3:
           if (_s3AccessMode == S3AccessMode.publicAccess) {
@@ -1424,6 +1460,14 @@ class SourceFormController extends ChangeNotifier {
               throw FormatException(appStrings.s3SecretKeyRequired);
             }
             secret = password.edited;
+            field = 'secret_key';
+            await _guardSavedSecret(
+              draft,
+              secret,
+              input: password,
+              message: appStrings.s3SecretKeyRequired,
+            );
+            if (_disposed) return false;
           }
           await testConnection(draft, secret);
         case SourceKind.jellyfin || SourceKind.emby:
@@ -1435,7 +1479,8 @@ class SourceFormController extends ChangeNotifier {
               draft.username != initial.username;
           final moved =
               draft.address != initial?.address ||
-              draft.remote?.proxy != initial?.remote?.proxy;
+              draft.remote?.proxy != initial?.remote?.proxy ||
+              initial != null && _localHost(draft) != _localHost(initial);
           var signedIn = !newAccount && !moved;
           if (!newAccount && moved && await _mayReuseSignIn(initial, draft)) {
             if (_disposed) return false;
@@ -1472,13 +1517,20 @@ class SourceFormController extends ChangeNotifier {
           await testConnection(draft, secret);
         case SourceKind.plex:
           secret = _manualPlex ? manualToken.edited : _plexToken ?? '';
+          field = _manualPlex ? 'token' : 'account';
+          final missing = _manualPlex
+              ? appStrings.enterToken
+              : appStrings.signInPlexFirst;
           if (initial?.hasSecret != true && secret.isEmpty) {
-            field = _manualPlex ? 'token' : 'account';
-            throw PluginException(
-              'authRequired',
-              _manualPlex ? appStrings.enterToken : appStrings.signInPlexFirst,
-            );
+            throw PluginException('authRequired', missing);
           }
+          await _guardSavedSecret(
+            draft,
+            secret,
+            input: _manualPlex ? manualToken : null,
+            message: missing,
+          );
+          if (_disposed) return false;
           await testConnection(draft, secret);
       }
       if (_disposed) return false;
