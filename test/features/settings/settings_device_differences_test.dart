@@ -19,7 +19,7 @@ enum _Device { phone, desktop, tv }
 void main() {
   const launcher = MethodChannel('plugins.flutter.io/url_launcher');
   final version = find.byKey(const ValueKey('about-version'));
-  final code = find.byKey(const ValueKey('about-website-code'));
+  final code = find.byKey(const ValueKey('external-link-code'));
 
   Future<AppThemeController> open(
     WidgetTester tester,

@@ -344,6 +344,13 @@ void main() {
                 'os_version': '18.2',
                 'app_version': '0.4.1',
               },
+              for (final platform in ['tizen', 'webos', 'vega'])
+                {
+                  'device_id': platform,
+                  'name': 'TV $platform',
+                  'platform': platform,
+                  'os_version': '9',
+                },
             ],
           }),
           200,
@@ -408,6 +415,19 @@ void main() {
       find.text('本机 · 默认观看组 · iPhone 15 Pro · iOS 18.2 · v0.4.1'),
       findsOneWidget,
     );
+    for (final (platform, name) in [
+      ('tizen', 'Tizen 9'),
+      ('webos', 'webOS 9'),
+      ('vega', 'Vega OS 9'),
+    ]) {
+      await tester.binding.handlePopRoute();
+      await _settle(tester);
+      final device = find.text('TV $platform');
+      await tester.ensureVisible(device);
+      await tester.tap(device);
+      await _settle(tester);
+      expect(find.textContaining(name), findsOneWidget);
+    }
     expect(tester.takeException(), isNull);
   });
   testWidgets('a device without the space key is offered password unlock', (

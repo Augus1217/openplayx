@@ -2,15 +2,16 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../capabilities/sources/source_manager.dart';
 import '../../capabilities/space/space_model.dart';
 import '../../data/remote_access/billing_client.dart';
 import '../../l10n/l10n.dart';
 import '../../data/remote_access/relay_subscription.dart';
+import '../shared/adaptive/app_experience.dart';
 import '../shared/adaptive/app_page.dart';
 import '../shared/adaptive/snapshot_navigation.dart';
+import '../shared/components/external_link.dart';
 import '../shared/components/settings/settings_adaptive.dart';
 import 'billing_shared.dart';
 import 'usage_page.dart';
@@ -71,16 +72,22 @@ class BillingPage extends StatelessWidget {
                   icon: Icons.credit_card_off_outlined,
                   text: l.billingPaymentIssue,
                 ),
-              SnapshotPageLink(
-                id: 'billing-plans',
-                open: openPlans,
-                child: ShadButton(
-                  key: const ValueKey('billing-open-plans'),
-                  onPressed: openPlans,
-                  trailing: const Icon(Icons.chevron_right_rounded, size: 18),
-                  child: Text(l.billingChoosePlan),
+              if (client.purchasesSupported)
+                SnapshotPageLink(
+                  id: 'billing-plans',
+                  open: openPlans,
+                  child: ShadButton(
+                    key: const ValueKey('billing-open-plans'),
+                    onPressed: openPlans,
+                    trailing: const Icon(Icons.chevron_right_rounded, size: 18),
+                    child: Text(l.billingChoosePlan),
+                  ),
+                )
+              else
+                _BillingNotice(
+                  icon: Icons.devices_rounded,
+                  text: l.billingManageOnOtherDevice,
                 ),
-              ),
               _BillingLinks(billing: billing, space: space),
             ] else
               Text(
@@ -535,6 +542,9 @@ class _PlanPickerState extends State<_PlanPicker> {
     String? price,
     bool manage,
   ) async {
+    if (manage && _managedInAppleTvSettings(context, billing)) {
+      return _showAppleTvSubscriptionHelp(context);
+    }
     setState(() => confirming = true);
     try {
       final l = AppLocalizations.of(context);
@@ -605,7 +615,7 @@ class _PlanPickerState extends State<_PlanPicker> {
       if (!mounted || widget.space?.spaceAdmin == false || client.busy) return;
       if (accepted == true) {
         if (manage) {
-          await client.manage();
+          await _openSubscriptionPage(context, client);
         } else {
           final latest = client.summary == null ? null : _BillingView(client);
           if (latest == null ||
@@ -647,11 +657,45 @@ Future<void> _restorePurchases(
   );
 }
 
+/// Apple TV has no page to open: its own settings list the subscriptions.
+bool _managedInAppleTvSettings(BuildContext context, _BillingView billing) =>
+    AppExperience.isTelevision(context) &&
+    billing.client.provider == 'apple' &&
+    billing.source == 'apple';
+
+Future<void> _showAppleTvSubscriptionHelp(BuildContext context) {
+  final l = AppLocalizations.of(context);
+  return showTvNotice(
+    context,
+    title: l.billingManage,
+    child: Text(l.billingManageAppleTv),
+  );
+}
+
+/// Android TV rarely has a browser, so a phone opens Google Play instead.
+Future<void> _openSubscriptionPage(
+  BuildContext context,
+  BillingClient client,
+) => client.manage(
+  open: AppExperience.isTelevision(context) && client.provider == 'google'
+      ? (uri) async =>
+            context.mounted &&
+            await openExternalLink(
+              context,
+              uri,
+              title: AppLocalizations.of(context).billingManage,
+            )
+      : null,
+);
+
 Future<void> _manageSubscription(
   BuildContext context,
   _BillingView billing,
   SpaceModel? space,
 ) async {
+  if (_managedInAppleTvSettings(context, billing)) {
+    return _showAppleTvSubscriptionHelp(context);
+  }
   final l = AppLocalizations.of(context);
   final confirmed = await showAppConfirmDialog(
     context,
@@ -662,7 +706,7 @@ Future<void> _manageSubscription(
     confirmLabel: !billing.differentStore ? l.billingContinue : null,
   );
   if (confirmed && context.mounted && space?.spaceAdmin != false) {
-    await billing.client.manage();
+    await _openSubscriptionPage(context, billing.client);
   }
 }
 
@@ -736,7 +780,7 @@ class _BillingLinks extends StatelessWidget {
       alignment: WrapAlignment.center,
       spacing: 8,
       children: [
-        if (billing.hasSubscription)
+        if (billing.hasSubscription && client.purchasesSupported)
           ShadButton.link(
             onPressed: client.busy
                 ? null
@@ -757,9 +801,10 @@ class _BillingLinks extends StatelessWidget {
         ShadButton.link(
           key: const ValueKey('billing-privacy-policy'),
           onPressed: () => unawaited(
-            launchUrl(
+            openExternalLink(
+              context,
               _privacyUri(Localizations.localeOf(context)),
-              mode: LaunchMode.externalApplication,
+              title: l.billingPrivacyPolicy,
             ),
           ),
           child: Text(l.billingPrivacyPolicy),
@@ -767,7 +812,7 @@ class _BillingLinks extends StatelessWidget {
         ShadButton.link(
           key: const ValueKey('billing-terms-of-use'),
           onPressed: () => unawaited(
-            launchUrl(_termsUri, mode: LaunchMode.externalApplication),
+            openExternalLink(context, _termsUri, title: l.billingTermsOfUse),
           ),
           child: Text(l.billingTermsOfUse),
         ),

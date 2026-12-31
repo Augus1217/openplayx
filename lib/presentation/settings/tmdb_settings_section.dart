@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../capabilities/library/library_service.dart';
 import '../../capabilities/metadata/providers/tmdb_metadata_plugin.dart';
@@ -9,6 +8,7 @@ import '../../capabilities/metadata/tmdb_credentials.dart';
 import '../../core/capabilities/source_capability.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../shared/adaptive/app_page.dart';
+import '../shared/components/external_link.dart';
 import '../shared/components/feedback/app_feedback.dart';
 import '../shared/components/forms/form_actions.dart';
 import '../shared/components/forms/secret_input.dart';
@@ -196,20 +196,16 @@ class _TmdbCustomSettingsState extends State<_TmdbCustomSettings> {
     Navigator.of(context).pop();
   }
 
-  Future<void> _openTmdbPage(Uri uri) async {
-    try {
-      if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
-    } catch (_) {
-      // Surface a failure to open the browser alongside form feedback.
-    }
-    if (mounted) {
-      setState(
-        () => _status = FormStatus.error(
-          AppLocalizations.of(context).actionFailedRetry,
-        ),
-      );
-    }
-  }
+  Future<void> _openTmdbPage(Uri uri, String title) => openExternalLink(
+    context,
+    uri,
+    title: title,
+    onFailed: () => setState(
+      () => _status = FormStatus.error(
+        AppLocalizations.of(context).actionFailedRetry,
+      ),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -255,6 +251,7 @@ class _TmdbCustomSettingsState extends State<_TmdbCustomSettings> {
                     ? null
                     : () => _openTmdbPage(
                         Uri.https('www.themoviedb.org', '/login/google/start'),
+                        l.tmdbGoogleSignIn,
                       ),
               ),
               SettingsRow(
@@ -266,6 +263,7 @@ class _TmdbCustomSettingsState extends State<_TmdbCustomSettings> {
                     ? null
                     : () => _openTmdbPage(
                         Uri.https('www.themoviedb.org', '/settings/api'),
+                        l.tmdbRequestToken,
                       ),
               ),
               SettingsRow(

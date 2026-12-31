@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
@@ -9,6 +8,7 @@ import 'package:in_app_purchase_android/billing_client_wrappers.dart'
     show ReplacementMode;
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/app_platform.dart';
 import 'relay_subscription.dart';
 import '../analytics/analytics_service.dart';
 
@@ -95,17 +95,30 @@ class BillingClient extends ChangeNotifier {
   StreamSubscription<List<PurchaseDetails>>? _purchases;
   Future<void> _purchaseQueue = Future<void>.value();
   GooglePlayPurchaseDetails? _ownedGooglePurchase;
+
+  @visibleForTesting
+  static String? debugOperatingSystem;
+  static String get _operatingSystem =>
+      debugOperatingSystem ?? AppPlatform.operatingSystem;
+
+  /// Tizen and Vega have neither store billing nor a browser for checkout, so
+  /// plans are managed in the App on another device.
+  bool get purchasesSupported =>
+      providerOverride != null ||
+      !const {'tizen', 'vega'}.contains(_operatingSystem);
+
   String? get provider {
     if (providerOverride != null) {
       return providerOverride == 'stripe' ? null : providerOverride;
     }
-    if (Platform.isIOS ||
-        Platform.operatingSystem == 'tvos' ||
-        Platform.isMacOS &&
+    final system = _operatingSystem;
+    if (system == 'ios' ||
+        system == 'tvos' ||
+        system == 'macos' &&
             const bool.fromEnvironment('OPENPLAYX_STORE_BILLING')) {
       return 'apple';
     }
-    return Platform.isAndroid ? 'google' : null;
+    return system == 'android' ? 'google' : null;
   }
 
   ProductDetails? productFor(Map<Object?, Object?> mapping) =>
@@ -261,7 +274,12 @@ class BillingClient extends ChangeNotifier {
   }
 
   Future<void> buy(String planId) async {
-    if (readOnly || busy || summary?['purchasesEnabled'] != true) return;
+    if (readOnly ||
+        !purchasesSupported ||
+        busy ||
+        summary?['purchasesEnabled'] != true) {
+      return;
+    }
     busy = true;
     errorCode = null;
     restoreNotice = null;
@@ -403,8 +421,9 @@ class BillingClient extends ChangeNotifier {
     }
   }
 
-  Future<void> manage() async {
-    if (readOnly || busy) return;
+  /// Opens the subscription where it was bought; [open] replaces the browser.
+  Future<void> manage({Future<bool> Function(Uri uri)? open}) async {
+    if (readOnly || !purchasesSupported || busy) return;
     try {
       final source = (summary?['entitlement'] as Map?)?['source'];
       if (provider != null &&
@@ -433,7 +452,10 @@ class BillingClient extends ChangeNotifier {
         if (uri.scheme != 'https' || uri.host != 'billing.stripe.com')
           throw const RelayApiException('invalid_checkout_url', 502);
       }
-      if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+      final opened = open == null
+          ? launchUrl(uri, mode: LaunchMode.externalApplication)
+          : open(uri);
+      if (!await opened) {
         throw const RelayApiException('checkout_unavailable', 503);
       }
     } on RelayApiException catch (e) {

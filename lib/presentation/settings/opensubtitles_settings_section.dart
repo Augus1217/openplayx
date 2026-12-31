@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../capabilities/library/library_service.dart';
 import '../../capabilities/subtitles/opensubtitles_credentials.dart';
@@ -9,6 +8,7 @@ import '../../capabilities/subtitles/opensubtitles_service.dart';
 import '../../core/capabilities/source_capability.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../shared/adaptive/app_page.dart';
+import '../shared/components/external_link.dart';
 import '../shared/components/feedback/app_feedback.dart';
 import '../shared/components/forms/form_actions.dart';
 import '../shared/components/forms/secret_input.dart';
@@ -173,9 +173,7 @@ class _OpenSubtitlesCustomSettingsState
     final l = AppLocalizations.of(context);
     final apiKey = _key.edited.isEmpty ? _stored : _key.edited;
     if (apiKey.isEmpty) {
-      setState(
-        () => _status = FormStatus.error(l.errOpenSubtitlesKeyRequired),
-      );
+      setState(() => _status = FormStatus.error(l.errOpenSubtitlesKeyRequired));
       return;
     }
     setState(() {
@@ -219,20 +217,16 @@ class _OpenSubtitlesCustomSettingsState
     Navigator.of(context).pop();
   }
 
-  Future<void> _openUrl(Uri uri) async {
-    try {
-      if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
-    } catch (_) {
-      // Surface a failure to open the browser alongside form feedback.
-    }
-    if (mounted) {
-      setState(
-        () => _status = FormStatus.error(
-          AppLocalizations.of(context).actionFailedRetry,
-        ),
-      );
-    }
-  }
+  Future<void> _openUrl(Uri uri, String title) => openExternalLink(
+    context,
+    uri,
+    title: title,
+    onFailed: () => setState(
+      () => _status = FormStatus.error(
+        AppLocalizations.of(context).actionFailedRetry,
+      ),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -280,6 +274,7 @@ class _OpenSubtitlesCustomSettingsState
                     ? null
                     : () => _openUrl(
                         Uri.https('www.opensubtitles.com', '/en/consumers'),
+                        l.openSubtitlesRequestKey,
                       ),
               ),
               SettingsRow(

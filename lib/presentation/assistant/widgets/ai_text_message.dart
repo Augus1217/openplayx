@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../l10n/generated/app_localizations.dart';
 import '../../shared/adaptive/app_experience.dart';
 import '../../shared/foundations/icons/app_icons.dart';
 import '../../shared/foundations/tokens/app_metrics.dart';
+import '../../shared/components/external_link.dart';
 import '../../shared/components/feedback/app_feedback.dart';
 import '../../shared/components/forms/text_context_menu.dart';
 
@@ -29,6 +29,11 @@ class AiTextMessage extends StatelessWidget {
       showAppToast(context, l.aiLinkBlocked, kind: FeedbackKind.warning);
       return;
     }
+    // The code already shows the whole address and opens nothing by itself.
+    if (AppExperience.isTelevision(context)) {
+      await showExternalLinkCode(context, uri, title: l.aiOpenExternal);
+      return;
+    }
     final accepted = await showShadDialog<bool>(
       context: context,
       builder: (context) => ShadDialog(
@@ -40,15 +45,14 @@ class AiTextMessage extends StatelessWidget {
             child: Text(l.cancel),
           ),
           ShadButton(
-            autofocus: AppExperience.isTelevision(context),
             onPressed: () => Navigator.pop(context, true),
             child: Text(l.aiOpenExternal),
           ),
         ],
       ),
     );
-    if (accepted == true) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (accepted == true && context.mounted) {
+      await openExternalLink(context, uri, title: l.aiOpenExternal);
     }
   }
 

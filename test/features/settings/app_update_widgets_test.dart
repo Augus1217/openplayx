@@ -8,8 +8,12 @@ import 'package:openplayx/data/updates/app_update_installation.dart';
 import 'package:openplayx/data/updates/app_update_policy.dart';
 import 'package:openplayx/data/updates/app_update_service.dart';
 import 'package:openplayx/presentation/settings/app_update_widgets.dart';
+import 'package:openplayx/presentation/shared/adaptive/app_experience.dart';
+import 'package:openplayx/presentation/shared/components/external_link.dart';
+import 'package:shadcn_ui/shadcn_ui.dart' show ShadButton;
 
 import '../../app_test_host.dart';
+import '../../support/launched_links.dart';
 
 void main() {
   late Directory directory;
@@ -107,6 +111,130 @@ void main() {
     gatedService.dispose();
     policy.dispose();
   });
+
+  const play = 'https://play.google.com/store/apps/details?id=com.openplayx';
+  const download = 'https://openplayx.com/download/';
+  const appStore = 'https://apps.apple.com/app/openplayx/id6844934668';
+
+  Future<AppUpdateService> policyService(
+    WidgetTester tester,
+    String channel,
+    String url,
+    String scope,
+  ) async {
+    final policy = AppUpdatePolicyService(
+      installation: () async => AppUpdateInstallation(channel, 10),
+      cache: () async => File('${directory.path}/policy.json'),
+      fetch: (_) async => http.Response(
+        jsonEncode({
+          'channel': channel,
+          'latestBuild': 12,
+          'minSupportedBuild': scope == 'none' ? 0 : 11,
+          'latestVersion': '1.2.3',
+          'scope': scope,
+          'updateUrl': url,
+        }),
+        200,
+      ),
+    );
+    final result = AppUpdateService(
+      policy: policy,
+      platform: 'test',
+      stateFile: () async => File('${directory.path}/tv-state.json'),
+    );
+    addTearDown(() {
+      result.dispose();
+      policy.dispose();
+    });
+    await tester.runAsync(() => result.check());
+    return result;
+  }
+
+  for (final (channel, url, television, storeOpens, launches) in [
+    ('tvos', appStore, true, false, <String>[]),
+    ('tizen', download, true, false, <String>[]),
+    ('google-play-tv', play, true, false, ['market']),
+    ('google-play-tv', play, true, true, ['market']),
+    ('google-play', play, false, false, ['market', 'https']),
+    ('google-play', play, false, true, ['market']),
+    ('ios-app-store', appStore, false, false, ['https']),
+  ]) {
+    testWidgets('View update on $channel, store opens: $storeOpens', (
+      tester,
+    ) async {
+      final launched = recordLaunchedLinks(
+        accept: (link) => storeOpens || !link.startsWith('market:'),
+      );
+      final updates = await policyService(tester, channel, url, 'none');
+      await tester.pumpWidget(
+        AppExperience(
+          television: television,
+          child: TestApp(
+            home: Scaffold(body: AppUpdateSettings(service: updates)),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('查看更新'));
+      await tester.pumpAndSettle();
+      expect(launched.map((link) => Uri.parse(link).scheme), launches);
+      expect(
+        find.textContaining('在 Apple TV 上打开 App Store'),
+        channel == 'tvos' ? findsOneWidget : findsNothing,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(ExternalLinkCode),
+          matching: find.text(url),
+        ),
+        television && channel != 'tvos' && !storeOpens
+            ? findsOneWidget
+            : findsNothing,
+      );
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
+
+  for (final (channel, url, button) in [
+    ('tizen', download, false),
+    ('android-tv', download, false),
+    ('google-play-tv', play, true),
+  ]) {
+    testWidgets('a required update shows its code in place on $channel', (
+      tester,
+    ) async {
+      final launched = recordLaunchedLinks();
+      final updates = await policyService(tester, channel, url, 'app');
+      tester.view.physicalSize = const Size(960, 540);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        AppExperience(
+          television: true,
+          child: TestApp(
+            home: AppUpdateGate(service: updates, child: const Text('App')),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(ExternalLinkCode), findsOneWidget);
+      expect(find.text(url), findsOneWidget);
+      expect(find.text('查看更新'), button ? findsOneWidget : findsNothing);
+      // The remote starts on a button that works.
+      final focused = find.byWidgetPredicate(
+        (widget) => widget is ShadButton && widget.autofocus,
+      );
+      expect(focused, findsOneWidget);
+      if (button) {
+        await tester.tap(focused);
+        await tester.pump();
+        expect(launched.single, startsWith('market://details?id='));
+      }
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
 
   testWidgets('manual checks show newer, current and failed results', (
     tester,

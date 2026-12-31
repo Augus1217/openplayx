@@ -7,17 +7,28 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:in_app_purchase_platform_interface/in_app_purchase_platform_interface.dart';
 import 'package:openplayx/app/app.dart';
 import 'package:openplayx/presentation/settings/app_theme_controller.dart';
 import 'package:openplayx/presentation/settings/billing_page.dart';
 import 'package:openplayx/presentation/settings/usage_page.dart';
 import 'package:openplayx/capabilities/sources/source_manager.dart';
+import 'package:openplayx/presentation/shared/adaptive/app_experience.dart';
+import 'package:openplayx/data/remote_access/billing_client.dart';
 import 'package:openplayx/data/remote_access/remote_access_service.dart';
 import 'package:openplayx/data/remote_access/relay_subscription.dart';
 import 'package:sqlite3/sqlite3.dart';
 import 'package:shadcn_ui/shadcn_ui.dart' show ShadButton;
 
 import '../../support/analytics_recorder.dart';
+import '../../support/launched_links.dart';
+
+class _ClosedStore extends InAppPurchasePlatform {
+  @override
+  Stream<List<PurchaseDetails>> get purchaseStream => const Stream.empty();
+  @override
+  Future<bool> isAvailable() async => false;
+}
 
 class PreviewAccount extends RelaySubscription {
   PreviewAccount(
@@ -173,7 +184,10 @@ void main() {
     int? nextPlanIndex,
     bool? autoRenew,
     bool hasPayer = true,
+    String? television,
   }) async {
+    BillingClient.debugOperatingSystem = television;
+    addTearDown(() => BillingClient.debugOperatingSystem = null);
     tester.view.physicalSize = Size(width, 844);
     tester.view.devicePixelRatio = 1;
     final db = sqlite3.openInMemory(),
@@ -202,15 +216,18 @@ void main() {
     await tester.pumpWidget(
       RepaintBoundary(
         key: key,
-        child: OpenPlayXApp(
-          appearance: appearance,
-          home: Builder(
-            builder: (context) => MediaQuery(
-              data: MediaQuery.of(context)
-                  .copyWith(textScaler: TextScaler.linear(scale)),
-              child: usage
-                  ? UsagePage(sources: sources)
-                  : BillingPage(sources: sources),
+        child: AppExperience(
+          television: television != null,
+          child: OpenPlayXApp(
+            appearance: appearance,
+            home: Builder(
+              builder: (context) => MediaQuery(
+                data: MediaQuery.of(context)
+                    .copyWith(textScaler: TextScaler.linear(scale)),
+                child: usage
+                    ? UsagePage(sources: sources)
+                    : BillingPage(sources: sources),
+              ),
             ),
           ),
         ),
@@ -239,6 +256,130 @@ void main() {
     await tester.tap(plan);
     await tester.pumpAndSettle();
   }
+
+  final code = find.byKey(const ValueKey('external-link-code'));
+
+  for (final system in ['tizen', 'vega']) {
+    testWidgets('$system shows the plan and leaves changes to other devices', (
+      tester,
+    ) async {
+      final launched = recordLaunchedLinks();
+      final (_, account, _, _) = await host(
+        tester,
+        width: 1280,
+        planIndex: 1,
+        source: 'stripe',
+        television: system,
+      );
+      expect(find.text('家庭基础版'), findsOneWidget);
+      expect(find.text('0.6 / 2 GB'), findsOneWidget);
+      expect(find.text('请在手机或电脑上的 OpenPlayX 中管理套餐。'), findsOneWidget);
+      expect(find.byKey(const ValueKey('billing-open-plans')), findsNothing);
+      expect(find.text('管理订阅'), findsNothing);
+      expect(code, findsNothing);
+      expect(account.calls, everyElement('/me'));
+      expect(launched, isEmpty);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('webOS keeps its plans', (tester) async {
+    await host(tester, width: 1280, television: 'webos');
+    expect(find.byKey(const ValueKey('billing-open-plans')), findsOneWidget);
+    expect(find.text('请在手机或电脑上的 OpenPlayX 中管理套餐。'), findsNothing);
+  });
+
+  testWidgets('legal pages: a code on televisions, the browser elsewhere', (
+    tester,
+  ) async {
+    for (final television in ['webos', null]) {
+      final launched = recordLaunchedLinks();
+      await host(tester, width: 1280, television: television);
+      for (final (link, address) in [
+        ('billing-privacy-policy', 'https://openplayx.com/zh/privacy/'),
+        (
+          'billing-terms-of-use',
+          'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/',
+        ),
+      ]) {
+        await tester.tap(find.byKey(ValueKey(link)));
+        await tester.pumpAndSettle();
+        if (television == null) {
+          expect(launched.last, address);
+          expect(code, findsNothing);
+        } else {
+          expect(launched, isEmpty);
+          expect(
+            find.descendant(of: code, matching: find.text(address)),
+            findsOneWidget,
+          );
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+        }
+      }
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('Apple TV explains where its settings list the subscription', (
+    tester,
+  ) async {
+    final launched = recordLaunchedLinks();
+    // Linux has no store plugin that would replace the one given here.
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+    InAppPurchasePlatform.instance = _ClosedStore();
+    await host(
+      tester,
+      width: 1280,
+      planIndex: 1,
+      source: 'apple',
+      television: 'tvos',
+    );
+    final help = find.textContaining('在 Apple TV 上打开「设置」');
+    await tester.tap(find.text('管理订阅'));
+    await tester.pumpAndSettle();
+    expect(help, findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(help, findsNothing);
+    // Choosing the free plan is the other way to cancel.
+    await selectPlan(tester, 'free');
+    await tester.tap(find.byKey(const ValueKey('billing-subscribe')));
+    await tester.pumpAndSettle();
+    expect(help, findsOneWidget);
+    expect(launched, isEmpty);
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('Android TV opens Google Play subscriptions on a phone', (
+    tester,
+  ) async {
+    final launched = recordLaunchedLinks();
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+    InAppPurchasePlatform.instance = _ClosedStore();
+    await host(
+      tester,
+      width: 1280,
+      planIndex: 1,
+      source: 'google',
+      television: 'android',
+    );
+    await tester.tap(find.text('管理订阅'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('继续').last);
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: code,
+        matching: find.text(
+          'https://play.google.com/store/account/subscriptions',
+        ),
+      ),
+      findsOneWidget,
+    );
+    expect(launched, isEmpty);
+    debugDefaultTargetPlatformOverride = null;
+  });
 
   testWidgets(
     'mobile subscription shows the free allowance and selecting a paid plan does not purchase',

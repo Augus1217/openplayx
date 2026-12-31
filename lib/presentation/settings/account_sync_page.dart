@@ -1825,6 +1825,9 @@ const _platformNames = {
   'android': 'Android',
   'windows': 'Windows',
   'linux': 'Linux',
+  'tizen': 'Tizen',
+  'webos': 'webOS',
+  'vega': 'Vega OS',
 };
 
 /// "iPhone 15 Pro · iOS 18.2 · v0.4.1"; the model is skipped when it is

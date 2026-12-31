@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../assistant/plugins/external/external_presets.dart';
 import '../../../assistant/plugins/external/external_service_registry.dart';
@@ -10,6 +9,7 @@ import '../../../assistant/plugins/external/external_tools.dart';
 import '../../../assistant/plugins/external/official_provider.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../shared/adaptive/app_page.dart';
+import '../../shared/components/external_link.dart';
 import '../../shared/components/feedback/app_feedback.dart';
 import '../../shared/components/forms/form_actions.dart';
 import '../../shared/components/forms/secret_input.dart';
@@ -216,24 +216,16 @@ class _WebSearchSettingsState extends State<WebSearchSettings> {
     }
   }
 
-  Future<void> _getKey() async {
-    try {
-      if (await launchUrl(
-        OfficialProvider.tavilyKeyPage,
-        mode: LaunchMode.externalApplication,
-      ))
-        return;
-    } catch (_) {
-      // Report browser failures in the same action area.
-    }
-    if (mounted) {
-      setState(
-        () => _status = FormStatus.error(
-          AppLocalizations.of(context).actionFailedRetry,
-        ),
-      );
-    }
-  }
+  Future<void> _getKey() => openExternalLink(
+    context,
+    OfficialProvider.tavilyKeyPage,
+    title: AppLocalizations.of(context).extOfficialGetKey,
+    onFailed: () => setState(
+      () => _status = FormStatus.error(
+        AppLocalizations.of(context).actionFailedRetry,
+      ),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {

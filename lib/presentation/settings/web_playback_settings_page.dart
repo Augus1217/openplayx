@@ -5,11 +5,11 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../capabilities/web_playback/web_playback_service.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../shared/adaptive/app_page.dart';
+import '../shared/components/external_link.dart';
 import '../shared/components/feedback/app_feedback.dart';
 import '../shared/components/settings/settings_section.dart';
 import '../shared/foundations/icons/app_icons.dart';
@@ -175,14 +175,16 @@ class _WebPlaybackSettingsPageState extends State<WebPlaybackSettingsPage> {
                                 child: Text(l.shadCopy),
                               ),
                               ShadButton(
-                                onPressed: () => _run(() async {
-                                  if (!await launchUrl(
+                                onPressed: () => _run(
+                                  () => openExternalLink(
+                                    context,
                                     Uri.parse(service.address!),
-                                    mode: LaunchMode.externalApplication,
-                                  )) {
-                                    throw StateError('launch_failed');
-                                  }
-                                }),
+                                    title: l.webPlaybackPreview,
+                                    onFailed: () => setState(
+                                      () => _error = l.webPlaybackFailed,
+                                    ),
+                                  ),
+                                ),
                                 child: Text(l.webPlaybackPreview),
                               ),
                             ],
@@ -208,7 +210,7 @@ class _WebPlaybackSettingsPageState extends State<WebPlaybackSettingsPage> {
                       control: service.pairingCode == null
                           ? Text(l.webPlaybackExpired)
                           : SelectableText(
-                            contextMenuBuilder: buildTextContextMenu,
+                              contextMenuBuilder: buildTextContextMenu,
                               '${service.pairingCode!.substring(0, 3)} ${service.pairingCode!.substring(3)}',
                               style: ShadTheme.of(context).textTheme.h2,
                             ),

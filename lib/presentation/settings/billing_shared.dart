@@ -431,5 +431,5 @@ class SnapshotBillingClient extends BillingClient {
   Future<void> restore() async {}
 
   @override
-  Future<void> manage() async {}
+  Future<void> manage({Future<bool> Function(Uri uri)? open}) async {}
 }

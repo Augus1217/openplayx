@@ -204,6 +204,25 @@ void main() {
     f.client.plansShown();
     expect(events.of('pricing_viewed'), hasLength(1));
   });
+  test('Tizen and Vega never start a payment or its management page', () async {
+    addTearDown(() => BillingClient.debugOperatingSystem = null);
+    final f = _Billing('stripe');
+    addTearDown(f.close);
+    final client = BillingClient(f.account, expectedSpaceId: 'space_a');
+    addTearDown(client.dispose);
+    for (final system in ['tizen', 'vega']) {
+      BillingClient.debugOperatingSystem = system;
+      await client.load();
+      expect(client.purchasesSupported, isFalse);
+      await client.buy('relay30');
+      await client.manage();
+      expect(launched, isEmpty);
+      expect(client.purchasePending, isFalse);
+    }
+    BillingClient.debugOperatingSystem = 'webos';
+    await client.buy('relay30');
+    expect(launched, [f.checkout]);
+  });
   test('pending, canceled and rejected store callbacks never finish an unverified purchase', () async {
     final f = _Billing('apple');
     addTearDown(f.close);

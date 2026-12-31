@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../assistant/plugins/external/external_service_registry.dart';
 import '../../../assistant/plugins/external/external_service_setup.dart';
 import '../../../assistant/plugins/external/official_provider.dart';
 import '../../../l10n/l10n.dart';
 import '../../shared/adaptations/tv/tv_focus_guard.dart';
+import '../../shared/components/external_link.dart';
 import '../../shared/components/forms/secret_input.dart';
 
 Future<ExternalService?> showTavilyKeyDialog(
@@ -56,19 +56,12 @@ class _TavilyKeyDialogState extends State<_TavilyKeyDialog> {
     }
   }
 
-  Future<void> _getKey() async {
-    try {
-      if (await launchUrl(
-        OfficialProvider.tavilyKeyPage,
-        mode: LaunchMode.externalApplication,
-      )) {
-        return;
-      }
-    } catch (_) {
-      // Surface browser launch failures in the form.
-    }
-    if (mounted) setState(() => _error = appStrings.actionFailedRetry);
-  }
+  Future<void> _getKey() => openExternalLink(
+    context,
+    OfficialProvider.tavilyKeyPage,
+    title: AppLocalizations.of(context).extOfficialGetKey,
+    onFailed: () => setState(() => _error = appStrings.actionFailedRetry),
+  );
 
   @override
   Widget build(BuildContext context) {

@@ -7,37 +7,41 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../data/updates/app_update_policy.dart';
 import '../../data/updates/app_update_service.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../shared/adaptive/app_experience.dart';
+import '../shared/components/external_link.dart';
 import '../shared/components/feedback/app_feedback.dart';
 import '../shared/components/settings/settings_section.dart';
 
 Future<void> _openRelease(BuildContext context, AppRelease release) async {
-  try {
-    if (release.url.host == 'play.google.com') {
-      final store = Uri(
-        scheme: 'market',
-        host: 'details',
-        query: release.url.query,
-      );
-      try {
-        if (await launchUrl(store, mode: LaunchMode.externalApplication)) {
-          return;
-        }
-      } catch (_) {
-        // Fall back to the official Play web listing if the store is unavailable.
-      }
-    }
-    if (await launchUrl(release.url, mode: LaunchMode.externalApplication)) {
-      return;
-    }
-  } catch (_) {
-    // Report launch failures through the same feedback as a rejected launch.
-  }
-  if (context.mounted) {
-    showAppToast(
+  final l = AppLocalizations.of(context);
+  // Apple TV cannot open its App Store from a link.
+  if (AppExperience.isTelevision(context) &&
+      release.url.host == 'apps.apple.com') {
+    return showTvNotice(
       context,
-      AppLocalizations.of(context).updateOpenFailed,
-      kind: FeedbackKind.error,
+      title: l.updateAvailable(release.tag),
+      child: Text(l.updateAppleTvInstructions),
     );
+  }
+  if (await _openPlayStore(release) || !context.mounted) return;
+  await openExternalLink(
+    context,
+    release.url,
+    title: l.updateAvailable(release.tag),
+    failedMessage: l.updateOpenFailed,
+  );
+}
+
+Future<bool> _openPlayStore(AppRelease release) async {
+  if (release.url.host != 'play.google.com') return false;
+  try {
+    return await launchUrl(
+      Uri(scheme: 'market', host: 'details', query: release.url.query),
+      mode: LaunchMode.externalApplication,
+    );
+  } catch (_) {
+    // The Play web listing still works when the store is unavailable.
+    return false;
   }
 }
 
@@ -255,6 +259,9 @@ class _AppUpdateGateState extends State<AppUpdateGate>
           channel == 'vega' ||
           channel == 'webos' ||
           channel == 'android-tv';
+      // This screen covers the navigator, so a code cannot be a dialog here.
+      final showCode = channel != 'tvos' && AppExperience.isTelevision(context);
+      final playStore = policy.updateUrl.host == 'play.google.com';
       return Scaffold(
         body: SafeArea(
           child: Center(
@@ -272,7 +279,10 @@ class _AppUpdateGateState extends State<AppUpdateGate>
                     ),
                     const SizedBox(height: 12),
                     Text(l.updateAvailable(release.tag)),
-                    if (manualTv) ...[
+                    if (showCode) ...[
+                      const SizedBox(height: 12),
+                      ExternalLinkCode(uri: policy.updateUrl, size: 180),
+                    ] else if (manualTv) ...[
                       const SizedBox(height: 12),
                       Text(
                         channel == 'tvos'
@@ -285,14 +295,17 @@ class _AppUpdateGateState extends State<AppUpdateGate>
                       spacing: 12,
                       runSpacing: 8,
                       children: [
-                        if (channel != 'tvos')
+                        if (channel != 'tvos' && (!showCode || playStore))
                           ShadButton(
                             autofocus: true,
-                            onPressed: () => _openRelease(context, release),
+                            onPressed: () => showCode
+                                ? _openPlayStore(release)
+                                : _openRelease(context, release),
                             child: Text(l.updateViewRelease),
                           ),
                         ShadButton.outline(
-                          autofocus: channel == 'tvos',
+                          autofocus:
+                              channel == 'tvos' || showCode && !playStore,
                           onPressed: _policy.checking ? null : _retry,
                           child: Text(
                             _policy.checking ? l.updateChecking : l.updateCheck,

@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/l10n.dart';
-import '../shared/components/feedback/app_feedback.dart';
+import '../shared/components/external_link.dart';
 
 /// Website routes are defined in web/src/locales.mjs.
 Uri connectorDownloadUri(Locale locale) {
@@ -16,18 +15,12 @@ Uri connectorDownloadUri(Locale locale) {
   return Uri.https('openplayx.com', '$prefix/download/connector/');
 }
 
-Future<void> openConnectorDownload(BuildContext context) async {
-  final uri = connectorDownloadUri(Localizations.localeOf(context));
-  try {
-    if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
-  } catch (_) {
-    // A missing browser and a rejected launch use the same feedback.
-  }
-  if (context.mounted) {
-    showAppToast(
-      context,
-      AppLocalizations.of(context).spaceConnectorDownloadFailed,
-      kind: FeedbackKind.error,
-    );
-  }
+Future<void> openConnectorDownload(BuildContext context) {
+  final l = AppLocalizations.of(context);
+  return openExternalLink(
+    context,
+    connectorDownloadUri(Localizations.localeOf(context)),
+    title: l.spaceConnectorDownload,
+    failedMessage: l.spaceConnectorDownloadFailed,
+  );
 }

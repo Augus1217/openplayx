@@ -4,9 +4,7 @@ import 'package:openplayx_media/openplayx_media.dart' show SubtitleText;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:qr_flutter/qr_flutter.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../data/analytics/analytics_navigation_observer.dart';
 import '../shared/adaptive/snapshot_navigation.dart';
@@ -30,6 +28,7 @@ import '../../assistant/plugins/external/external_service_registry.dart';
 import '../../l10n/app_locale.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../shared/adaptive/app_page.dart';
+import '../shared/components/external_link.dart';
 import '../shared/components/feedback/app_feedback.dart';
 import '../../capabilities/library/library_service.dart';
 import '../shared/components/settings/settings_section.dart';
@@ -227,35 +226,46 @@ class SettingsPage extends StatelessWidget {
         };
       },
       destination: (area) => switch (area) {
-        HealthArea.sources when sources != null => (_) =>
-            SourcePage(manager: sources!, library: library),
-        HealthArea.sync when library != null && sources != null => (_) =>
-            AccountSyncPage(library: library!, sources: sources!, onResume: onSyncResume),
-        HealthArea.connector when library != null && sources != null => (_) =>
-            AccountSyncPage(
-              library: library!,
-              sources: sources!,
-              section: SpaceSettingsSection.connections,
-            ),
-        HealthArea.relay when sources != null => (_) =>
-            _SettingsSubPage(
-              title: l.spaceConnectionDetails,
-              sections: [SettingsSection(children: [ConnectorConnectionDetails(sources: sources!)])],
-            ),
-        HealthArea.subscription when sources != null => (_) =>
-            BillingPage(sources: sources!, space: library?.space),
-        HealthArea.playback => (_) => _SettingsSubPage(
-            title: l.settingsPlayer,
-            sections: [
-              if (_PlaybackSection.availableOn(context))
-                const _PlaybackSection(),
-              const PlayerPrefsSection(),
-              if (sources != null) VideoCacheSection(sources: sources!),
-            ],
-            showSectionHeaders: true,
+        HealthArea.sources when sources != null => (_) => SourcePage(
+          manager: sources!,
+          library: library,
+        ),
+        HealthArea.sync when library != null && sources != null =>
+          (_) => AccountSyncPage(
+            library: library!,
+            sources: sources!,
+            onResume: onSyncResume,
           ),
-        HealthArea.external when aiGroupBuilder != null =>
-          (context) => advancedPage(context, includeExternal: true),
+        HealthArea.connector when library != null && sources != null =>
+          (_) => AccountSyncPage(
+            library: library!,
+            sources: sources!,
+            section: SpaceSettingsSection.connections,
+          ),
+        HealthArea.relay when sources != null => (_) => _SettingsSubPage(
+          title: l.spaceConnectionDetails,
+          sections: [
+            SettingsSection(
+              children: [ConnectorConnectionDetails(sources: sources!)],
+            ),
+          ],
+        ),
+        HealthArea.subscription when sources != null => (_) => BillingPage(
+          sources: sources!,
+          space: library?.space,
+        ),
+        HealthArea.playback => (_) => _SettingsSubPage(
+          title: l.settingsPlayer,
+          sections: [
+            if (_PlaybackSection.availableOn(context)) const _PlaybackSection(),
+            const PlayerPrefsSection(),
+            if (sources != null) VideoCacheSection(sources: sources!),
+          ],
+          showSectionHeaders: true,
+        ),
+        HealthArea.external when aiGroupBuilder != null => (
+          context,
+        ) => advancedPage(context, includeExternal: true),
         _ => null,
       },
     );
@@ -700,63 +710,13 @@ class _AboutSectionState extends State<_AboutSection> {
   int _taps = 0;
   DateTime? _lastTap;
 
-  /// Televisions rarely have a browser: a phone opens the address instead.
-  Future<void> _showWebsiteCode() => showShadDialog<void>(
-    context: context,
-    builder: (context) => ShadDialog(
-      key: const ValueKey('about-website-code'),
-      title: Text(AppLocalizations.of(context).aboutWebsite),
-      closeIcon: const SizedBox.shrink(),
-      actions: [
-        TvAction(
-          key: const ValueKey('about-website-close'),
-          autofocus: true,
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(AppLocalizations.of(context).close),
-        ),
-      ],
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const SizedBox(height: 16),
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: QrImageView(
-                data: _website,
-                semanticsLabel: _website,
-                size: 240,
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-          const Text(_website, style: TextStyle(fontSize: 20)),
-          const SizedBox(height: 16),
-        ],
-      ),
-    ),
-  );
-
-  Future<void> _openWebsite() async {
-    try {
-      if (await launchUrl(
-        Uri.parse(_website),
-        mode: LaunchMode.externalApplication,
-      )) {
-        return;
-      }
-    } catch (_) {
-      // A missing browser and a rejected launch use the same feedback.
-    }
-    if (!mounted) return;
-    showAppToast(
+  Future<void> _openWebsite() {
+    final l = AppLocalizations.of(context);
+    return openExternalLink(
       context,
-      AppLocalizations.of(context).aboutWebsiteOpenFailed,
-      kind: FeedbackKind.error,
+      Uri.parse(_website),
+      title: l.aboutWebsite,
+      failedMessage: l.aboutWebsiteOpenFailed,
     );
   }
 
@@ -804,7 +764,7 @@ class _AboutSectionState extends State<_AboutSection> {
         SettingsRow(
           title: l.aboutWebsite,
           description: _website,
-          onTap: television ? _showWebsiteCode : _openWebsite,
+          onTap: _openWebsite,
           chevron: true,
         ),
         // A remote can only focus the whole row. Holding OK is one press.
@@ -883,10 +843,7 @@ PluginEditorOpener pluginEditorOpener({
       ),
       'metadata.tmdb' when library != null => page(
         'TMDB',
-        TmdbSettingsSection(
-          library: library,
-          verifyToken: verifyTmdbToken,
-        ),
+        TmdbSettingsSection(library: library, verifyToken: verifyTmdbToken),
         showSectionHeaders: true,
       ),
       'subtitles.opensubtitles' when library != null => page(
