@@ -144,11 +144,13 @@ abstract class CloudFileSource
     kept.remove(key);
     kept[key] = (DateTime.now(), value);
     if (kept.length > limit) kept.remove(kept.keys.first);
-    value.then<void>(
-      (_) {},
-      onError: (Object _) {
-        if (identical(kept[key]?.$2, value)) kept.remove(key);
-      },
+    unawaited(
+      value.then<void>(
+        (_) {},
+        onError: (Object _) {
+          if (identical(kept[key]?.$2, value)) kept.remove(key);
+        },
+      ),
     );
     return value;
   }

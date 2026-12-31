@@ -63,6 +63,7 @@ void main() {
     };
     answer = (request) async {
       final path = request.uri.path.replaceFirst(RegExp(r'(?<=.)/$'), '');
+      // ignore: close_sinks — the server closes every response.
       final response = request.response;
       if (request.method == 'PROPFIND') {
         response.statusCode = 207;
@@ -142,6 +143,7 @@ void main() {
       };
       answer = (request) async {
         final path = request.uri.path;
+        // ignore: close_sinks — the server closes every response.
         final response = request.response;
         if (path.contains('/Subtitles/')) {
           response.headers.contentType = ContentType('application', 'x-subrip');
@@ -206,6 +208,7 @@ void main() {
       ],
     };
     answer = (request) async {
+      // ignore: close_sinks — the server closes every response.
       final path = request.uri.path, response = request.response;
       if (path == '/library/streams/20') {
         response.write('from plex');

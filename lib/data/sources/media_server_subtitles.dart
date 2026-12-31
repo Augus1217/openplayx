@@ -19,7 +19,8 @@ List<SourceSubtitle> mediaBrowserSubtitles(
   if (sourceId is! String || sourceId.isEmpty) return const [];
   return [
     for (final stream
-        in (source['MediaStreams'] as List? ?? []).whereType<Map>())
+        in (source['MediaStreams'] as List? ?? [])
+            .whereType<Map<dynamic, dynamic>>())
       if (stream['Type'] == 'Subtitle' &&
           stream['Index'] is int &&
           stream['IsTextSubtitleStream'] != false &&
@@ -83,7 +84,9 @@ List<SourceSubtitle> plexSubtitles(
   final streams = part is Map ? part['Stream'] : null;
   final result = <SourceSubtitle>[];
   for (final stream
-      in streams is List ? streams.whereType<Map>() : const <Map>[]) {
+      in streams is List
+          ? streams.whereType<Map<dynamic, dynamic>>()
+          : const <Map<dynamic, dynamic>>[]) {
     final key = stream['key'];
     // Tracks inside the file have no address of their own.
     if (stream['streamType'] != 3 ||

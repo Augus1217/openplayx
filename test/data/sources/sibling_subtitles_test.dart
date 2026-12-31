@@ -90,7 +90,7 @@ void main() {
       await localSubtitles(Uri.file('${dir.path}/no/Film.mkv'))(
         Completer<void>().future,
       ),
-      [],
+      isEmpty,
     );
   });
 }

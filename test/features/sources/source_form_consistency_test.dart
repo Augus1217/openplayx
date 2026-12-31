@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -837,7 +838,7 @@ void main() {
         findsOneWidget,
       );
       await tester.pumpWidget(const SizedBox());
-      manager.dispose();
+      unawaited(manager.dispose());
     }
   });
 

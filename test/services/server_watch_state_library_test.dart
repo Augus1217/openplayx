@@ -204,7 +204,7 @@ void main() {
     ]);
     // The versions are listed from the item itself.
     final item = http.items.first;
-    sources.dispose();
+    await sources.dispose();
     final plugin = JellyfinPlugin(_config, _Versions(http.items, item));
     sources = _Sources(plugin);
     addTearDown(plugin.dispose);

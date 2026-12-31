@@ -42,6 +42,7 @@ class _Dlna {
   Completer<void>? endless;
 
   Future<void> _serve(HttpRequest request) async {
+    // ignore: close_sinks — the server closes every response.
     final response = request.response;
     if (request.uri.path == '/film.mkv') return _media(request);
     if (request.uri.path == '/desc.xml') {
@@ -83,6 +84,7 @@ ${totals ? '<TotalMatches>${all.length}</TotalMatches>' : ''}
   }
 
   Future<void> _media(HttpRequest request) async {
+    // ignore: close_sinks — the server closes every response.
     final response = request.response;
     if (request.method == 'HEAD') {
       response.statusCode = headStatus;
