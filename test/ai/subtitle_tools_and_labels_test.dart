@@ -13,6 +13,7 @@ import 'package:openplayx/capabilities/speech/asr_backend_config.dart';
 import 'package:openplayx/capabilities/speech/asr_model_store.dart';
 import 'package:openplayx/capabilities/speech/subtitle_generation_service.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
+import 'package:openplayx/data/library/library_work_executor.dart';
 import 'package:openplayx/presentation/assistant/state/ai_chat_part.dart';
 import 'package:openplayx/presentation/assistant/state/ai_tool_labels.dart';
 import 'package:openplayx/l10n/generated/app_localizations.dart';
@@ -23,6 +24,22 @@ import '../support/fake_media_processor.dart';
 class _NoSources extends SourceManager {
   @override
   Future<void> load() async {}
+}
+
+/// Finishes each write later, like the App's writer isolate.
+class _DelayedWriter implements LibraryWriter {
+  _DelayedWriter(this._inner);
+  final LibraryWriter _inner;
+
+  @override
+  Future<R> write<A, R>(
+    LibraryWrite<A, R> operation,
+    A arguments, {
+    bool transaction = true,
+  }) async {
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    return _inner.write(operation, arguments, transaction: transaction);
+  }
 }
 
 void main() {
@@ -60,6 +77,7 @@ void main() {
         media: media,
         backends: registry,
         root: Future.value(Directory('${tmp.path}/subtitles')),
+        writer: _DelayedWriter(InlineLibraryWriter.of(library.db)),
       );
       mediaTools = MediaTools(
         library: library,
@@ -102,6 +120,19 @@ void main() {
           () => mediaTools.registry[name]!.execute(args),
           () => true,
         );
+
+    test('a task is found before the background writer has stored it', () async {
+      for (final tool in ['subtitle_generate', 'transcript_generate']) {
+        final task = await call(tool, {
+          'resource_ref': 'ref-clip',
+          'start_ms': 0,
+          'end_ms': 5000,
+          'wait_seconds': 0,
+        });
+        expect(task['task_id'], startsWith('subtitle-'), reason: tool);
+        await subtitles.run(task['task_id'] as String)!.done;
+      }
+    });
 
     test('status, generate, transcript, task_get, cancel and save', () async {
       final status = await call('speech_recognition_status', {});

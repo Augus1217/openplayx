@@ -147,6 +147,7 @@ class SubtitleTools {
         subtitleOutput: subtitles,
       ),
     );
+    await run.stored;
     final task = await _wait(run.taskId, a['wait_seconds']);
     return {
       ...task,

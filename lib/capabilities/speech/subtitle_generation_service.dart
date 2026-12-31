@@ -203,8 +203,13 @@ class SubtitleException implements Exception {
 /// A live workflow. Its stream closes when the run ends or the handle is
 /// detached (a closed debug page receives no late events).
 class SubtitleRun {
-  SubtitleRun._(this.taskId, SubtitleRunState initial) : _state = initial;
+  SubtitleRun._(this.taskId, SubtitleRunState initial, this.stored)
+    : _state = initial;
   final String taskId;
+
+  /// Completes once the task's row is in the library: the writer runs in the
+  /// background, so [SubtitleGenerationService.task] knows the task only then.
+  final Future<void> stored;
   final _updates = StreamController<SubtitleRunState>.broadcast();
   final _done = Completer<SubtitleRunState>();
   final cancelToken = AsrCancelToken();
@@ -461,6 +466,7 @@ class SubtitleGenerationService {
     final run = _runs[id] = SubtitleRun._(
       id,
       SubtitleRunState(taskId: id, status: SubtitleRunStatus.running),
+      inserted,
     );
     unawaited(_execute(run, r, config, backend, inserted));
     return run;
