@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
 import 'package:openplayx/data/sources/source_config.dart';
 import 'package:openplayx/data/sources/source_connection.dart';
+import 'package:openplayx/l10n/l10n.dart';
 import 'package:openplayx/data/sources/source_sign_in.dart';
 
 void main() {
@@ -169,6 +170,57 @@ void main() {
       }
     },
   );
+
+  test('an address that is not a media server asks to check it', () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    final signIn = SourceSignIn();
+    addTearDown(() async {
+      signIn.close();
+      await server.close(force: true);
+    });
+    server.listen((request) async {
+      await request.drain<void>();
+      if (request.uri.path == '/emby/Users/AuthenticateByName') {
+        request.response.headers.contentType = ContentType.json;
+        request.response.write(
+          jsonEncode({
+            'User': {'Id': 'user'},
+            'AccessToken': 'token',
+          }),
+        );
+      } else {
+        request.response.statusCode = HttpStatus.notFound;
+      }
+      await request.response.close();
+    });
+    Future<JellyfinSession> connect(String pasted) => signIn.jellyfin(
+      SourceConfig(
+        id: 'instance',
+        kind: SourceKind.emby,
+        name: 'Emby',
+        address: SourceConnection.address(SourceKind.emby, pasted),
+        username: 'viewer',
+      ),
+      'test-password',
+    );
+    final origin = 'http://127.0.0.1:${server.port}';
+    expect(
+      (await connect('$origin/emby/web/index.html#!/home')).token,
+      'token',
+    );
+    await expectLater(
+      connect('$origin/other'),
+      throwsA(
+        isA<PluginException>()
+            .having((e) => e.code, 'code', 'notFound')
+            .having(
+              (e) => e.message,
+              'message',
+              appStrings.sourceAddressProtocolMismatch,
+            ),
+      ),
+    );
+  });
 
   test('Jellyfin logs in with username and password; Plex authorizes, lists servers and uses server-specific credentials', () async {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);

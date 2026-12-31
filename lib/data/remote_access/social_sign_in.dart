@@ -30,11 +30,26 @@ class SocialCredential {
 
 /// Thrown when the provider sign-in itself fails (not when the user cancels).
 class SocialSignInException implements Exception {
-  const SocialSignInException(this.code);
+  const SocialSignInException(this.code, {this.reason});
   final String code;
+
+  /// A fixed name for what the provider reported, for analytics.
+  final String? reason;
   @override
   String toString() => 'SocialSignInException($code)';
 }
+
+SocialSignInException appleSignInFailure(AuthorizationErrorCode code) =>
+    SocialSignInException(
+      'oauth_failed',
+      reason: switch (code) {
+        AuthorizationErrorCode.failed => 'provider_failed',
+        AuthorizationErrorCode.invalidResponse => 'invalid_response',
+        AuthorizationErrorCode.notHandled => 'provider_not_handled',
+        AuthorizationErrorCode.notInteractive => 'provider_not_interactive',
+        _ => 'provider_unknown',
+      },
+    );
 
 abstract final class SocialSignIn {
   /// Google uses the same public iOS-type client (and its reverse-client-ID
@@ -141,7 +156,7 @@ abstract final class SocialSignIn {
       );
     } on SignInWithAppleAuthorizationException catch (e) {
       if (e.code == AuthorizationErrorCode.canceled) return null;
-      throw const SocialSignInException('oauth_failed');
+      throw appleSignInFailure(e.code);
     }
   }
 

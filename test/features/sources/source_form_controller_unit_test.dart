@@ -4,6 +4,7 @@ import 'package:openplayx/data/remote_access/discovered_source.dart';
 import 'package:openplayx/data/remote_access/remote_config.dart';
 import 'package:openplayx/data/sources/dlna_source.dart';
 import 'package:openplayx/data/sources/source_config.dart';
+import 'package:openplayx/data/sources/source_connection.dart';
 import 'package:openplayx/data/sources/source_sign_in.dart';
 import 'package:openplayx/presentation/sources/controllers/source_form_controller.dart';
 
@@ -107,6 +108,55 @@ void main() {
     edit.normalizeAddress();
     expect(edit.address.text, '192.168.1.10');
     expect(edit.path.text, 'Movies/4K');
+  });
+
+  test('addresses copied from a media server web page lead to the server', () {
+    const pages = {
+      'http://nas.local:8096/web/index.html': 'http://nas.local:8096',
+      'http://nas.local:8096/web/index.html#!/home': 'http://nas.local:8096',
+      'http://nas.local:8096/web/#/login.html?url=%2Fhome':
+          'http://nas.local:8096',
+      'https://media.example.com/emby/web/index.html?a=1#!/item?id=2':
+          'https://media.example.com/emby',
+      'nas.local:8096/web/index.html#!/home': 'http://nas.local:8096',
+      'http://nas.local:8096/web': 'http://nas.local:8096',
+      // Only the web client's own page is left out.
+      'http://nas.local:8096/webmedia': 'http://nas.local:8096/webmedia',
+      'http://nas.local:8096/web/media': 'http://nas.local:8096/web/media',
+    };
+    for (final kind in [
+      SourceKind.emby,
+      SourceKind.jellyfin,
+      SourceKind.plex,
+    ]) {
+      for (final MapEntry(key: pasted, value: server) in pages.entries) {
+        expect(SourceConnection.address(kind, pasted), server);
+        final form = SourceFormController(
+          manager: _TestManager(),
+          initialKind: kind,
+          onFailure: (_) {},
+        );
+        addTearDown(form.dispose);
+        form.address.text = pasted;
+        form.normalizeAddress();
+        expect(
+          SourceConnection.address(
+            kind,
+            form.address.text,
+            port: form.port.text,
+            path: form.path.text,
+            https: form.https,
+          ),
+          server,
+          reason: '${kind.name} $pasted',
+        );
+      }
+    }
+    // A shared folder may really be called web.
+    expect(
+      SourceConnection.address(SourceKind.webdav, 'http://nas.local/web'),
+      'http://nas.local/web',
+    );
   });
 
   test('Connector Plex drafts sign in with the published token', () {

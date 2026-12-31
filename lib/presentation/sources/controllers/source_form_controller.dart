@@ -467,7 +467,7 @@ class SourceFormController extends ChangeNotifier {
     if (_kind.oauth || _kind == SourceKind.local || _kind == SourceKind.dlna) {
       return;
     }
-    final raw = address.text.trim();
+    final raw = SourceConnection.withoutWebPage(_kind, address.text.trim());
     final isSmbUnc =
         _kind == SourceKind.smb &&
         !raw.contains('://') &&

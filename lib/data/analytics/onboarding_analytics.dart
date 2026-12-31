@@ -25,13 +25,24 @@ String onboardingFailureCategory(Object error) => switch (error) {
         ? 'provider'
         : status == 401 || status == 403 || code == 'invalid_login'
         ? 'authentication'
+        : code == 'oauth_email_required'
+        ? 'policy'
         : analyticsFailureCategory(code),
-  SocialSignInException(:final code) =>
-    code == 'oauth_not_configured'
-        ? 'configuration'
-        : analyticsFailureCategory(code),
+  SocialSignInException(:final code) => switch (code) {
+    'oauth_not_configured' => 'configuration',
+    'network' => 'network',
+    'oauth_failed' => 'provider',
+    _ => analyticsFailureCategory(code),
+  },
   PluginException(:final code) => analyticsFailureCategory(code),
   _ => 'unknown',
+};
+
+/// What exactly was wrong, when the provider or the server says so.
+String? signInFailureReason(Object? error) => switch (error) {
+  SocialSignInException(:final reason) => reason,
+  RelayApiException(code: 'oauth_email_required') => 'email_required',
+  _ => null,
 };
 
 /// What a new installation picked on the welcome page.
@@ -55,6 +66,7 @@ void reportSignInResult(
       'error_category': category
     else if (error != null)
       'error_category': onboardingFailureCategory(error),
+    'failure_reason': ?signInFailureReason(error),
     'input_started': ?inputStarted,
   }),
 );

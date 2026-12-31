@@ -55,7 +55,7 @@ AI 和插件激活漏斗使用七天转化窗口。AI 从本安装第一次接�
 
 - 欢迎页的页面名为 `welcome`；此前版本把它记为 `home`，所以旧数据里首次打开的 `home` 时长包含欢迎页。
 - `welcome_choice`：在欢迎页点了哪一项，`apple` / `google` / `email` / `join`（扫码加入空间）/ `skip`。
-- `sign_in_completed`：`sign_in_method` 为 `apple` / `google` / `email` / `register`，`status` 为 `success` / `failed` / `cancelled`，失败带 `error_category`。每次尝试记一条；未登录就离开邮箱登录页记为 `cancelled`，并用 `input_started` 标明是否输入过。改空间密码时的身份复核不记录。
+- `sign_in_completed`：`sign_in_method` 为 `apple` / `google` / `email` / `register`，`status` 为 `success` / `failed` / `cancelled`，失败带 `error_category`，能细分时带 `failure_reason`：`email_required`（服务端要求邮箱，如只绑定手机号的 Apple 账号）、`invalid_response`、`provider_failed`、`provider_not_handled`、`provider_not_interactive`、`provider_unknown`（后五项为 Apple 返回的错误，`provider_unknown` 常见于设备未登录 Apple 账号）。每次尝试记一条；未登录就离开邮箱登录页记为 `cancelled`，并用 `input_started` 标明是否输入过。改空间密码时的身份复核不记录。
 - `source_form_opened`：打开新增来源表单，带 `source_type`。编辑已有来源和设置 Connector 来源不记录。
 - `source_connect_attempted`：每次点连接的最终结果，带 `status`、`error_category`、`duration_ms`。它包含输入校验和媒体服务器登录；1.1.8 及更早版本的 `source_connection_completed` 只覆盖其后的连接测试，所以 Jellyfin/Emby 登录失败等情况不会出现在旧事件里。
 - `source_form_closed`：离开表单时记录，`form_step` 是走到的最远一步：`opened` → `input` → `sign_in`（Plex 或网盘授权）→ `connect_failed` → `connected` → `added`；另有 `input_started`、`attempt_count`、`duration_ms`。App 直接被关闭时可能只有 `source_form_opened`。

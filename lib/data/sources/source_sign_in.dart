@@ -145,18 +145,17 @@ class SourceSignIn {
     final base = Uri.parse(
       '${(address?.toString() ?? config.address).replaceFirst(RegExp(r'/+$'), '')}/',
     );
-    final data = await _json(
-      base.resolve('Users/AuthenticateByName'),
-      client: client,
-      method: 'POST',
-      headers: {
-        'Authorization':
-            'MediaBrowser Client="OpenPlayX", Device="OpenPlayX", DeviceId="${config.id}", Version="1"',
-        'X-Emby-Authorization':
-            'MediaBrowser Client="OpenPlayX", Device="OpenPlayX", DeviceId="${config.id}", Version="1"',
-      },
-      body: {'Username': config.username, 'Pw': password},
-    ) as Map<String, dynamic>;
+    final Map<String, dynamic> data;
+    try {
+      data = await _signInRequest(base, config, password, client);
+    } on PluginException catch (error) {
+      if (error.code != 'notFound') rethrow;
+      // Something answered, but not as a media server.
+      throw PluginException(
+        'notFound',
+        appStrings.sourceAddressProtocolMismatch,
+      );
+    }
     final id = (data['User'] as Map?)?['Id'];
     final token = data['AccessToken'];
     if (id is! String || id.isEmpty || token is! String || token.isEmpty) {
@@ -164,6 +163,24 @@ class SourceSignIn {
     }
     return JellyfinSession(id, token);
   }
+
+  Future<Map<String, dynamic>> _signInRequest(
+    Uri base,
+    SourceConfig config,
+    String password,
+    HttpClient? client,
+  ) async => await _json(
+    base.resolve('Users/AuthenticateByName'),
+    client: client,
+    method: 'POST',
+    headers: {
+      'Authorization':
+          'MediaBrowser Client="OpenPlayX", Device="OpenPlayX", DeviceId="${config.id}", Version="1"',
+      'X-Emby-Authorization':
+          'MediaBrowser Client="OpenPlayX", Device="OpenPlayX", DeviceId="${config.id}", Version="1"',
+    },
+    body: {'Username': config.username, 'Pw': password},
+  ) as Map<String, dynamic>;
 
   Future<PlexPin> startPlex(String instanceId, {bool strong = true}) async {
     final pinUri = strong

@@ -25,6 +25,18 @@ class SourceConnection {
       https: uri.scheme == 'https',
     );
   }
+
+  /// Without the page of the server's own web client, which is what gets
+  /// copied from a browser: `http://nas:8096/web/index.html#!/home`.
+  static String withoutWebPage(SourceKind kind, String input) =>
+      kind.mediaBrowser || kind == SourceKind.plex
+      ? input.replaceFirstMapped(_webPage, (m) => m[1]!)
+      : input;
+  static final _webPage = RegExp(
+    r'^((?:[a-z]+://)?[^/?#\s]+(?:/[^?#\s]*?)?)/web(?:/|/index\.html)?(?:[?#].*)?$',
+    caseSensitive: false,
+  );
+
   static String address(
     SourceKind kind,
     String input, {
@@ -32,7 +44,7 @@ class SourceConnection {
     String path = '',
     bool https = false,
   }) {
-    final raw = input.trim();
+    final raw = withoutWebPage(kind, input.trim());
     if (raw.isEmpty) {
       throw FormatException(appStrings.errServerAddressRequired);
     }

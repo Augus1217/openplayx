@@ -8,9 +8,11 @@ import 'package:openplayx/core/capabilities/source_capability.dart';
 import 'package:openplayx/data/analytics/analytics_service.dart';
 import 'package:openplayx/data/analytics/onboarding_analytics.dart';
 import 'package:openplayx/data/remote_access/relay_subscription.dart';
+import 'package:openplayx/data/remote_access/social_sign_in.dart';
 import 'package:openplayx/data/sources/source_config.dart';
 import 'package:openplayx/presentation/sources/add_video_page.dart';
 import 'package:openplayx/presentation/sources/controllers/source_form_controller.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 import 'app_test_host.dart';
 
@@ -264,6 +266,42 @@ void main() {
       'error_category': 'authentication',
     });
     expect(onboardingFailureCategory(const SocketException('x')), 'network');
+    // An Apple account without an email used to be refused by the server.
+    await expectLater(
+      reportSignIn(
+        'apple',
+        () async => throw const RelayApiException('oauth_email_required', 400),
+      ),
+      throwsA(isA<RelayApiException>()),
+    );
+    expect(last('sign_in_completed'), {
+      'sign_in_method': 'apple',
+      'status': 'failed',
+      'error_category': 'policy',
+      'failure_reason': 'email_required',
+    });
+    for (final (code, reason) in [
+      (AuthorizationErrorCode.failed, 'provider_failed'),
+      (AuthorizationErrorCode.invalidResponse, 'invalid_response'),
+      (AuthorizationErrorCode.notHandled, 'provider_not_handled'),
+      (AuthorizationErrorCode.notInteractive, 'provider_not_interactive'),
+      (AuthorizationErrorCode.unknown, 'provider_unknown'),
+    ]) {
+      await expectLater(
+        reportSignIn('apple', () async => throw appleSignInFailure(code)),
+        throwsA(isA<SocialSignInException>()),
+      );
+      expect(last('sign_in_completed'), {
+        'sign_in_method': 'apple',
+        'status': 'failed',
+        'error_category': 'provider',
+        'failure_reason': reason,
+      });
+    }
+    expect(
+      onboardingFailureCategory(const SocialSignInException('network')),
+      'network',
+    );
     reportWelcomeChoice('skip');
     expect(last('welcome_choice'), {'welcome_choice': 'skip'});
   });

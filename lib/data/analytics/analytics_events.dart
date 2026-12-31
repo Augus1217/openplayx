@@ -105,6 +105,7 @@ const analyticsEvents = <String, Set<String>>{
     'sign_in_method',
     'status',
     'error_category',
+    'failure_reason',
     'input_started',
   },
 
