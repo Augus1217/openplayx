@@ -152,7 +152,7 @@ class AnalyticsService with WidgetsBindingObserver {
       'player_open',
       'first_output',
     },
-    'playback_engine': {'vlc', 'mpv', 'unknown'},
+    'playback_engine': {'vlc', 'mpv', 'system', 'unknown'},
     'decode_mode': {'hardware', 'software', 'unknown'},
     'software_reason': {
       'disabled',
