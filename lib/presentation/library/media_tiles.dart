@@ -8,6 +8,7 @@ import '../../core/models/media_score.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../capabilities/artwork/artwork_service.dart';
 import '../../capabilities/library/library_service.dart';
+import '../shared/adaptive/app_experience.dart';
 import '../shared/adaptive/app_page.dart';
 import '../shared/components/media/media_shelf.dart';
 import 'metadata_artwork.dart';
@@ -287,6 +288,7 @@ class LibraryGridPage extends StatefulWidget {
 
 class _LibraryGridPageState extends State<LibraryGridPage> {
   static const _page = 60;
+  static const _tvFocusRoom = 20.0;
   final _rows = <dynamic>[];
   bool _more = true;
   bool _loading = false;
@@ -513,6 +515,7 @@ class _LibraryGridPageState extends State<LibraryGridPage> {
   @override
   Widget build(BuildContext context) {
     final rows = _rows;
+    final television = AppExperience.isTelevision(context);
     // After every page, and (through the metrics listener) after a resize.
     _scheduleFill();
     final scrollView = NotificationListener<ScrollNotification>(
@@ -528,6 +531,7 @@ class _LibraryGridPageState extends State<LibraryGridPage> {
         return false;
       },
       child: CustomScrollView(
+        clipBehavior: television ? Clip.none : Clip.hardEdge,
         slivers: [
           if (rows.isEmpty &&
               !_loading &&
@@ -564,7 +568,11 @@ class _LibraryGridPageState extends State<LibraryGridPage> {
             key: _gridKey,
             padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
             sliver: AdaptiveTileGrid(
-              minWidth: widget.desktopSearch || widget.landscape
+              minWidth: television
+                  ? (widget.landscape
+                        ? ShelfMetrics.tvLandscapeGridMinWidth
+                        : ShelfMetrics.tvGridMinWidth)
+                  : widget.desktopSearch || widget.landscape
                   ? ShelfMetrics.landscapeGridMinWidth
                   : ShelfMetrics.gridMinWidth,
               minColumns: widget.desktopSearch
@@ -588,7 +596,16 @@ class _LibraryGridPageState extends State<LibraryGridPage> {
         _scheduleFill();
         return false;
       },
-      child: scrollView,
+      child: television
+          // The remote scrolls a tile right to the edge of the list; this
+          // leaves room there for its raised state.
+          ? ClipRect(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: _tvFocusRoom),
+                child: scrollView,
+              ),
+            )
+          : scrollView,
     );
     if (widget.embedded) return body;
     return AppPage(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:openplayx/app/app.dart';
 import 'package:openplayx/capabilities/artwork/artwork_service.dart';
 import 'package:openplayx/capabilities/library/library_service.dart';
 import 'package:openplayx/core/capabilities/metadata_capability.dart';
@@ -8,10 +9,14 @@ import 'package:openplayx/core/capabilities/source_capability.dart';
 import 'package:openplayx/presentation/library/media_detail_page.dart';
 import 'package:openplayx/presentation/library/media_tiles.dart';
 import 'package:openplayx/presentation/library/metadata_artwork.dart';
+import 'package:openplayx/presentation/library/metadata_page.dart';
+import 'package:openplayx/presentation/settings/app_theme_controller.dart';
 import 'package:openplayx/presentation/shared/adaptive/app_experience.dart';
+import 'package:openplayx/presentation/shared/adaptive/assistant_action.dart';
+import 'package:openplayx/presentation/shared/adaptive/page_context_scope.dart';
+import 'package:openplayx/presentation/shared/adaptations/tv/tv_action.dart';
 import 'package:sqlite3/sqlite3.dart';
 
-import '../../app_test_host.dart';
 import '../../support/fake_sources.dart';
 import '../../support/library_test_helpers.dart';
 import '../../support/series_library.dart';
@@ -59,6 +64,8 @@ Future<TvRemoteAudit> _open(
   String media, {
   List<String>? played,
   bool television = true,
+  bool developer = false,
+  Widget Function(Widget page)? around,
 }) async {
   tester.view.physicalSize = const Size(1280, 720);
   tester.view.devicePixelRatio = 1;
@@ -67,18 +74,23 @@ Future<TvRemoteAudit> _open(
   final artwork = ArtworkService(sources);
   addTearDown(artwork.dispose);
   addTearDown(sources.dispose);
+  final page = MediaDetailPage(
+    service: library,
+    sources: sources,
+    artwork: artwork,
+    media: {'id': media},
+    resourceLabel: (_) => 'NAS',
+    play: (_, version) async => played?.add(version.ref.id),
+  );
   await tester.pumpWidget(
     AppExperience(
       television: television,
-      child: TestApp(
-        home: MediaDetailPage(
-          service: library,
-          sources: sources,
-          artwork: artwork,
-          media: {'id': media},
-          resourceLabel: (_) => 'NAS',
-          play: (_, version) async => played?.add(version.ref.id),
+      child: OpenPlayXApp(
+        appearance: AppThemeController(
+          initialLanguage: 'zh-Hans',
+          initialDeveloperMode: developer,
         ),
+        home: around?.call(page) ?? page,
       ),
     ),
   );
@@ -435,6 +447,183 @@ void main() {
     await remote.settle();
     expect(_key('media-file-title'), findsNothing);
     expect(find.text('Found.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('TV opens a long season at the episode to resume', (
+    tester,
+  ) async {
+    final series = SeriesLibrary();
+    final library = series.service;
+    addTearDown(library.close);
+    for (var i = 1; i <= 3; i++) {
+      series.add(i, title: 'First $i');
+    }
+    final ids = [
+      for (var i = 1; i <= 57; i++) series.add(i, season: 2, title: 'Part $i'),
+    ];
+    for (final season in [1, 2]) {
+      library.metadata.apply(
+        'season-$season',
+        MetadataRecord(
+          ref: MetadataRef('tmdb', MediaKind.season, '$season'),
+          fields: {
+            'kind': 'season',
+            'title': 'Season $season',
+            'season': season,
+          },
+        ),
+        sourceKey: 'tmdb',
+        authority: 100,
+        expectedRevision: 0,
+        operationId: 'season-$season',
+        select: true,
+      );
+    }
+    final resource = library.versionList(ids[33]).single;
+    library.saveProgress(
+      resource.id,
+      library.beginSession(resource.id),
+      const Duration(minutes: 12),
+      const Duration(minutes: 48),
+    );
+    final remote = await _open(tester, library, 'show');
+    // The row is still below the first screen.
+    Finder tile(int episode) => find.byKey(
+      ValueKey('tv-episode-${ids[episode - 1]}'),
+      skipOffstage: false,
+    );
+    bool selected(int segment) => tester
+        .widget<TvAction>(
+          find.byKey(ValueKey('tv-segment-$segment'), skipOffstage: false),
+        )
+        .selected;
+
+    // Its season and ten episodes are chosen, and no others were built.
+    expect(tile(34), findsOneWidget);
+    expect(tile(1), findsNothing);
+    expect(
+      tester
+          .widgetList(find.textContaining('Part ', skipOffstage: false))
+          .length,
+      lessThan(8),
+    );
+    expect(find.text('51-57', skipOffstage: false), findsOneWidget);
+    expect(selected(3), isTrue);
+    expect(_focused('tv-detail-play'), isTrue);
+    await remote.press(_down); // seasons
+    await remote.press(_down); // episode numbers
+    await remote.press(_down);
+    expect(_focused('tv-episode-${ids[33]}'), isTrue);
+    _expectOnScreen(tester);
+
+    // Up is the button of these episodes; OK on another moves the row.
+    await remote.press(_up);
+    expect(_focused('tv-segment-3'), isTrue);
+    await remote.press(_right);
+    await remote.press(_right);
+    await remote.press(_ok);
+    expect(_focused('tv-segment-5'), isTrue);
+    expect(selected(5), isTrue);
+    await remote.press(_down);
+    expect(_focused('tv-episode-${ids[50]}'), isTrue);
+    _expectOnScreen(tester);
+    // Walking out of the ten changes the button with it.
+    await remote.press(LogicalKeyboardKey.arrowLeft);
+    expect(_focused('tv-episode-${ids[49]}'), isTrue);
+    expect(selected(4), isTrue);
+
+    // Playback went on while another page was open, not while choosing here.
+    library.saveProgress(
+      resource.id,
+      library.beginSession(resource.id),
+      const Duration(minutes: 48),
+      const Duration(minutes: 48),
+      completed: true,
+    );
+    library.notifyChanged();
+    await remote.settle();
+    expect(_focused('tv-episode-${ids[49]}'), isTrue);
+
+    // A short season has no such buttons and starts at its first episode.
+    await remote.press(_up);
+    await remote.press(_up);
+    final season = _key('tv-season-season-1');
+    await tester.tap(season);
+    await remote.settle();
+    expect(_key('tv-segments'), findsNothing);
+    expect(find.text('First 1'), findsOneWidget);
+    await tester.tap(_key('tv-season-season-2'));
+    await remote.settle();
+    expect(_key('tv-segments'), findsOneWidget);
+    expect(await remote.page(), isEmpty);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('TV asks the assistant about the film and returns to it', (
+    tester,
+  ) async {
+    final library = LibraryService(sqlite3.openInMemory(), startSync: false);
+    addTearDown(library.close);
+    final id = _movie(library, 'Film', fields: {'overview': 'Short.'});
+    PageContextSource? origin;
+    final remote = await _open(
+      tester,
+      library,
+      id,
+      around: (page) => Builder(
+        builder: (context) => AssistantAction(
+          label: '问问',
+          onContext: (source) => origin = source,
+          onPressed: () => Navigator.of(context).push<void>(
+            MaterialPageRoute(
+              builder: (_) => Scaffold(
+                body: TvAction(
+                  autofocus: true,
+                  onPressed: () {},
+                  child: const Text('chat'),
+                ),
+              ),
+            ),
+          ),
+          child: page,
+        ),
+      ),
+    );
+    expect(_key('tv-detail-metadata'), findsNothing);
+    await remote.press(_right);
+    expect(_focused('tv-detail-assistant'), isTrue);
+    await remote.press(_ok);
+    await tester.pumpAndSettle();
+    expect(find.text('chat'), findsOneWidget);
+    expect(origin!.read()['pageType'], 'media_detail');
+    expect(origin!.read()['entity']['media_id'], id);
+    await remote.menu();
+    await tester.pumpAndSettle();
+    expect(_focused('tv-detail-assistant'), isTrue);
+    expect(await remote.page(), isEmpty);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('TV shows metadata to developers and no absent assistant', (
+    tester,
+  ) async {
+    final library = LibraryService(sqlite3.openInMemory(), startSync: false);
+    addTearDown(library.close);
+    final id = _movie(library, 'Film', fields: {'overview': 'Short.'});
+    final remote = await _open(tester, library, id, developer: true);
+    expect(_key('tv-detail-assistant'), findsNothing);
+    await remote.press(_right);
+    expect(_focused('tv-detail-metadata'), isTrue);
+    await remote.press(_ok);
+    await tester.pumpAndSettle();
+    expect(find.byType(MetadataPage), findsOneWidget);
+    await remote.menu();
+    await tester.pumpAndSettle();
+    expect(_focused('tv-detail-metadata'), isTrue);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });

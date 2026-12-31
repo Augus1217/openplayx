@@ -20,7 +20,7 @@ extension _TvMediaDetail on _MediaDetailPageState {
     final summary = _summary;
     final target = summary.target;
     final seasons = _c.seasons;
-    final season = _c.selectedSeason(seasons);
+    final season = _c.selectedSeason(seasons, resume: _series ? target : null);
     final episodes = _series ? _c.episodesOf(season) : <MediaItem>[];
     final versions = summary.versions;
     final collection = _series ? const <MediaItem>[] : _c.collection;
@@ -36,6 +36,8 @@ extension _TvMediaDetail on _MediaDetailPageState {
     final screen = MediaQuery.sizeOf(context);
     final inset = MediaQuery.paddingOf(context).left;
     final edge = EdgeInsets.only(left: inset + 48, right: 48);
+    final assistant = AssistantAction.maybeOf(context);
+    final developer = AppAppearance.maybeOf(context)?.developerMode ?? false;
     const headline = TextStyle(fontSize: 24, fontWeight: FontWeight.w600);
     return PageContextScope(
       data: PageContextData(
@@ -300,6 +302,43 @@ extension _TvMediaDetail on _MediaDetailPageState {
                                                 size: 24,
                                               ),
                                             ),
+                                          if (developer)
+                                            TvAction(
+                                              key: const ValueKey(
+                                                'tv-detail-metadata',
+                                              ),
+                                              label: l.metadata,
+                                              primary: true,
+                                              shape: const CircleBorder(),
+                                              padding: const EdgeInsets.all(14),
+                                              onPressed: _openMetadata,
+                                              child: const Icon(
+                                                AppIcons.metadata,
+                                                size: 24,
+                                              ),
+                                            ),
+                                          if (assistant != null)
+                                            // Below the page's context scope,
+                                            // so the chat knows the title.
+                                            Builder(
+                                              builder: (context) => TvAction(
+                                                key: const ValueKey(
+                                                  'tv-detail-assistant',
+                                                ),
+                                                label: assistant.label,
+                                                primary: true,
+                                                shape: const CircleBorder(),
+                                                padding: const EdgeInsets.all(
+                                                  14,
+                                                ),
+                                                onPressed: () =>
+                                                    assistant.open(context),
+                                                child: const Icon(
+                                                  AppIcons.assistant,
+                                                  size: 24,
+                                                ),
+                                              ),
+                                            ),
                                         ],
                                       ),
                                       if (!file &&
@@ -402,11 +441,18 @@ extension _TvMediaDetail on _MediaDetailPageState {
                     ],
                     if (episodes.isNotEmpty) ...[
                       SizedBox(height: seasons.isEmpty ? 48 : 24),
-                      _tvShelf(
-                        height: 300,
+                      _TvEpisodes(
+                        key: ValueKey('tv-episodes-${season?.id}'),
+                        episodes: episodes,
+                        resume: target,
                         edge: edge,
-                        count: episodes.length,
-                        item: (i) => _tvEpisode(episodes[i]),
+                        // Finishing an episode of it must not bring up the
+                        // season of the next one under the viewer.
+                        onEntered: season == null
+                            ? null
+                            : () => _c.selectSeason(season.id),
+                        tile: (episode, node) =>
+                            _tvEpisode(episode, focusNode: node),
                       ),
                     ],
                     if (collection.length > 1) ...[
@@ -742,7 +788,7 @@ extension _TvMediaDetail on _MediaDetailPageState {
 
   /// An episode still that lifts when focused, with its number, runtime,
   /// title and a line of overview under it. Extras pass their own [label].
-  Widget _tvEpisode(MediaItem episode, {String? label}) {
+  Widget _tvEpisode(MediaItem episode, {String? label, FocusNode? focusNode}) {
     final colors = ShadTheme.of(context).colorScheme;
     final id = episode.id;
     final fields = service.metadata.fields(id);
@@ -763,6 +809,7 @@ extension _TvMediaDetail on _MediaDetailPageState {
       width: 300,
       child: TvAction.lift(
         key: ValueKey('tv-episode-$id'),
+        focusNode: focusNode,
         label: title,
         onPressed: _busy || _c.versions(id).isEmpty
             ? null
@@ -941,6 +988,249 @@ extension _TvMediaDetail on _MediaDetailPageState {
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// The episodes of a season, opened at the one to resume. A long season has
+/// buttons above it for every ten episodes, as on phone and desktop: OK on one
+/// moves the row, Down enters it there, and Up returns to the button of the
+/// episode the viewer is at.
+class _TvEpisodes extends StatefulWidget {
+  const _TvEpisodes({
+    super.key,
+    required this.episodes,
+    required this.resume,
+    required this.edge,
+    required this.tile,
+    this.onEntered,
+  });
+  final List<MediaItem> episodes;
+
+  /// The episode the play button starts; it may be in another season.
+  final String? resume;
+  final EdgeInsets edge;
+  final Widget Function(MediaItem episode, FocusNode node) tile;
+  final VoidCallback? onEntered;
+
+  @override
+  State<_TvEpisodes> createState() => _TvEpisodesState();
+}
+
+class _TvEpisodesState extends State<_TvEpisodes>
+    with AutomaticKeepAliveClientMixin {
+  static const _gap = 24.0, _stride = 300 + _gap;
+
+  // The page's storage bucket holds the position of the page itself.
+  late final _scroll = ScrollController(
+    initialScrollOffset: _offsetOf(
+      _index,
+      MediaQuery.sizeOf(context).width - widget.edge.horizontal,
+    ),
+    keepScrollOffset: false,
+  );
+  final _segments = ScrollController(keepScrollOffset: false);
+  final _row = FocusNode(
+    debugLabel: 'TV episodes',
+    canRequestFocus: false,
+    skipTraversal: true,
+  );
+  final _episodeNodes = <String, FocusNode>{};
+  final _segmentNodes = <int, FocusNode>{};
+
+  /// The episode the viewer is at.
+  late String? _current = widget.resume;
+
+  int get _index => _indexOf(widget, _current);
+  int get _segment => _index ~/ _M.episodeChunk;
+  int get _segmentCount => (widget.episodes.length / _M.episodeChunk).ceil();
+
+  static int _indexOf(_TvEpisodes row, String? id) =>
+      math.max(0, row.episodes.indexWhere((e) => e.id == id));
+
+  double _offsetOf(int index, double viewport) => math.min(
+    index * _stride,
+    math.max(0, widget.episodes.length * _stride - viewport),
+  );
+
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  void initState() {
+    super.initState();
+    _showSegment();
+  }
+
+  @override
+  void didUpdateWidget(_TvEpisodes old) {
+    super.didUpdateWidget(old);
+    // Playback went on to another episode, or a scan added earlier ones.
+    // Never moves the row away from a viewer who was choosing in it.
+    if ((old.resume != widget.resume || _indexOf(old, _current) != _index) &&
+        !_row.descendants.contains(FocusScope.of(context).focusedChild)) {
+      if (old.resume != widget.resume) _current = widget.resume;
+      _showCurrent();
+      _showSegment();
+    }
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    _segments.dispose();
+    _row.dispose();
+    for (final node in [..._episodeNodes.values, ..._segmentNodes.values]) {
+      node.dispose();
+    }
+    super.dispose();
+  }
+
+  /// Jumps, so the episodes in between are never built and load no images.
+  void _showCurrent() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!mounted || !_scroll.hasClients) return;
+    _scroll.jumpTo(_offsetOf(_index, _scroll.position.viewportDimension));
+  });
+
+  /// The buttons are about equally wide, so this keeps the current one in view.
+  void _showSegment() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!mounted || !_segments.hasClients || _segmentCount < 2) return;
+    _segments.jumpTo(
+      _segments.position.maxScrollExtent * _segment / (_segmentCount - 1),
+    );
+  });
+
+  void _episodeFocused(String id) {
+    if (id == _current) return;
+    final segment = _segment;
+    _current = id;
+    if (segment == _segment) return;
+    setState(() {});
+    _showSegment();
+  }
+
+  KeyEventResult _move(KeyEvent event, LogicalKeyboardKey key, FocusNode? to) {
+    if (event is KeyUpEvent ||
+        event.logicalKey != key ||
+        to == null ||
+        !(to.context?.mounted ?? false) ||
+        !to.canRequestFocus) {
+      return KeyEventResult.ignored;
+    }
+    to.requestFocus();
+    return KeyEventResult.handled;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    final episodes = widget.episodes;
+    return Focus(
+      focusNode: _row,
+      onFocusChange: (focused) {
+        if (focused) widget.onEntered?.call();
+      },
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (_segmentCount > 1) ...[
+            Focus(
+              canRequestFocus: false,
+              skipTraversal: true,
+              onKeyEvent: (_, event) => _move(
+                event,
+                LogicalKeyboardKey.arrowDown,
+                _episodeNodes[episodes[_index].id],
+              ),
+              child: Padding(
+                padding: widget.edge,
+                child: SingleChildScrollView(
+                  key: const ValueKey('tv-segments'),
+                  controller: _segments,
+                  scrollDirection: Axis.horizontal,
+                  clipBehavior: Clip.none,
+                  child: Row(
+                    spacing: 12,
+                    children: [
+                      for (var i = 0; i < _segmentCount; i++)
+                        TvAction(
+                          key: ValueKey('tv-segment-$i'),
+                          focusNode: _segmentNodes.putIfAbsent(
+                            i,
+                            FocusNode.new,
+                          ),
+                          selected: i == _segment,
+                          shape: const StadiumBorder(),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 10,
+                          ),
+                          onPressed: () {
+                            setState(
+                              () => _current = episodes[i * _M.episodeChunk].id,
+                            );
+                            _showCurrent();
+                          },
+                          child: Text(
+                            '${i * _M.episodeChunk + 1}-'
+                            '${math.min((i + 1) * _M.episodeChunk, episodes.length)}',
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 24),
+          ],
+          Focus(
+            canRequestFocus: false,
+            skipTraversal: true,
+            onKeyEvent: (_, event) => _move(
+              event,
+              LogicalKeyboardKey.arrowUp,
+              _segmentCount > 1 ? _segmentNodes[_segment] : null,
+            ),
+            child: Padding(
+              padding: widget.edge,
+              child: SizedBox(
+                height: 300,
+                child: ListView.builder(
+                  key: const ValueKey('tv-detail-episodes'),
+                  controller: _scroll,
+                  scrollDirection: Axis.horizontal,
+                  padding: EdgeInsets.zero,
+                  clipBehavior: Clip.none,
+                  // A fixed extent, so far episodes open without the others.
+                  itemExtent: _stride,
+                  itemCount: episodes.length,
+                  itemBuilder: (_, i) {
+                    final episode = episodes[i];
+                    return Padding(
+                      padding: const EdgeInsetsDirectional.only(end: _gap),
+                      child: Focus(
+                        canRequestFocus: false,
+                        skipTraversal: true,
+                        onFocusChange: (focused) {
+                          if (focused) _episodeFocused(episode.id);
+                        },
+                        child: widget.tile(
+                          episode,
+                          _episodeNodes.putIfAbsent(episode.id, FocusNode.new),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -12,8 +12,9 @@ import '../../../shared/foundations/tokens/app_motion.dart';
 import '../../widgets/home_hero.dart';
 
 /// Television hero: leaves part of the screen for the first shelf (the
-/// Apple TV home). The play button takes focus; ← on it and → on the details
-/// button page through the featured items, and rotation continues meanwhile.
+/// Apple TV home). The play button takes focus; → on the details button shows
+/// the next featured item, and rotation continues meanwhile. ← stays on the
+/// buttons and never pages back.
 class TvHomeHero extends StatefulWidget {
   const TvHomeHero({super.key, required this.data, this.peek = 100});
   final HomeHeroData data;

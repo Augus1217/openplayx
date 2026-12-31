@@ -40,7 +40,7 @@ void main() {
           const Duration(minutes: 12),
           const Duration(minutes: 48),
         );
-        var plays = 0;
+        var plays = 0, restarts = 0;
         await tester.pumpWidget(
           TestApp(
             home: MediaDetailPage(
@@ -51,6 +51,10 @@ void main() {
               play: (_, version) async {
                 expect(version.id, resource.id);
                 plays++;
+              },
+              playFromBeginning: (_, version) async {
+                expect(version.id, resource.id);
+                restarts++;
               },
               resourceLabel: (_) => '家庭 NAS',
             ),
@@ -76,6 +80,24 @@ void main() {
         await tester.tap(resume);
         await tester.pumpAndSettle();
         expect(plays, 1);
+        final restart = find.byKey(
+          const ValueKey('media-file-play-from-beginning'),
+        );
+        await tester.ensureVisible(restart);
+        await tester.tap(restart);
+        await tester.pumpAndSettle();
+        expect((plays, restarts), (1, 1));
+        // Nothing to start over once it is finished.
+        library.saveProgress(
+          resource.id,
+          library.beginSession(resource.id),
+          const Duration(minutes: 48),
+          const Duration(minutes: 48),
+          completed: true,
+        );
+        library.notifyChanged();
+        await tester.pumpAndSettle();
+        expect(restart, findsNothing);
         final filePlay = find.byWidgetPredicate(
           (widget) =>
               widget is Semantics && widget.properties.label == '播放: $title',

@@ -17,6 +17,10 @@ abstract final class ShelfMetrics {
   static const gridGap = 12.0;
   static const gridMinWidth = 88.0;
   static const landscapeGridMinWidth = 147.0;
+  // On a television about the size of the home shelves: seven posters or four
+  // stills across its canvas.
+  static const tvGridMinWidth = 160.0;
+  static const tvLandscapeGridMinWidth = 260.0;
   static const captionGap = 8.0;
 
   /// Height of the title + subtitle block under a tile, scaled with text.

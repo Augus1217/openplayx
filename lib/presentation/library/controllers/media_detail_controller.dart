@@ -137,15 +137,18 @@ class MediaDetailController extends ChangeNotifier {
 
   String? _seasonId;
 
-  /// The chosen season, else the first.
-  MediaItem? selectedSeason(List<MediaItem> seasons) => seasons.isEmpty
-      ? null
-      : seasons.firstWhere(
-          (s) => s.id == _seasonId,
-          orElse: () => seasons.first,
-        );
+  /// The chosen season, else the one with the episode [resume], else the first.
+  MediaItem? selectedSeason(List<MediaItem> seasons, {String? resume}) =>
+      seasons.where((s) => s.id == _seasonId).firstOrNull ??
+      (resume == null
+          ? null
+          : seasons
+                .where((s) => _childrenOf(s.id).any((e) => e.id == resume))
+                .firstOrNull) ??
+      seasons.firstOrNull;
 
   void selectSeason(String id) {
+    if (id == _seasonId) return;
     _seasonId = id;
     _notify();
   }

@@ -1,12 +1,16 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/capabilities/artwork/artwork_service.dart';
 import 'package:openplayx/capabilities/library/library_service.dart';
 import 'package:openplayx/capabilities/sources/source_manager.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
 import 'package:openplayx/presentation/library/media_tiles.dart';
+import 'package:openplayx/presentation/shared/adaptations/tv/tv_action.dart';
+import 'package:openplayx/presentation/shared/adaptive/app_experience.dart';
+import 'package:openplayx/presentation/shared/components/media/media_shelf.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import '../../app_test_host.dart';
@@ -321,4 +325,98 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  for (final (landscape, scale) in [(false, 1.0), (false, 2.0), (true, 1.0)]) {
+    testWidgets('television wall has large tiles with room for focus '
+        '(landscape: $landscape, text: $scale)', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(1280, 720);
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final library = LibraryService(sqlite3.openInMemory(), startSync: false);
+      addTearDown(library.close);
+      await tester.pumpWidget(
+        AppExperience(
+          television: true,
+          child: TestApp(
+            home: LibraryGridPage(
+              title: 'Movies',
+              service: library,
+              landscape: landscape,
+              // As a television on Linux would search.
+              desktopSearch: !landscape,
+              fetch: (offset, _) => [
+                if (offset == 0)
+                  for (var i = 0; i < 40; i++) {'id': '$i'},
+              ],
+              tileBuilder: (_, row) {
+                final id = (row as Map)['id'] as String;
+                return landscape
+                    ? LandscapeTile(
+                        key: ValueKey('tile-$id'),
+                        title: 'A long movie title $id',
+                        subtitle: '2026',
+                        onTap: () {},
+                      )
+                    : PosterTile(
+                        key: ValueKey('tile-$id'),
+                        title: 'A long movie title $id',
+                        subtitle: '2026',
+                        onTap: () {},
+                      );
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final width = tester.getSize(find.byKey(const ValueKey('tile-0'))).width;
+      expect(
+        width,
+        inInclusiveRange(landscape ? 260 : 160, landscape ? 310 : 200),
+      );
+
+      final clip = tester.getRect(
+        find
+            .ancestor(
+              of: find.byType(CustomScrollView),
+              matching: find.byType(ClipRect),
+            )
+            .first,
+      );
+      final page = tester.getRect(find.byType(LibraryGridPage));
+      void expectRoom() {
+        final box =
+            FocusManager.instance.primaryFocus!.context!.findRenderObject()!
+                as RenderBox;
+        final rect = box.localToGlobal(Offset.zero) & box.size;
+        final raised = Rect.fromCenter(
+          center: rect.center,
+          width: rect.width * TvAction.artworkFocusScale,
+          height: rect.height * TvAction.artworkFocusScale,
+        );
+        expect(raised.left, greaterThanOrEqualTo(page.left));
+        expect(raised.right, lessThanOrEqualTo(page.right));
+        expect(raised.height, lessThan(clip.height));
+        expect(raised.top, greaterThanOrEqualTo(clip.top));
+        expect(raised.bottom, lessThanOrEqualTo(clip.bottom));
+      }
+
+      for (final key in [
+        LogicalKeyboardKey.arrowDown,
+        LogicalKeyboardKey.arrowDown,
+        LogicalKeyboardKey.arrowDown,
+        LogicalKeyboardKey.arrowRight,
+        LogicalKeyboardKey.arrowUp,
+        LogicalKeyboardKey.arrowUp,
+      ]) {
+        await tester.sendKeyEvent(key);
+        await tester.pumpAndSettle();
+        expectRoom();
+      }
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
 }

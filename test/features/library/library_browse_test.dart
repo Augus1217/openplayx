@@ -343,6 +343,26 @@ void main() {
     });
   }
 
+  testWidgets('a television on Linux searches with large posters', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1280, 720);
+    addTearDown(tester.view.reset);
+    addMovie(library, 'a.mkv', tmdb: '1', genres: ['动作']);
+    await pumpSearch(tester, television: true);
+    await tester.enterText(
+      find.byKey(const ValueKey('library-search-input')),
+      'Movie',
+    );
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.pumpAndSettle();
+    final tile = find.byType(LibraryPosterTile);
+    expect(tester.widget<LibraryPosterTile>(tile).titleLines, 1);
+    expect(tester.getSize(tile).width, inInclusiveRange(160, 200));
+    expect(tester.takeException(), isNull);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
+
   testWidgets('a remote moves through the categories', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(960, 540);

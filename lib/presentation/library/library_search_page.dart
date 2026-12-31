@@ -11,6 +11,7 @@ import '../../capabilities/library/library_service.dart';
 import '../../capabilities/sources/source_manager.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../assistant/widgets/external_download_tasks_view.dart';
+import '../shared/adaptive/app_experience.dart';
 import '../shared/adaptive/app_page.dart';
 import '../shared/adaptations/tv/tv_text_input.dart';
 import '../shared/foundations/icons/app_icons.dart';
@@ -116,6 +117,8 @@ class _LibrarySearchPageState extends State<LibrarySearchPage>
     final query = _query;
     final windowsSearch =
         widget.contentType == null &&
+        // LG and Samsung televisions also run on Linux.
+        !AppExperience.isTelevision(context) &&
         switch (Theme.of(context).platform) {
           TargetPlatform.windows ||
           TargetPlatform.macOS ||

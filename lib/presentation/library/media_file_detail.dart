@@ -112,6 +112,35 @@ extension _FileDetails on _MediaDetailPageState {
             ],
           ),
         ),
+        if (continuing && _c.playable)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: _GlassButton(
+              key: const ValueKey('media-file-play-from-beginning'),
+              height: 44,
+              semanticLabel: l.detailPlayFromBeginning,
+              onPressed: _busy
+                  ? null
+                  : () => _playMedia(_id, startFromBeginning: true),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    LucideIcons.rotateCcw,
+                    size: 18,
+                    color: _C.text(context),
+                  ),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      l.detailPlayFromBeginning,
+                      style: TextStyle(color: _C.text(context)),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         if (service.space.enabled) _syncHistoryButton(),
       ],
     );
