@@ -13,6 +13,7 @@ import 'app/snapshot_tour.dart';
 import 'presentation/settings/app_theme_controller.dart';
 import 'platform/system_ui/system_ui.dart';
 import 'platform/vega/vega_platform.dart';
+import 'platform/vega/vega_text_input.dart';
 export 'app/app.dart' show OpenPlayXApp;
 
 // Generated TV entry points call main without arguments.
@@ -29,6 +30,7 @@ Future<void> main([List<String> args = const []]) async {
     installNativeGlass();
     if (await runPlayerWindowIfRequested(args)) return;
     WidgetsFlutterBinding.ensureInitialized();
+    installVegaTextInput();
     await initializeAppExperience();
     await enableEdgeToEdge();
     // Debug/profile builds only: preloads test configuration, if given, before

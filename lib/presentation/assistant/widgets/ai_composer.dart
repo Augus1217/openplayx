@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../../l10n/generated/app_localizations.dart';
+import '../../shared/adaptive/app_experience.dart';
 import '../../shared/foundations/icons/app_icons.dart';
 import '../../shared/foundations/tokens/app_motion.dart';
 import 'ai_motion.dart';
@@ -47,9 +48,9 @@ class AiComposer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context), c = controller.coordinator;
+    // Smart televisions report Linux, but OK on the remote opens the keyboard.
     final desktop =
-        defaultTargetPlatform != TargetPlatform.android &&
-        defaultTargetPlatform != TargetPlatform.iOS;
+        AppExperience.interactionOf(context) == AppInteraction.desktop;
     final theme = ShadTheme.of(context), colors = theme.colorScheme;
     final pill = BorderRadius.circular(26);
     return ListenableBuilder(
@@ -259,26 +260,28 @@ class AiComposer extends StatelessWidget {
                                   trailing: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Tooltip(
-                                        message: l.voiceStart,
-                                        child: Semantics(
-                                          label: l.voiceStart,
-                                          button: true,
-                                          child: ShadIconButton.ghost(
-                                            width: 36,
-                                            height: 36,
-                                            decoration: const ShadDecoration(
-                                              shape: BoxShape.circle,
+                                      if (voice.recorder.supported) ...[
+                                        Tooltip(
+                                          message: l.voiceStart,
+                                          child: Semantics(
+                                            label: l.voiceStart,
+                                            button: true,
+                                            child: ShadIconButton.ghost(
+                                              width: 36,
+                                              height: 36,
+                                              decoration: const ShadDecoration(
+                                                shape: BoxShape.circle,
+                                              ),
+                                              icon: const Icon(
+                                                AppIcons.mic,
+                                                size: 20,
+                                              ),
+                                              onPressed: voice.toggle,
                                             ),
-                                            icon: const Icon(
-                                              AppIcons.mic,
-                                              size: 20,
-                                            ),
-                                            onPressed: voice.toggle,
                                           ),
                                         ),
-                                      ),
-                                      const SizedBox(width: 4),
+                                        const SizedBox(width: 4),
+                                      ],
                                       c.busy
                                           ? round(
                                               l.aiStop,

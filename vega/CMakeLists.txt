@@ -15,6 +15,7 @@ kepler_add_idl_import_library(
   com.amazon.kepler.audio
   com.amazon.kepler.graphics
   com.amazon.kepler.input.events
+  com.amazon.kepler.intl.input_method
   com.amazon.kepler.runtime
 )
 
@@ -22,6 +23,7 @@ kepler_add_library(openplayx SHARED
   runner/main.cc
   runner/audio_output.cc
   runner/flutter_host.cc
+  runner/keyboard.cc
   runner/standard_codec.cc
   runner/vega_window.cc
   runner/video_outputs.cc

@@ -254,6 +254,11 @@ vega device install-app -d VirtualDevice --packagePath build/vega/vpkg/openplayx
   GIO, libstdc++ or PulseAudio. The native libraries therefore link their
   runtime statically, and `lib/platform/vega` replaces path_provider and
   package_info_plus.
+- Text fields use the system keyboard through Amazon's Input Method Framework.
+  `lib/platform/vega/vega_text_input.dart` replaces Flutter's text input and
+  holds the text; `vega/runner/keyboard.cc` passes the service's edits on. OK
+  opens the keyboard, Back closes it and keeps the text. A hidden password goes
+  to the keyboard as one `*` per character. Typed text must not be logged.
 - Vega drops stderr. The runner keeps it in `/data/stderr.log` and logs it at the
   next start; the log of an app's first seconds can be missing.
 - libmpv decodes in software. The virtual device's GPU cannot read 16-bit integer
@@ -263,7 +268,7 @@ Missing:
 
 - A test on a real stick: graphics, sound, remote, speed and memory. On the virtual
   device the app takes about 320 MB while playing 1080p.
-- The system keyboard is not connected, so text fields cannot be filled in.
-  Joining a space by QR code needs no typing.
+- A test of the system keyboard, on the virtual device or a stick. It builds for
+  both architectures and passes the ABI validation, but has never been opened.
 - Hardware decoding, HDR, surround sound, an app icon, in-app purchases and the
   store release. The API has no `vega` update channel.

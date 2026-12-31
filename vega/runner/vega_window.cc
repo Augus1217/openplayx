@@ -84,9 +84,7 @@ VegaWindow::VegaWindow(
   key_listener_ = apmf::Ptr<KeyListener>::Make(std::move(on_key));
   key_subscription_ =
       window_.QueryInterface<kg::IWindow2>()->addKeyEventListener(key_listener_);
-  if (auto const w3 = window_.TryQueryInterface<kg::IWindow3>()) {
-    w3->setKeyboardFocus();
-  }
+  TakeKeyboardFocus();
 
   gpu_ = module_->createGpuDeviceUsingOpenGlesApi(display_);
   // Flutter clips with the stencil buffer.
@@ -116,6 +114,12 @@ VegaWindow::~VegaWindow() {
   present_subscription_->unsubscribe();
   key_subscription_->unsubscribe();
   window_->hide();
+}
+
+void VegaWindow::TakeKeyboardFocus() {
+  if (auto const w3 = window_.TryQueryInterface<kg::IWindow3>()) {
+    w3->setKeyboardFocus();
+  }
 }
 
 bool VegaWindow::MakeCurrent() {

@@ -13,6 +13,7 @@
 
 #include <flutter_embedder.h>
 
+#include "keyboard.h"
 #include "vega_window.h"
 #include "video_outputs.h"
 
@@ -61,6 +62,8 @@ class FlutterHost {
   FlutterEngineProcTable api_ = {};
   FlutterEngine engine_ = nullptr;
   std::unique_ptr<VideoOutputs> video_;
+  std::shared_ptr<Keyboard> keyboard_;  // guarded by mutex_
+  bool foreground_ = true;
 
   std::mutex mutex_;
   std::condition_variable wake_;

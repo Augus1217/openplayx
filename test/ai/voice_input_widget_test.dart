@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/assistant/conversation/assistant_store.dart';
 import 'package:openplayx/assistant/conversation/conversation_coordinator.dart';
@@ -10,6 +12,8 @@ import 'package:openplayx/core/models/text_model.dart';
 import 'package:openplayx/presentation/assistant/controllers/ai_chat_controller.dart';
 import 'package:openplayx/presentation/assistant/widgets/ai_composer.dart';
 import 'package:openplayx/presentation/assistant/voice_settings_section.dart';
+import 'package:openplayx/presentation/shared/adaptations/tv/tv_focus_guard.dart';
+import 'package:openplayx/presentation/shared/adaptive/app_experience.dart';
 import 'package:openplayx/presentation/shared/components/forms/secret_input.dart';
 import 'package:openplayx/presentation/shared/components/forms/settings_text_input.dart';
 import 'package:sqlite3/sqlite3.dart';
@@ -197,20 +201,15 @@ void main() {
     },
   );
 
-  testWidgets('unsupported platform displays feedback and retains draft', (
+  testWidgets('a platform without a recorder has no microphone button', (
     tester,
   ) async {
     recorder.supported = false;
     chat.draft.text = 'keep me';
     await tester.pumpWidget(composer());
-    await tester.tap(find.byTooltip('Start voice input'));
-    await tester.pump();
-    expect(
-      find.textContaining('not supported on this platform'),
-      findsOneWidget,
-    );
+    expect(find.byTooltip('Start voice input'), findsNothing);
+    expect(find.byTooltip('Send'), findsOneWidget);
     expect(chat.draft.text, 'keep me');
-    expect(recorder.starts, 0);
   });
 
   testWidgets(
@@ -316,4 +315,47 @@ void main() {
     expect(find.byType(SecretInput), findsNothing);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'on a Linux television OK opens the keyboard instead of sending, and '
+    'without a recorder the arrows go straight to Send',
+    (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+      recorder.supported = false;
+      chat.draft.text = 'hello';
+      await tester.pumpWidget(
+        AppExperience(
+          television: true,
+          child: host(
+            TvFocusGuard(
+              child: AiComposer(
+                controller: chat,
+                toolsEnabled: () => true,
+                onSettings: () {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Start voice input'), findsNothing);
+      final field = tester.state<EditableTextState>(find.byType(EditableText));
+      field.widget.focusNode.requestFocus();
+      await tester.pump();
+      tester.testTextInput.hide();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(tester.testTextInput.isVisible, isTrue);
+      expect(model.requests, isEmpty);
+      expect(chat.draft.text, 'hello');
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(model.requests, hasLength(1));
+      await tester.pumpWidget(const SizedBox());
+      debugDefaultTargetPlatformOverride = null;
+    },
+  );
 }

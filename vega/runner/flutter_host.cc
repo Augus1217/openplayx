@@ -139,6 +139,12 @@ void FlutterHost::PlatformThread() {
 
   if (StartEngine()) {
     while (auto const run = NextTask()) run();
+    {
+      // Freed outside the lock: it still posts while it closes.
+      std::shared_ptr<Keyboard> keyboard;
+      std::lock_guard<std::mutex> lock(mutex_);
+      keyboard.swap(keyboard_);
+    }
     api_.Shutdown(engine_);
     engine_ = nullptr;
     video_.reset();
@@ -234,6 +240,30 @@ bool FlutterHost::StartEngine() {
       },
   });
 
+  auto keyboard = std::make_shared<Keyboard>(Keyboard::Host{
+      [this](const std::string& method, const Value& arguments) {
+        auto const message = EncodeMethodCall(method, arguments);
+        Send(Keyboard::kChannel, message.data(), message.size());
+      },
+      [this](std::function<void()> run) {
+        Post(0, [this, run = std::move(run)] {
+          if (engine_) run();
+        });
+      },
+      [this] {
+        if (!foreground_) return;
+        try {
+          window_->TakeKeyboardFocus();
+        } catch (std::exception const& e) {
+          OPX_ERROR << "setKeyboardFocus failed: " << e.what();
+        }
+      },
+  });
+  {
+    std::lock_guard<std::mutex> lock(mutex_);
+    keyboard_ = std::move(keyboard);
+  }
+
   FlutterTaskRunnerDescription platform_runner = {};
   platform_runner.struct_size = sizeof(platform_runner);
   platform_runner.user_data = this;
@@ -320,6 +350,8 @@ void FlutterHost::SendLifecycle(std::string_view state) {
 
 void FlutterHost::SetForeground(bool foreground) {
   Post(0, [this, foreground] {
+    foreground_ = foreground;
+    if (!foreground && keyboard_) keyboard_->Disconnect();
     // The framework expects to pass through every state.
     if (foreground) {
       SendLifecycle("AppLifecycleState.hidden");
@@ -342,6 +374,14 @@ void FlutterHost::Post(uint64_t target_nanos, std::function<void()> run) {
 }
 
 bool FlutterHost::OnKey(const std::string& key, KeyAction action) {
+  if (strcasecmp(key.c_str(), "Back") == 0) {
+    std::shared_ptr<Keyboard> keyboard;
+    {
+      std::lock_guard<std::mutex> lock(mutex_);
+      keyboard = keyboard_;
+    }
+    if (keyboard && keyboard->OnBack(action)) return true;
+  }
   for (auto const& mapping : kKeys) {
     if (strcasecmp(key.c_str(), mapping.vega) != 0) continue;
     Post(0, [this, &mapping, action] {
@@ -395,6 +435,8 @@ void FlutterHost::OnPlatformMessage(const FlutterPlatformMessage* message) {
   std::vector<uint8_t> answer;
   if (std::strcmp(message->channel, VideoOutputs::kChannel) == 0) {
     answer = video_->OnMethodCall(message->message, message->message_size);
+  } else if (std::strcmp(message->channel, Keyboard::kChannel) == 0) {
+    answer = keyboard_->OnMethodCall(message->message, message->message_size);
   } else if (std::strcmp(message->channel, "flutter/platform") == 0) {
     std::string const call(reinterpret_cast<const char*>(message->message),
                            message->message_size);

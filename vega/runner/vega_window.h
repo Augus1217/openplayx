@@ -49,6 +49,8 @@ class VegaWindow {
   // Shows the frame and waits until the display took it.
   bool Present();
   void* ResolveGl(const char* name);
+  // Sends the remote's keys to this window.
+  void TakeKeyboardFocus();
 
   void OnPresented();
 
