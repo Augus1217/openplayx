@@ -70,9 +70,24 @@ void main() {
       'sample.mp4': clip,
       'movie.jpg': poster,
       'series.jpg': poster,
+      'episode.mkv': clip,
+      'clip.mp4': clip,
+      'episodes': '12',
+      'movies': '3',
     });
     expect(sources.configs.single.id, 'snapshot-media');
-    expect(library.query(contentType: 'movie').single['title'], 'Sample Film');
+    expect(
+      library.query(contentType: 'movie').map((movie) => movie['title']),
+      containsAll(['Sample Film', 'Sample Film 2', 'Sample Film 3']),
+    );
+    final media = Directory('${support.path}/snapshot-media');
+    final files = media
+        .listSync(recursive: true)
+        .map((file) => file.path.split(RegExp(r'[/\\]')).last);
+    expect(files.where((name) => name.endsWith('.mkv')), hasLength(12));
+    expect(files, contains('Sample Series S01E12.mkv'));
+    expect(files, contains('Sample Film 3 (2025).mp4'));
+    expect(files, contains('VID_20250101_120000.mp4'));
     expect(
       library.query(contentType: 'series').single['title'],
       'Sample Series',

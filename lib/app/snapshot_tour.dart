@@ -47,7 +47,8 @@ import '../presentation/shared/adaptive/snapshot_navigation.dart';
 /// `pinPlayerControls` stops its controls from auto-hiding. `spaceOverride`
 /// substitutes Space display values (see [SpaceModel.debugDisplayOverride]);
 /// `{}` clears them. `tapKeyPrefix` taps the first visible control whose key
-/// starts with the prefix (rows keyed by a server-made id). `"last": true`
+/// starts with the prefix (rows keyed by a server-made id). `prepareMedia`
+/// installs the plan's `mediaFixture` in the library. `"last": true`
 /// makes a tap or wait prefer the last match in the tree. The tour ends with `OPX_SNAPSHOT_DONE`.
 abstract final class SnapshotTour {
   static const defineKey = 'OPENPLAYX_SNAPSHOT_TOUR';
@@ -205,6 +206,14 @@ class _TourRunner {
       _matching((widget) => widget is SnapshotTabs).firstOrNull?.widget
           as SnapshotTabs?;
 
+  Future<void> _prepareMedia() async {
+    final fixture = plan['mediaFixture'] as Map<String, dynamic>;
+    await _tabs!.prepareMedia!(fixture.cast<String, String>()).timeout(
+      const Duration(seconds: 60),
+    );
+    await SchedulerBinding.instance.endOfFrame;
+  }
+
   Future<void> _discoverPages() async {
     final deadline = DateTime.now().add(const Duration(seconds: 15));
     var tabs = _tabs;
@@ -216,13 +225,9 @@ class _TourRunner {
       _reportPageFailure('tabs', StateError('no snapshot navigation found'));
       return;
     }
-    final prepareMedia = tabs.prepareMedia;
-    if (plan['mediaFixture'] case final Map<String, dynamic> fixture
-        when prepareMedia != null) {
+    if (plan.containsKey('mediaFixture') && tabs.prepareMedia != null) {
       try {
-        await prepareMedia(fixture.cast<String, String>())
-            .timeout(const Duration(seconds: 60));
-        await SchedulerBinding.instance.endOfFrame;
+        await _prepareMedia();
       } catch (error) {
         _reportPageFailure('prepare-media', error);
       }
@@ -518,6 +523,8 @@ class _TourRunner {
       }
     } else if (step['pinPlayerControls'] case final bool pin) {
       SnapshotTour._pinControls = pin;
+    } else if (step['prepareMedia'] == true) {
+      await _prepareMedia();
     } else if (step['waitMs'] case final num ms) {
       await Future<void>.delayed(Duration(milliseconds: ms.toInt()));
     } else {
