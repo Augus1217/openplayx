@@ -312,6 +312,69 @@ void main() {
     });
   }
 
+  // What Apache, Nextcloud and others send with a refusal; the HTTP client
+  // answers such a challenge by itself.
+  for (final scheme in ['Basic', 'Digest']) {
+    test('webdav: a refused $scheme sign-in ends at once', () async {
+      var nonce = 0;
+      final server = await serve((r) {
+        r.response
+          ..statusCode = 401
+          ..headers.set(
+            'www-authenticate',
+            scheme == 'Basic'
+                ? 'Basic realm="files"'
+                : 'Digest realm="files", nonce="n${nonce++}", qop="auth"',
+          );
+      });
+      add(
+        SourceKind.webdav,
+        'http://127.0.0.1:${server.port}/b',
+        username: 'me',
+      );
+      await expectLater(
+        sources.browse('x', const BrowseRequest()),
+        _fails('authRequired'),
+      );
+      await expectLater(
+        sources.resolve(const ResourceRef('x', '/b/a.mkv')),
+        _fails('authRequired'),
+      );
+      expect(log.length, lessThan(12));
+    });
+  }
+
+  test('webdav: a Digest server opens, also after it forgot its nonce', () async {
+    var nonce = 0;
+    final server = await serve((r) async {
+      await r.drain<void>();
+      final sent = r.headers.value('authorization') ?? '';
+      if (!sent.startsWith('Digest') || !sent.contains('nonce="n$nonce"')) {
+        r.response
+          ..statusCode = 401
+          ..headers.set(
+            'www-authenticate',
+            'Digest realm="files", nonce="n$nonce", qop="auth"',
+          );
+        return;
+      }
+      r.response
+        ..statusCode = 207
+        ..write(
+          '<d:multistatus xmlns:d="DAV:"><d:response><d:href>/b/a.mkv</d:href>'
+          '<d:propstat><d:prop><d:getcontentlength>5</d:getcontentlength>'
+          '</d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat>'
+          '</d:response></d:multistatus>',
+        );
+    });
+    add(SourceKind.webdav, 'http://127.0.0.1:${server.port}/b', username: 'me');
+    for (var round = 0; round < 3; round++) {
+      final page = await sources.browse('x', const BrowseRequest());
+      expect(page.entries.single.name, 'a.mkv');
+      nonce++;
+    }
+  });
+
   for (final kind in [SourceKind.webdav, SourceKind.s3]) {
     test('${kind.name}: the start of playback is measured', () async {
       final server = await serve((r) => range(r, payload));

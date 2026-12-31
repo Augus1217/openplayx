@@ -65,6 +65,14 @@ SMB 的 `openplayx-test` 是协议验证和集成测试专用账号，只能读�
 tool/source_services/special_paths.sh
 ```
 
+## 没有权限的子文件夹
+
+`restricted_folders.sh` 检查来源里有一个打不开的子文件夹时，扫描能否跳过它并收录其余视频。它同样使用临时容器和单独的端口，覆盖 SMB、FTP、SFTP、S3、本地文件夹，以及 WebDAV 的三种拒绝方式（403、要求换账号的 401、文件系统权限）：
+
+```sh
+tool/source_services/restricted_folders.sh
+```
+
 ## SMB 自动封面诊断
 
 `cover_probe_test.dart` 验证 SMB 视频探测与自动封面生成，需要真实 SMB 服务及本机 FFmpeg 动态库。

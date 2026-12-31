@@ -25,6 +25,10 @@ class _Ftp {
 
   /// The data connection stays open and sends nothing.
   bool stalled = false;
+
+  /// Folders the account may not enter, listed as vsftpd does: with success,
+  /// and with the folder itself.
+  final closed = <String>{};
   int transfers = 0;
   final _sockets = <Socket>[];
 
@@ -94,7 +98,7 @@ class _Ftp {
             case 'TYPE' || 'OPTS':
               say('200 ok');
             case 'CWD':
-              final found = folders.containsKey(path);
+              final found = folders.containsKey(path) && !closed.contains(path);
               if (found) cwd = path;
               say(found ? '250 ok' : '550 not a folder');
             case 'PWD':
@@ -109,6 +113,13 @@ class _Ftp {
               say('502 no');
             case 'MLSD' || 'LIST':
               final socket = await passive!.first;
+              if (closed.contains(path)) {
+                say('150 listing');
+                socket.write('${_line('/', '${path.split('/').last}/')}\r\n');
+                await socket.close();
+                say('226 done');
+                return;
+              }
               final names = folders[path];
               if (names == null) {
                 socket.destroy();
@@ -180,6 +191,27 @@ Matcher _fails(String code) =>
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => HttpOverrides.global = null);
+
+  test('a closed folder is not taken for an empty one', () async {
+    final ftp = await _Ftp.start({
+      '/pub': ['Private/', 'Empty/', 'Same/'],
+      '/pub/Private': ['two.mkv'],
+      '/pub/Empty': [],
+      '/pub/Same': ['Same'],
+    }, mlsd: false);
+    ftp.closed.add('/pub/Private');
+    final sources = await ftp.source();
+    Future<List<String>> open(String path) async => [
+      for (final entry in (await sources.browse(
+        'ftp',
+        BrowseRequest(node: ResourceRef('ftp', path)),
+      )).entries)
+        entry.name,
+    ];
+    await expectLater(open('/pub/Private'), _fails('notFound'));
+    expect(await open('/pub/Empty'), isEmpty);
+    expect(await open('/pub/Same'), ['Same']);
+  });
 
   for (final mlsd in [true, false]) {
     test('a scan enters linked FTP folders once (MLSD: $mlsd)', () async {

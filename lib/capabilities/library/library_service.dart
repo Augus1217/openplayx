@@ -427,6 +427,27 @@ class LibraryService {
       await resume.future;
     }
   }
+
+  /// Whether the scan root of [source] still lists with the saved sign-in.
+  Future<bool> _stillOpens(
+    SourceManager sources,
+    String source,
+    String rootNode,
+  ) async {
+    try {
+      await sources.browse(
+        source,
+        BrowseRequest(
+          node: rootNode.isEmpty ? null : ResourceRef(source, rootNode),
+          forLibraryScan: true,
+        ),
+      );
+      return true;
+    } on PluginException {
+      return false;
+    }
+  }
+
   static String _id() =>
       '${DateTime.now().microsecondsSinceEpoch}-${Random.secure().nextInt(1 << 32)}';
   static Future<LibraryService> open({
@@ -1406,7 +1427,13 @@ class LibraryService {
           // Only the scan root itself or transport/auth failures abort.
           final isChildNode = nodeId != rootNode;
           final skippable =
-              error.code == 'permissionDenied' || error.code == 'notFound';
+              error.code == 'permissionDenied' ||
+              error.code == 'notFound' ||
+              // Some servers ask for another account where this one may not
+              // enter. The sign-in itself is fine if the root still opens.
+              (isChildNode &&
+                  error.code == 'authRequired' &&
+                  await _stillOpens(sources, source, rootNode));
           if (isChildNode && skippable) {
             await write(_skipScanNode, (
               fileSource,

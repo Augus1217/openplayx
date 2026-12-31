@@ -399,6 +399,13 @@ const _largeListing = 256 * 1024;
 
 // ---------------------------------------------------------------- WebDAV --
 
+/// Zone key of the [_DigestAttempt] of the request being sent.
+final _digestAttempt = Object();
+
+class _DigestAttempt {
+  int answers = 0;
+}
+
 class WebDavPlugin extends RemoteFilePlugin with RemoteWriteFiles {
   WebDavPlugin(
     super.config,
@@ -412,12 +419,17 @@ class WebDavPlugin extends RemoteFilePlugin with RemoteWriteFiles {
        _videoCache = cachePool ?? VideoCachePool.shared {
     _client.authenticate = (uri, scheme, realm) async {
       if (config.username.isEmpty || !_sameOrigin(uri)) return false;
+      // Every request already carries the Basic sign-in, so a Basic challenge
+      // means it was refused. Offering it again would never end.
+      if (scheme.toLowerCase() != 'digest') return false;
+      // Two answers per request: enough for the first challenge and for a
+      // server that forgot its nonce, and a refused password ends.
+      final attempt = Zone.current[_digestAttempt] as _DigestAttempt?;
+      if (attempt == null || attempt.answers++ >= 2) return false;
       _client.addCredentials(
         _base.replace(path: '/'),
         realm ?? '',
-        scheme.toLowerCase() == 'digest'
-            ? HttpClientDigestCredentials(config.username, _password)
-            : HttpClientBasicCredentials(config.username, _password),
+        HttpClientDigestCredentials(config.username, _password),
       );
       return true;
     };
@@ -494,6 +506,16 @@ class WebDavPlugin extends RemoteFilePlugin with RemoteWriteFiles {
   );
 
   Future<HttpClientResponse> _send(
+    String method,
+    Uri uri, {
+    Map<String, String> headers = const {},
+    String? body,
+  }) => runZoned(
+    () => _sendOnce(method, uri, headers: headers, body: body),
+    zoneValues: {_digestAttempt: _DigestAttempt()},
+  );
+
+  Future<HttpClientResponse> _sendOnce(
     String method,
     Uri uri, {
     Map<String, String> headers = const {},
@@ -1084,6 +1106,14 @@ class FtpConnection {
     await _read();
     final links = <String>{};
     final files = parseFtpListing(text, path, machine: machine, links: links);
+    // For a folder that is closed or gone, vsftpd's LIST reports success with
+    // nothing, or with the folder itself. Entering the folder tells.
+    if (!machine &&
+        (files.isEmpty ||
+            files.length == 1 && files.single.name == RemotePaths.name(path)) &&
+        (await command('CWD $path')).code == 550) {
+      throw PluginException('notFound', appStrings.errFolderNotFoundOrDenied);
+    }
     if (links.isEmpty) return files;
     return [
       for (final file in files)

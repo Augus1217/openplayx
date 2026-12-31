@@ -73,6 +73,13 @@ class PathSources extends SourceManager {
 
   /// Listings by folder ID; null means the folder cannot be read.
   final tree = <String, List<SourceEntry>?>{};
+
+  /// Folders that ask for another account; [signedOut] refuses every folder.
+  final otherAccount = <String>{};
+  var signedOut = false;
+
+  /// Whether the sign-in ends when such a folder is opened.
+  var signsOut = false;
   var pageSize = 1000;
   @override
   List<SourceConfig> get configs => [
@@ -84,7 +91,12 @@ class PathSources extends SourceManager {
   Future<void> reload() async {}
   @override
   Future<BrowseResult> browse(String id, BrowseRequest request) async {
-    final entries = tree[request.node?.id ?? ''];
+    final folder = request.node?.id ?? '';
+    if (otherAccount.contains(folder)) signedOut = signedOut || signsOut;
+    if (signedOut || otherAccount.contains(folder)) {
+      throw const PluginException('authRequired', 'sign in');
+    }
+    final entries = tree[folder];
     if (entries == null) {
       throw const PluginException('permissionDenied', 'denied');
     }
@@ -299,6 +311,30 @@ void main() {
     await library.scan(scope, sources);
     // What was looked at and is gone is gone; the closed folder is unknown.
     expect(available(library), ['/share/A/B/1.mkv']);
+    library.close();
+  });
+
+  test('a folder that wants another account is skipped', () async {
+    final library = LibraryService(sqlite3.openInMemory());
+    final sources = PathSources();
+    sources.tree
+      ..['/share'] = [dir('/share/A'), dir('/share/B')]
+      ..['/share/A'] = [file('/share/A/1.mkv')]
+      ..['/share/B'] = [file('/share/B/2.mkv')];
+    sources.otherAccount.add('/share/A');
+    final scope = library.addFileSource('s', root: '/share');
+    await library.scan(scope, sources);
+    expect(available(library), ['/share/B/2.mkv']);
+
+    // A sign-in that has ended still stops the scan and is reported.
+    sources.signsOut = true;
+    await expectLater(
+      library.scan(scope, sources),
+      throwsA(
+        isA<PluginException>().having((e) => e.code, 'code', 'authRequired'),
+      ),
+    );
+    expect(available(library), ['/share/B/2.mkv']);
     library.close();
   });
 
