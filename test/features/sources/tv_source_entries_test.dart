@@ -166,6 +166,7 @@ void main() {
     testWidgets('Android says a browser is missing or shows a code', (
       tester,
     ) async {
+      AppPlatform.debugOperatingSystem = 'android';
       const channel = MethodChannel('flutter_web_auth_2');
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
         call,

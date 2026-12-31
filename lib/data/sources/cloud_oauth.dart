@@ -265,10 +265,10 @@ class CloudOAuthAttempt {
 
 class CloudOAuth {
   /// Windows and Linux receive the browser's answer over a loopback address.
-  /// Smart TV engines can report Linux, but have no browser to sign in with.
+  /// [AppPlatform] tells them from smart TVs, whose engines can report Linux.
   static bool get usesLoopback =>
       debugDesktopApp != null ||
-      (Platform.isWindows || Platform.isLinux) && !AppPlatform.isSmartTv;
+      const {'windows', 'linux'}.contains(AppPlatform.operatingSystem);
 
   /// Makes this device behave like a Windows or Linux one with these apps.
   @visibleForTesting
@@ -286,7 +286,11 @@ class CloudOAuth {
       final app = CloudOAuthApp(kind);
       return app.configured && app.deviceCode != null;
     }
-    return (Platform.isMacOS || Platform.isIOS || Platform.isAndroid) &&
+    return const {
+          'macos',
+          'ios',
+          'android',
+        }.contains(AppPlatform.operatingSystem) &&
         CloudOAuthApp(kind).configured;
   }
 
