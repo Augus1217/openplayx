@@ -7,6 +7,7 @@ import 'package:openplayx/core/capabilities/source_capability.dart';
 import 'package:openplayx/capabilities/playback/controllers/player_controller.dart';
 import 'package:openplayx/capabilities/playback/models/player_state.dart';
 import 'package:openplayx_playback/playback.dart';
+import 'package:sentry_flutter/sentry_flutter.dart';
 
 import 'player_page_test.dart' show FakeBackend;
 
@@ -153,8 +154,20 @@ void main() {
     },
   );
   test(
-    'unsupported fallback sets unsupportedFormat error on controller',
+    'unsupported fallback shows unsupportedFormat and reports no exception',
     () async {
+      // A server that cannot convert the media is not an app error
+      // (OPENPLAYX-2N, OPENP-381).
+      final reported = <Object?>[];
+      await Sentry.init((options) {
+        options
+          ..dsn = 'https://public@example.invalid/1'
+          ..beforeSend = (event, hint) {
+            reported.add(event.throwable);
+            return null;
+          };
+      });
+      addTearDown(Sentry.close);
       final direct = PlayableStream(
         Uri.parse('http://localhost/direct.mp4'),
         fallback: () async => throw const PluginException(
@@ -167,6 +180,7 @@ void main() {
       backend.value = const PlayerSnapshot(status: PlaybackStatus.error);
       await Future<void>.delayed(const Duration(milliseconds: 30));
       expect(controller.state.error, PlayerError.unsupportedFormat);
+      expect(reported, isEmpty);
     },
   );
 }
