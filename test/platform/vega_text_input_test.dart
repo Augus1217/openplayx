@@ -272,4 +272,21 @@ void main() {
       reason: 'registered inside the connection callback',
     );
   });
+
+  test('the runner lets go of the keyboard without calling Dart', () {
+    final source = File('vega/runner/keyboard.cc').readAsStringSync();
+    String body(String name) =>
+        source.split('\n$name {').last.split('\n}').first;
+    final destructor = body('Keyboard::~Keyboard()');
+    expect(destructor, contains('Release();'));
+    // Close() tells Dart, which may throw.
+    expect(destructor, isNot(matches(r'\b(Close|Disconnect)\(')));
+    final release = body('void Keyboard::Release()');
+    expect(release, isNot(contains('Close')));
+    // Each connection adds the listener again.
+    expect(
+      release.indexOf('removeInputUiListener('),
+      allOf(isNonNegative, lessThan(release.indexOf('->disconnect('))),
+    );
+  });
 }

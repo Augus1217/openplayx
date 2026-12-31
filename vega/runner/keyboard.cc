@@ -238,7 +238,7 @@ Keyboard::~Keyboard() {
     std::lock_guard<std::mutex> lock(shared_->mutex);
     shared_->alive = false;
   }
-  Disconnect();
+  Release();
 }
 
 std::vector<uint8_t> Keyboard::OnMethodCall(const uint8_t* message,
@@ -401,15 +401,16 @@ bool Keyboard::OnBack(KeyAction action) {
 }
 
 void Keyboard::Disconnect() {
-  bool alive;
-  {
-    std::lock_guard<std::mutex> lock(shared_->mutex);
-    alive = shared_->alive;
-  }
-  if (alive) Close();
+  Close();
+  Release();
+}
+
+// Tells Dart nothing: also runs while this is being destroyed.
+void Keyboard::Release() {
   if (!service_) return;
   try {
-    if (!alive) service_->removeInputUiListener(ui_listener_);
+    // Connecting again adds the listener again.
+    if (connected_) service_->removeInputUiListener(ui_listener_);
     if (connected_ || connecting_) service_->disconnect();
   } catch (std::exception const& e) {
     OPX_ERROR << "Keyboard: " << e.what();

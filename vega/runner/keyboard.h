@@ -52,6 +52,7 @@ class Keyboard {
  private:
   void Open();
   void Close();
+  void Release();
   bool IsOpen();
   void SendMirror();
 
