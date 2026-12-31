@@ -13,6 +13,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
+import 'memory_pressure.dart';
+
 enum DiagnosticRole { main, player, background }
 
 DiagnosticRole? _diagnosticRole;
@@ -142,6 +144,7 @@ Future<void> runWithDiagnostics(
 }) async {
   WidgetsFlutterBinding.ensureInitialized();
   _diagnosticRole = role;
+  if (role == DiagnosticRole.main) MemoryPressureRecorder.install();
   Future<void> startEngine() async {
     unawaited(recordDiagnosticBreadcrumb('engine', 'dart_entrypoint_started'));
     await start();

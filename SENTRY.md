@@ -60,6 +60,14 @@ handled by SDK integrations. SDK defaults (including default PII behavior) and
 Sentry project-side processing still apply; raw error messages, paths and
 breadcrumb data are no longer removed by an application allowlist.
 
+When the system warns about memory, the main engine adds an
+`openplayx.memory` breadcrumb with `resident_mb`, `resident_peak_mb` and, on iOS
+and tvOS, `available_mb`: what the system still grants the process. Use it to
+read a `WatchdogTermination`, which has no stack. A small `available_mb` means
+the app used its own allowance; a large one means the device ran short. Simulators
+always report 0.
+`resident_mb` may leave out memory held by the video decoder and the GPU.
+
 ## User feedback
 
 Settings → Application → User feedback opens the SDK's `SentryFeedbackForm`.
