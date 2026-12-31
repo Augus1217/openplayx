@@ -259,6 +259,8 @@ vega device install-app -d VirtualDevice --packagePath build/vega/vpkg/openplayx
   holds the text; `vega/runner/keyboard.cc` passes the service's edits on. OK
   opens the keyboard, Back closes it and keeps the text. A hidden password goes
   to the keyboard as one `*` per character. Typed text must not be logged.
+  Tested on the virtual device: open, type, Back, a password. Its shell sends
+  keys with `inputd-cli button_press KEY_ENTER` (not `KEY_SELECT`).
 - Vega drops stderr. The runner keeps it in `/data/stderr.log` and logs it at the
   next start; the log of an app's first seconds can be missing.
 - libmpv decodes in software. The virtual device's GPU cannot read 16-bit integer
@@ -266,9 +268,7 @@ vega device install-app -d VirtualDevice --packagePath build/vega/vpkg/openplayx
 
 Missing:
 
-- A test on a real stick: graphics, sound, remote, speed and memory. On the virtual
+- A test on a real stick: graphics, sound, remote, keyboard, speed and memory. On the virtual
   device the app takes about 320 MB while playing 1080p.
-- A test of the system keyboard, on the virtual device or a stick. It builds for
-  both architectures and passes the ABI validation, but has never been opened.
 - Hardware decoding, HDR, surround sound, an app icon, in-app purchases and the
   store release. The API has no `vega` update channel.

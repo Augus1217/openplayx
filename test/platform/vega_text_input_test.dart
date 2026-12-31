@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -251,5 +253,23 @@ void main() {
     await start(tester, type: TextInputType.url);
     await ok(tester);
     expect(runner.editor['type'], 'URL');
+  });
+
+  // The service refuses a listener before it is connected. Without one, the
+  // app never learns that the keyboard closed itself on Back, and the next
+  // field opens it again on the way past.
+  test('the runner listens for the keyboard only once connected', () {
+    final source = File('vega/runner/keyboard.cc').readAsStringSync();
+    final onConnected = source.indexOf('connected_ = connected;');
+    final listens = source.indexOf('service_->addInputUiListener(');
+    final connects = source.indexOf('service_->connect(');
+    expect(onConnected, isNonNegative);
+    expect(listens, greaterThan(onConnected));
+    expect(connects, greaterThan(listens));
+    expect(
+      source.substring(onConnected, listens),
+      isNot(contains('});\n        });')),
+      reason: 'registered inside the connection callback',
+    );
   });
 }

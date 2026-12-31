@@ -307,9 +307,11 @@ void Keyboard::Open() {
             connected_ = connected;
             if (!connected) {
               shared_->Closed();
-            } else if (IsOpen()) {
+            } else {
               try {
-                Open();
+                // The service refuses listeners before it is connected.
+                service_->addInputUiListener(ui_listener_);
+                if (IsOpen()) Open();
               } catch (std::exception const& e) {
                 OPX_ERROR << "Keyboard: " << e.what();
                 shared_->Closed();
@@ -317,7 +319,6 @@ void Keyboard::Open() {
             }
           });
         });
-    service_->addInputUiListener(ui_listener_);
   }
   if (!connected_) {
     if (!connecting_) {
