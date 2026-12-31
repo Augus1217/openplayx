@@ -141,6 +141,7 @@ dependencies:
   flutter_chat_ui: ^2.12.0
   flutter_chat_core: ^2.9.1
   flutter_markdown_plus: ^1.0.12
+  markdown: ^7.3.1
   dartssh2: ^2.17.1
   sentry_flutter: 10.3.0
   html: ^0.15.7

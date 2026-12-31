@@ -7,6 +7,7 @@ import 'package:openplayx/presentation/assistant/widgets/ai_text_message.dart';
 import 'package:openplayx/presentation/settings/connector_download.dart';
 import 'package:openplayx/presentation/settings/opensubtitles_settings_section.dart';
 import 'package:openplayx/presentation/settings/tmdb_settings_section.dart';
+import 'package:openplayx/presentation/shared/adaptations/tv/tv_action.dart';
 import 'package:openplayx/presentation/shared/adaptive/app_experience.dart';
 import 'package:openplayx/presentation/shared/components/external_link.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -136,6 +137,46 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('the remote reaches every link in an answer', (tester) async {
+    const answer =
+        '- [One](https://a.test/1)\n- [Again](https://a.test/1)\n\n'
+        '| Page |\n| --- |\n| [Two](https://a.test/2) |\n\n'
+        '[Bad](file:///etc/hosts) `https://a.test/code`';
+    final links = find.byWidgetPredicate(
+      (w) => w is TvAction && '${w.key}'.contains('ai-link-'),
+    );
+    Widget message({bool streaming = false}) =>
+        AiTextMessage(text: answer, isUser: false, streaming: streaming);
+    await show(tester, message(streaming: true), television: true);
+    expect(links, findsNothing);
+    await show(tester, message(), television: false);
+    expect(links, findsNothing);
+
+    await show(tester, message(), television: true);
+    expect(links, findsNWidgets(2));
+    final opened = <String>{};
+    // Down to the end of the answer first, then up through its links.
+    for (var step = 0; step < 12 && opened.length < 2; step++) {
+      await tester.sendKeyEvent(
+        step < 4 ? LogicalKeyboardKey.arrowDown : LogicalKeyboardKey.arrowUp,
+      );
+      await tester.pumpAndSettle();
+      for (final address in ['https://a.test/1', 'https://a.test/2']) {
+        final focused = FocusManager.instance.primaryFocus?.context
+            ?.findAncestorWidgetOfExactType<TvAction>();
+        if (focused?.key != ValueKey('ai-link-$address')) continue;
+        await tester.sendKeyEvent(LogicalKeyboardKey.select);
+        await tester.pumpAndSettle();
+        expectCode(address);
+        opened.add(address);
+        await tester.sendKeyEvent(LogicalKeyboardKey.select);
+        await tester.pumpAndSettle();
+      }
+    }
+    expect(opened, hasLength(2));
+    expect(tester.takeException(), isNull);
+  });
 
   for (final television in [true, false]) {
     final device = television ? 'television' : 'computer';

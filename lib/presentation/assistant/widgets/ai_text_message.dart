@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
+import 'package:markdown/markdown.dart' as md;
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../../l10n/generated/app_localizations.dart';
+import '../../shared/adaptations/tv/tv_action.dart';
 import '../../shared/adaptive/app_experience.dart';
 import '../../shared/foundations/icons/app_icons.dart';
 import '../../shared/foundations/tokens/app_metrics.dart';
@@ -118,6 +120,25 @@ class AiTextMessage extends StatelessWidget {
           ),
           onTapLink: (_, href, _) => _link(context, href),
         ),
+        // A remote cannot reach links inside the text.
+        if (!streaming && AppExperience.isTelevision(context))
+          for (final MapEntry(key: href, value: label) in _answerLinks(
+            text,
+          ).entries)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TvAction(
+                key: ValueKey('ai-link-$href'),
+                quiet: true,
+                onPressed: () => _link(context, href),
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(decoration: TextDecoration.underline),
+                ),
+              ),
+            ),
         // Keep the footer height stable when generation finishes.
         ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 32),
@@ -145,4 +166,29 @@ class AiTextMessage extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Web links of a Markdown answer in reading order, address to label, parsed
+/// the way [MarkdownBody] does.
+Map<String, String> _answerLinks(String text) {
+  final links = <String, String>{};
+  void visit(md.Node node) {
+    if (node is! md.Element) return;
+    final href = node.attributes['href'];
+    if (node.tag == 'a' && href != null) {
+      final uri = Uri.tryParse(href);
+      if (uri != null && {'http', 'https'}.contains(uri.scheme)) {
+        final label = node.textContent.trim();
+        links.putIfAbsent(href, () => label.isEmpty ? href : label);
+      }
+      return;
+    }
+    node.children?.forEach(visit);
+  }
+
+  md.Document(
+    extensionSet: md.ExtensionSet.gitHubFlavored,
+    encodeHtml: false,
+  ).parse(text).forEach(visit);
+  return links;
 }
