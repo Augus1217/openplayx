@@ -896,6 +896,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get noAudioTracks => '選択できる音声トラックがありません';
 
   @override
+  String get plDefaultAudioTrackOnly => 'このテレビでは動画の既定の音声トラックが再生されます';
+
+  @override
   String get subtitleTrack => '字幕';
 
   @override
@@ -2573,6 +2576,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String plSnapshotSaved(String path) {
     return 'スナップショットを保存しました：$path';
   }
+
+  @override
+  String get plSnapshotSavedToPhotos => 'スナップショットを写真に保存しました';
+
+  @override
+  String get plSnapshotPhotosDenied =>
+      '写真への保存が許可されていません。システム設定でOpenPlayXに写真の追加を許可してから、もう一度お試しください。';
 
   @override
   String get plSpeedShort => 'スピード';
@@ -4706,6 +4716,19 @@ class AppLocalizationsJa extends AppLocalizations {
   String get cloudSignInFailed => 'クラウドにサインインできませんでした。もう一度お試しください。';
 
   @override
+  String get cloudUnsupportedOnTv =>
+      'このテレビではこのクラウドドライブにサインインできません。スマートフォンやパソコンで利用するか、このテレビではWebDAVまたはSMBでファイルを追加してください。';
+
+  @override
+  String get cloudNoBrowser =>
+      'このデバイスにはクラウドへのサインインに使えるブラウザがありません。ブラウザをインストールしてもう一度お試しいただくか、WebDAVまたはSMBでファイルを追加してください。';
+
+  @override
+  String cloudDeviceCodeHint(String url) {
+    return 'スマートフォンでQRコードをスキャンするか$urlを開き、次のコードを入力してサインインしてください。';
+  }
+
+  @override
   String get cloudCallbackInvalid => '認証コールバックを検証できませんでした。';
 
   @override
@@ -6027,7 +6050,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get connectorKeyNeedsScan =>
-      'ConnectorのQRコードをスキャンしてください。ペアリングコードを手入力した場合、暗号化キーは共有できません。';
+      'ConnectorのQRコードをスキャンするか、同じ画面でコピーしたペアリングリンクを貼り付けてください。10文字のペアリングコードだけでは、暗号化キーを共有できません。';
 
   @override
   String get connectorKeyMissing => 'このデバイスでスペースのロックを解除してから、もう一度お試しください。';
@@ -6391,6 +6414,14 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get billingManageTerms =>
       '更新の管理、支払い方法の変更、請求書の確認は、サブスクリプションを登録した場所で行ってください。';
+
+  @override
+  String get billingManageOnOtherDevice =>
+      'プランの管理は、スマートフォンまたはパソコンのOpenPlayXで行ってください。';
+
+  @override
+  String get billingManageAppleTv =>
+      'Apple TVで「設定」を開き、ご自分のアカウントに進んで「サブスクリプション」を選択してください。';
 
   @override
   String get billingTitle => 'サブスクリプション';

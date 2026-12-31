@@ -960,6 +960,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get noAudioTracks => 'No hay pistas de audio disponibles';
 
   @override
+  String get plDefaultAudioTrackOnly =>
+      'Este televisor reproduce la pista de audio predeterminada del vídeo';
+
+  @override
   String get subtitleTrack => 'Subtítulos';
 
   @override
@@ -2756,6 +2760,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String plSnapshotSaved(String path) {
     return 'Captura guardada: $path';
   }
+
+  @override
+  String get plSnapshotSavedToPhotos => 'Captura guardada en tus fotos';
+
+  @override
+  String get plSnapshotPhotosDenied =>
+      'OpenPlayX no tiene permiso para añadir fotos. Permítelo en los ajustes del sistema e inténtalo de nuevo.';
 
   @override
   String get plSpeedShort => 'Velocidad';
@@ -5111,6 +5122,19 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudo iniciar sesión en la nube. Inténtelo de nuevo.';
 
   @override
+  String get cloudUnsupportedOnTv =>
+      'Este televisor no permite iniciar sesión en este servicio en la nube. Úselo en su teléfono u ordenador, o añada sus archivos aquí mediante WebDAV o SMB.';
+
+  @override
+  String get cloudNoBrowser =>
+      'Este dispositivo no tiene un navegador para iniciar sesión en la nube. Instale uno e inténtelo de nuevo, o añada sus archivos mediante WebDAV o SMB.';
+
+  @override
+  String cloudDeviceCodeHint(String url) {
+    return 'Escanee el código QR con el teléfono o abra $url; después, introduzca este código e inicie sesión.';
+  }
+
+  @override
   String get cloudCallbackInvalid =>
       'No se pudo verificar la respuesta de autorización.';
 
@@ -6509,7 +6533,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get connectorKeyNeedsScan =>
-      'Escanee el código QR del Connector. Un código de vinculación escrito a mano no permite compartir la clave de cifrado.';
+      'Escanee el código QR del Connector o pegue el enlace de vinculación copiado de esa página. El código de vinculación de 10 caracteres por sí solo no permite compartir la clave de cifrado.';
 
   @override
   String get connectorKeyMissing =>
@@ -6897,6 +6921,14 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get billingManageTerms =>
       'Gestione la renovación, actualice el método de pago o consulte las facturas donde contrató la suscripción.';
+
+  @override
+  String get billingManageOnOtherDevice =>
+      'Gestione su plan en OpenPlayX desde el teléfono o el ordenador.';
+
+  @override
+  String get billingManageAppleTv =>
+      'En el Apple TV, abra Ajustes, vaya a su cuenta y seleccione Suscripciones.';
 
   @override
   String get billingTitle => 'Suscripción';

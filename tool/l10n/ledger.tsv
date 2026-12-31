@@ -286,6 +286,7 @@ historySaveFailed	a9b5103e1	afe01fb51	a25208c02	a6dbb4466	a6bba7e3e	aead34fff	af
 adjustFailed	a929106e5	a9dc159d6	a104e21d4	a68d73216	a649388f1	a84030ad8	a49c1fe42	aa7f6986c	a03a023c2
 audioTrack	ada79487d	ae3fdd864	a0bb04b0b	a76f598fd	ac8967ecf	a5c02359d	a4aba150c	ac8e36102	a2cedf920
 noAudioTracks	afbcfd520	a03ca1c25	ab30caeae	a7d0fd104	adb2687a3	a9b33f61d	a18d8656d	a0695a6ba	a0e8f65e8
+plDefaultAudioTrackOnly	a05791d09	aba3db9a2	a1465a851	ae842f91b	af274493c	aed5d5c6a	a94f07b2d	a82191169	ae05711a6
 subtitleTrack	a849eca21	a849eca21	a131f98ed	a000c80e0	a087722be	a6bd0f5ba	a7f1b3310	a14662e87	a86bac26e
 noSubtitleTracks	aa18ae6fe	a108dabb3	ab2bded2e	a679180e0	ad123062c	aa93f18a3	a3e8c6eb3	aa5e20509	a76c8db6c
 subtitleOff	a1dd24649	a5b9b6d96	ac0aba796	ac9f28743	af5aae3b0	a01fd60dd	af9373cd2	a0291c237	a75d7676d
@@ -799,6 +800,8 @@ plSlower	a72839408	ad8225d29	a6556bf26	a28e8fd9d	ad9a869d2	a5f976c9f	acfe904b2	a
 plSnapshot	ac4fe1ac0	a0a60051f	ab0e53c2f	af7f4383e	aa5069c3e	aa5069c3e	afc99a7d9	ac751fbd9	a9a8f8f1f
 plSnapshotFailed	a709c3ac8	a7f7b5c56	ab675f639	a81b8635e	a20a1a86d	af847cc06	a5818df88	a844a3c81	a39a75b7f
 plSnapshotSaved	ac6d3602d	a7643eab4	a98be489a	ac9b35efd	aabc539f5	a10f6d072	aacd54089	acebd9342	a06ede699
+plSnapshotSavedToPhotos	a678c1a5a	a8afe6ae6	aaefd73a2	a04ee6d82	ad126f144	acf2e95a0	a4a314e30	aad93530b	a3e704478
+plSnapshotPhotosDenied	a2eef91fa	a4a754bb5	a4268fba5	a7e97b47f	a46bc0fcf	ac4939655	adac688f1	afe867408	aab73fa69
 plSpeedShort	add39599d	a39de2b56	aa3011fe7	a162e9de1	ac4350f07	a370d8664	a3fa73ed0	a28fe3f70	af7060e0e
 plStatistics	a5d383f05	a28254620	a64c6a881	a357924c3	a1947eeb9	ab4b6b64c	ad2e51b1a	ad970724f	ae9f8715e
 plStatsAudio	a35f2a8f0	a3cdfec64	a923fbfd0	afaad76b0	a6ffea07a	a763294e3	a1d39d815	a82411a6a	a46a7a5a3
@@ -1455,6 +1458,9 @@ cloudSignIn	a14d4147a	af8addd75	a506471ff	a15977d26	a28575c0d	ae7310e0e	a526599d
 cloudSignInHelp	a96a16bbc	abd7fdb7e	ace796ed5	a0681c91a	a88b74ec0	a28011513	ab0604c7c	a63017575	a1b2f34f7
 cloudNotConfigured	a34959b07	a4d435e11	a416b4eae	a02d947c3	aa7d45396	a2c6d8063	a1b852e69	a3fa1f89b	a561f6f5d
 cloudSignInFailed	aece2e6a9	a35bc4749	a05d7c556	a9d7a4e5f	aa57f5e31	ac153967e	ac6635ca9	a52f67484	ab68b6ec2
+cloudUnsupportedOnTv	a7f40e9ac	a4268f78a	a974e8b31	ace70004d	a99a0c22e	a7ffbdfd5	a4444d387	acae4956e	a71923803
+cloudNoBrowser	ade392b4c	a00edd08f	ab9c6c284	af514965b	ace476459	a142a7750	ad89cf7ad	a4fd1e741	a896c5024
+cloudDeviceCodeHint	acbd710ca	aaa76ba5b	aa6930839	a98b4c85a	af718a575	a9bb48033	a87676dd2	a4411d2ff	a2a384117
 cloudCallbackInvalid	a347abc88	a1c09ffb1	a34abbbe1	ac632961c	a3ac01098	a4a74efee	a1cbc8a0d	a23ce4779	a62fa3481
 cloudBrowserDone	ad1046fa5	a5956c028	ac9f71b60	a7f648bd5	a314b0daf	ad2a96c24	a65b1a8d6	a4a38d6af	a50e9ea13
 cloudSignInTimedOut	abf4f83e4	a520ec3bd	a29d7ee53	a9a97d7b9	a39825a46	a1376d03b	a18b28348	adfbf2a38	a0e3d26ef
@@ -1858,7 +1864,7 @@ connectorBindAdminRequired	a92914d52	a98178261	ad90381fd	aec784eca	a4bb00e77	a90
 connectorKeyTitle	adffe0fe0	a8f97ac51	a32fe0cb6	a433763a8	a1e61c070	a6d50d6b9	a5122658b	aaa0e0e84	a6efc0d48
 connectorKeyConfirm	a37b04517	aa1c960e7	a8df13fcc	a1ec24861	ac61fc0d5	a8d9e5dad	ae9ea15c3	afc059895	aea44d8c2
 connectorKeyApprove	a049278e2	a7cff08b4	acd57c04c	a1c76d912	a67680935	a67680935	a14f06a2f	a15d33700	ac7837313
-connectorKeyNeedsScan	ad73a5ef6	aff83d966	aae6f0f5b	ae27a2d4e	a5043e95c	a39aea2e7	a21c3d7f5	a2bcf2bb7	a78651bf1
+connectorKeyNeedsScan	a61a16e14	acb22a8fb	a079ba2f1	a0d8ea1e0	ad7d323c8	a2401c450	a3a4153d5	a1d826048	a6ef967d4
 connectorKeyMissing	a4e9ee356	a85210b98	a205e639e	ac5ad7d87	a41091e73	a5467dcfb	aa96734c4	a3cc01623	af676bee7
 syncCurrentAccountRole	a6a242c8b	a9fc65026	ab077e1ac	a3f28d54b	a21474deb	aa5f06bbc	a2bd870da	a23fef061	acdaaa51d
 syncDeviceRoleAdmin	a582add7a	a4421862a	aab988a2b	a01085a09	a56e42be2	a56e42be2	a5984c5b2	a3ba53d96	a962cd854
@@ -1970,6 +1976,8 @@ billingRenewalTerms	a72f1c51e	ad575f432	abd515b3c	ada1e406a	aa997338b	a0f00861e	
 billingChangeTerms	aa94068ec	ad01ef43a	ad6fb80fd	a73abd48b	adde00307	aae01d5a9	a79cfce6b	af50aec1e	a9bafe174
 billingCancelTerms	a19a85ca1	a9742c22d	a1cb41297	aa33ab5bc	a8d7c70fb	ad44ca61e	ab4c5b759	a6169ddc6	aace15175
 billingManageTerms	a31f1e35b	a91777334	a42d91108	a54a2d705	ab8c71ad6	aa4ee6e84	a93be13b7	ad44719e6	acb90e87f
+billingManageOnOtherDevice	a2a503119	ae4bad76e	a6d63e581	a0b392502	a035c7f38	a3417ba38	a9b871a90	abd978a2f	a0573b903
+billingManageAppleTv	aae167ccf	ab7a3ae35	a053c65f9	aca54a90f	a6783f70d	a13857c97	a3dc25864	a05bced7f	a036d0469
 billingTitle	a1c238bba	ae622a75a	a93fe66da	a93fe66da	a964f569c	a32e8d940	a83ede863	a6734a1f9	ad0cdfb7c
 billingLoginRequired	a2356275b	a86f2d009	aeebdb07f	a0efdd72e	ad2cf83ee	a1681443a	aeb2dfe2d	a8fb09a94	a0e210b5f
 billingUnavailable	af720376a	a331d4ee8	ad830503e	a02b68234	a4898615d	a57e38384	a4182376d	a8783287d	a7642bb46

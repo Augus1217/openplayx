@@ -956,6 +956,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get noAudioTracks => 'Aucune piste audio disponible';
 
   @override
+  String get plDefaultAudioTrackOnly =>
+      'Ce téléviseur lit la piste audio par défaut de la vidéo';
+
+  @override
   String get subtitleTrack => 'Sous-titres';
 
   @override
@@ -2759,6 +2763,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String plSnapshotSaved(String path) {
     return 'Capture enregistrée : $path';
   }
+
+  @override
+  String get plSnapshotSavedToPhotos => 'Capture enregistrée dans vos photos';
+
+  @override
+  String get plSnapshotPhotosDenied =>
+      'OpenPlayX n’est pas autorisé à ajouter des photos. Autorisez-le dans les réglages du système, puis réessayez.';
 
   @override
   String get plSpeedShort => 'Vitesse';
@@ -5117,6 +5128,19 @@ class AppLocalizationsFr extends AppLocalizations {
   String get cloudSignInFailed => 'Échec de la connexion au cloud. Réessayez.';
 
   @override
+  String get cloudUnsupportedOnTv =>
+      'Ce téléviseur ne permet pas de se connecter à ce service cloud. Utilisez-le sur votre téléphone ou votre ordinateur, ou ajoutez vos fichiers ici via WebDAV ou SMB.';
+
+  @override
+  String get cloudNoBrowser =>
+      'Aucun navigateur n’est disponible sur cet appareil pour la connexion au cloud. Installez-en un et réessayez, ou ajoutez vos fichiers via WebDAV ou SMB.';
+
+  @override
+  String cloudDeviceCodeHint(String url) {
+    return 'Scannez le code QR avec votre téléphone ou ouvrez $url, puis saisissez ce code et connectez-vous.';
+  }
+
+  @override
   String get cloudCallbackInvalid =>
       'Le rappel d’autorisation n’a pas pu être vérifié.';
 
@@ -6520,7 +6544,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get connectorKeyNeedsScan =>
-      'Scannez le code QR affiché sur le Connector. Un code d’association saisi manuellement ne permet pas de partager la clé de chiffrement.';
+      'Scannez le code QR affiché sur le Connector ou collez le lien d’association copié depuis cette page. Le code d’association de 10 caractères ne suffit pas pour partager la clé de chiffrement.';
 
   @override
   String get connectorKeyMissing =>
@@ -6908,6 +6932,14 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get billingManageTerms =>
       'Gérez le renouvellement, mettez à jour votre moyen de paiement ou consultez vos factures là où vous vous êtes abonné.';
+
+  @override
+  String get billingManageOnOtherDevice =>
+      'Gérez votre forfait dans OpenPlayX sur votre téléphone ou votre ordinateur.';
+
+  @override
+  String get billingManageAppleTv =>
+      'Sur l’Apple TV, ouvrez Réglages, accédez à votre compte et sélectionnez Abonnements.';
 
   @override
   String get billingTitle => 'Abonnement';

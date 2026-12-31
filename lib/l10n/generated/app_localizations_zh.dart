@@ -879,6 +879,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get noAudioTracks => '此媒体没有可选音轨';
 
   @override
+  String get plDefaultAudioTrackOnly => '这台电视会播放影片的默认音轨';
+
+  @override
   String get subtitleTrack => '字幕';
 
   @override
@@ -2539,6 +2542,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String plSnapshotSaved(String path) {
     return '截图已保存：$path';
   }
+
+  @override
+  String get plSnapshotSavedToPhotos => '截图已保存到相册';
+
+  @override
+  String get plSnapshotPhotosDenied =>
+      '没有保存到相册的权限。请在系统设置中允许 OpenPlayX 添加照片，然后重试。';
 
   @override
   String get plSpeedShort => '倍速';
@@ -4628,6 +4638,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get cloudSignInFailed => '云盘授权失败，请重试。';
 
   @override
+  String get cloudUnsupportedOnTv =>
+      '这台电视不支持登录此云盘。请在手机或电脑上使用它，或在电视上改用 WebDAV、SMB 来源。';
+
+  @override
+  String get cloudNoBrowser =>
+      '这台设备没有可用的浏览器，无法登录云盘。请安装浏览器后重试，或改用 WebDAV、SMB 来源。';
+
+  @override
+  String cloudDeviceCodeHint(String url) {
+    return '用手机扫描二维码或打开 $url，输入以下代码并登录。';
+  }
+
+  @override
   String get cloudCallbackInvalid => '无法验证授权回调。';
 
   @override
@@ -5879,7 +5902,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get connectorKeyApprove => '授权';
 
   @override
-  String get connectorKeyNeedsScan => '请扫描 Connector 上的二维码。手动输入配对码无法传递加密密钥。';
+  String get connectorKeyNeedsScan =>
+      '请扫描 Connector 上的二维码，或粘贴该页面复制的配对链接。只输入 10 位配对码无法传递加密密钥。';
 
   @override
   String get connectorKeyMissing => '请先在本机解锁空间，再试一次。';
@@ -6230,6 +6254,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get billingManageTerms => '到原订阅平台管理续费、更新付款方式或查看账单。';
+
+  @override
+  String get billingManageOnOtherDevice => '请在手机或电脑上的 OpenPlayX 中管理套餐。';
+
+  @override
+  String get billingManageAppleTv => '在 Apple TV 上打开「设置」，进入你的账户，然后选择「订阅」。';
 
   @override
   String get billingTitle => '订阅';
@@ -9255,6 +9285,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get noAudioTracks => '此媒体没有可选音轨';
 
   @override
+  String get plDefaultAudioTrackOnly => '这台电视会播放影片的默认音轨';
+
+  @override
   String get subtitleTrack => '字幕';
 
   @override
@@ -10915,6 +10948,13 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String plSnapshotSaved(String path) {
     return '截图已保存：$path';
   }
+
+  @override
+  String get plSnapshotSavedToPhotos => '截图已保存到相册';
+
+  @override
+  String get plSnapshotPhotosDenied =>
+      '没有保存到相册的权限。请在系统设置中允许 OpenPlayX 添加照片，然后重试。';
 
   @override
   String get plSpeedShort => '倍速';
@@ -13004,6 +13044,19 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get cloudSignInFailed => '云盘授权失败，请重试。';
 
   @override
+  String get cloudUnsupportedOnTv =>
+      '这台电视不支持登录此云盘。请在手机或电脑上使用它，或在电视上改用 WebDAV、SMB 来源。';
+
+  @override
+  String get cloudNoBrowser =>
+      '这台设备没有可用的浏览器，无法登录云盘。请安装浏览器后重试，或改用 WebDAV、SMB 来源。';
+
+  @override
+  String cloudDeviceCodeHint(String url) {
+    return '用手机扫描二维码或打开 $url，输入以下代码并登录。';
+  }
+
+  @override
   String get cloudCallbackInvalid => '无法验证授权回调。';
 
   @override
@@ -14255,7 +14308,8 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get connectorKeyApprove => '授权';
 
   @override
-  String get connectorKeyNeedsScan => '请扫描 Connector 上的二维码。手动输入配对码无法传递加密密钥。';
+  String get connectorKeyNeedsScan =>
+      '请扫描 Connector 上的二维码，或粘贴该页面复制的配对链接。只输入 10 位配对码无法传递加密密钥。';
 
   @override
   String get connectorKeyMissing => '请先在本机解锁空间，再试一次。';
@@ -14606,6 +14660,12 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get billingManageTerms => '到原订阅平台管理续费、更新付款方式或查看账单。';
+
+  @override
+  String get billingManageOnOtherDevice => '请在手机或电脑上的 OpenPlayX 中管理套餐。';
+
+  @override
+  String get billingManageAppleTv => '在 Apple TV 上打开「设置」，进入你的账户，然后选择「订阅」。';
 
   @override
   String get billingTitle => '订阅';
@@ -17632,6 +17692,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get noAudioTracks => '此媒體沒有可選音軌';
 
   @override
+  String get plDefaultAudioTrackOnly => '這台電視會播放影片的預設音軌';
+
+  @override
   String get subtitleTrack => '字幕';
 
   @override
@@ -19292,6 +19355,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String plSnapshotSaved(String path) {
     return '截圖已儲存：$path';
   }
+
+  @override
+  String get plSnapshotSavedToPhotos => '截圖已儲存到相簿';
+
+  @override
+  String get plSnapshotPhotosDenied =>
+      '沒有儲存到相簿的權限。請在系統設定中允許 OpenPlayX 新增照片，然後再試一次。';
 
   @override
   String get plSpeedShort => '倍速';
@@ -21381,6 +21451,19 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get cloudSignInFailed => '雲端硬碟授權失敗，請重試。';
 
   @override
+  String get cloudUnsupportedOnTv =>
+      '這台電視不支援登入此雲端硬碟。請在手機或電腦上使用，或在電視上改用 WebDAV、SMB 來源。';
+
+  @override
+  String get cloudNoBrowser =>
+      '這台裝置沒有可用的瀏覽器，無法登入雲端硬碟。請安裝瀏覽器後重試，或改用 WebDAV、SMB 來源。';
+
+  @override
+  String cloudDeviceCodeHint(String url) {
+    return '用手機掃描 QR 碼或開啟 $url，輸入以下代碼並登入。';
+  }
+
+  @override
   String get cloudCallbackInvalid => '無法驗證授權回呼。';
 
   @override
@@ -22632,7 +22715,8 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get connectorKeyApprove => '授權';
 
   @override
-  String get connectorKeyNeedsScan => '請掃描 Connector 上的 QR 碼。手動輸入配對碼無法傳遞加密金鑰。';
+  String get connectorKeyNeedsScan =>
+      '請掃描 Connector 上的 QR 碼，或貼上該頁面複製的配對連結。僅輸入 10 位配對碼無法傳遞加密金鑰。';
 
   @override
   String get connectorKeyMissing => '請先在本機解鎖空間，再試一次。';
@@ -22983,6 +23067,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get billingManageTerms => '到原訂閱平台管理續訂、更新付款方式或查看帳單。';
+
+  @override
+  String get billingManageOnOtherDevice => '請在手機或電腦上的 OpenPlayX 中管理方案。';
+
+  @override
+  String get billingManageAppleTv => '在 Apple TV 上開啟「設定」，進入你的帳號，然後選取「訂閱」。';
 
   @override
   String get billingTitle => '訂閱';

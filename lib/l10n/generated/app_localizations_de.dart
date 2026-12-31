@@ -961,6 +961,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get noAudioTracks => 'Keine auswählbaren Audiospuren';
 
   @override
+  String get plDefaultAudioTrackOnly =>
+      'Dieser Fernseher spielt die Standard-Audiospur des Videos ab';
+
+  @override
   String get subtitleTrack => 'Untertitel';
 
   @override
@@ -2763,6 +2767,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String plSnapshotSaved(String path) {
     return 'Standbild gespeichert: $path';
   }
+
+  @override
+  String get plSnapshotSavedToPhotos => 'Standbild in Ihren Fotos gespeichert';
+
+  @override
+  String get plSnapshotPhotosDenied =>
+      'OpenPlayX darf keine Fotos hinzufügen. Erlauben Sie es in den Systemeinstellungen und versuchen Sie es erneut.';
 
   @override
   String get plSpeedShort => 'Tempo';
@@ -5124,6 +5135,19 @@ class AppLocalizationsDe extends AppLocalizations {
       'Cloud-Anmeldung fehlgeschlagen. Bitte versuchen Sie es erneut.';
 
   @override
+  String get cloudUnsupportedOnTv =>
+      'Auf diesem Fernseher ist die Anmeldung bei diesem Cloud-Speicher nicht möglich. Verwenden Sie ihn auf Smartphone oder Computer, oder fügen Sie Ihre Dateien hier über WebDAV oder SMB hinzu.';
+
+  @override
+  String get cloudNoBrowser =>
+      'Auf diesem Gerät ist kein Browser für die Cloud-Anmeldung verfügbar. Installieren Sie einen und versuchen Sie es erneut, oder fügen Sie Ihre Dateien über WebDAV oder SMB hinzu.';
+
+  @override
+  String cloudDeviceCodeHint(String url) {
+    return 'Scannen Sie den QR-Code mit Ihrem Smartphone oder öffnen Sie $url. Geben Sie dann diesen Code ein und melden Sie sich an.';
+  }
+
+  @override
   String get cloudCallbackInvalid =>
       'Der Autorisierungs-Callback konnte nicht überprüft werden.';
 
@@ -6517,7 +6541,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get connectorKeyNeedsScan =>
-      'Scannen Sie den QR-Code auf dem Connector. Ein eingetippter Kopplungscode kann den Verschlüsselungsschlüssel nicht übertragen.';
+      'Scannen Sie den QR-Code auf dem Connector oder fügen Sie den dort kopierten Kopplungslink ein. Der 10-stellige Kopplungscode allein kann den Verschlüsselungsschlüssel nicht übertragen.';
 
   @override
   String get connectorKeyMissing =>
@@ -6903,6 +6927,14 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get billingManageTerms =>
       'Verlängerung verwalten, Zahlungsmethode aktualisieren oder Rechnungen ansehen können Sie dort, wo Sie das Abonnement abgeschlossen haben.';
+
+  @override
+  String get billingManageOnOtherDevice =>
+      'Verwalten Sie Ihren Tarif in OpenPlayX auf dem Smartphone oder Computer.';
+
+  @override
+  String get billingManageAppleTv =>
+      'Öffnen Sie auf dem Apple TV die Einstellungen, gehen Sie zu Ihrem Account und wählen Sie „Abonnements“.';
 
   @override
   String get billingTitle => 'Abonnement';

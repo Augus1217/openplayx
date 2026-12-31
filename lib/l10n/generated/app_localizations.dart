@@ -1835,6 +1835,12 @@ abstract class AppLocalizations {
   /// **'No selectable audio tracks'**
   String get noAudioTracks;
 
+  /// No description provided for @plDefaultAudioTrackOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'This TV plays the video\'s default audio track'**
+  String get plDefaultAudioTrackOnly;
+
   /// No description provided for @subtitleTrack.
   ///
   /// In en, this message translates to:
@@ -4917,6 +4923,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Snapshot saved: {path}'**
   String plSnapshotSaved(String path);
+
+  /// No description provided for @plSnapshotSavedToPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Snapshot saved to your photos'**
+  String get plSnapshotSavedToPhotos;
+
+  /// No description provided for @plSnapshotPhotosDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'OpenPlayX is not allowed to add photos. Allow it in system settings, then try again.'**
+  String get plSnapshotPhotosDenied;
 
   /// No description provided for @plSpeedShort.
   ///
@@ -8854,6 +8872,24 @@ abstract class AppLocalizations {
   /// **'Cloud sign-in failed. Please try again.'**
   String get cloudSignInFailed;
 
+  /// No description provided for @cloudUnsupportedOnTv.
+  ///
+  /// In en, this message translates to:
+  /// **'This TV can’t sign in to this cloud drive. Use it on your phone or computer, or add your files here through WebDAV or SMB.'**
+  String get cloudUnsupportedOnTv;
+
+  /// No description provided for @cloudNoBrowser.
+  ///
+  /// In en, this message translates to:
+  /// **'No browser is available on this device for cloud sign-in. Install one and try again, or add your files through WebDAV or SMB.'**
+  String get cloudNoBrowser;
+
+  /// No description provided for @cloudDeviceCodeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the QR code with your phone or open {url}, then enter this code and sign in.'**
+  String cloudDeviceCodeHint(String url);
+
   /// No description provided for @cloudCallbackInvalid.
   ///
   /// In en, this message translates to:
@@ -11275,7 +11311,7 @@ abstract class AppLocalizations {
   /// No description provided for @connectorKeyNeedsScan.
   ///
   /// In en, this message translates to:
-  /// **'Scan the QR code on the Connector. A typed pairing code cannot share the encryption key.'**
+  /// **'Scan the QR code on the Connector, or paste the pairing link copied from that page. The 10-character code alone cannot share the encryption key.'**
   String get connectorKeyNeedsScan;
 
   /// No description provided for @connectorKeyMissing.
@@ -11943,6 +11979,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Manage renewal, update your payment method, or view bills where you subscribed.'**
   String get billingManageTerms;
+
+  /// No description provided for @billingManageOnOtherDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage your plan in OpenPlayX on your phone or computer.'**
+  String get billingManageOnOtherDevice;
+
+  /// No description provided for @billingManageAppleTv.
+  ///
+  /// In en, this message translates to:
+  /// **'On Apple TV, open Settings, go to your account, and select Subscriptions.'**
+  String get billingManageAppleTv;
 
   /// No description provided for @billingTitle.
   ///

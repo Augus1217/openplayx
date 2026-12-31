@@ -931,6 +931,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noAudioTracks => 'No selectable audio tracks';
 
   @override
+  String get plDefaultAudioTrackOnly =>
+      'This TV plays the video\'s default audio track';
+
+  @override
   String get subtitleTrack => 'Subtitles';
 
   @override
@@ -2707,6 +2711,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String plSnapshotSaved(String path) {
     return 'Snapshot saved: $path';
   }
+
+  @override
+  String get plSnapshotSavedToPhotos => 'Snapshot saved to your photos';
+
+  @override
+  String get plSnapshotPhotosDenied =>
+      'OpenPlayX is not allowed to add photos. Allow it in system settings, then try again.';
 
   @override
   String get plSpeedShort => 'Speed';
@@ -5010,6 +5021,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cloudSignInFailed => 'Cloud sign-in failed. Please try again.';
 
   @override
+  String get cloudUnsupportedOnTv =>
+      'This TV can’t sign in to this cloud drive. Use it on your phone or computer, or add your files here through WebDAV or SMB.';
+
+  @override
+  String get cloudNoBrowser =>
+      'No browser is available on this device for cloud sign-in. Install one and try again, or add your files through WebDAV or SMB.';
+
+  @override
+  String cloudDeviceCodeHint(String url) {
+    return 'Scan the QR code with your phone or open $url, then enter this code and sign in.';
+  }
+
+  @override
   String get cloudCallbackInvalid =>
       'The authorization callback could not be verified.';
 
@@ -6388,7 +6412,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get connectorKeyNeedsScan =>
-      'Scan the QR code on the Connector. A typed pairing code cannot share the encryption key.';
+      'Scan the QR code on the Connector, or paste the pairing link copied from that page. The 10-character code alone cannot share the encryption key.';
 
   @override
   String get connectorKeyMissing =>
@@ -6767,6 +6791,14 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get billingManageTerms =>
       'Manage renewal, update your payment method, or view bills where you subscribed.';
+
+  @override
+  String get billingManageOnOtherDevice =>
+      'Manage your plan in OpenPlayX on your phone or computer.';
+
+  @override
+  String get billingManageAppleTv =>
+      'On Apple TV, open Settings, go to your account, and select Subscriptions.';
 
   @override
   String get billingTitle => 'Subscription';

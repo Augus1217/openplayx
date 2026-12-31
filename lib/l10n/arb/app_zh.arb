@@ -287,6 +287,7 @@
   "adjustFailed": "调整失败，请重试。",
   "audioTrack": "音轨",
   "noAudioTracks": "此媒体没有可选音轨",
+  "plDefaultAudioTrackOnly": "这台电视会播放影片的默认音轨",
   "subtitleTrack": "字幕",
   "noSubtitleTracks": "此媒体没有可选字幕",
   "subtitleOff": "关闭字幕",
@@ -929,6 +930,8 @@
   "plSnapshot": "截图",
   "plSnapshotFailed": "截图保存失败",
   "plSnapshotSaved": "截图已保存：{path}",
+  "plSnapshotSavedToPhotos": "截图已保存到相册",
+  "plSnapshotPhotosDenied": "没有保存到相册的权限。请在系统设置中允许 OpenPlayX 添加照片，然后重试。",
   "plSpeedShort": "倍速",
   "plStatistics": "统计信息",
   "plStatsAudio": "音频块 播放/丢失",
@@ -1585,6 +1588,16 @@
   "cloudSignInHelp": "仅读取文件，请在下方选择根目录。断开 OneDrive 后，还需到微软账号权限页面解除应用授权。",
   "cloudNotConfigured": "此构建尚未配置云盘登录，需由发布者配置 OAuth 应用。",
   "cloudSignInFailed": "云盘授权失败，请重试。",
+  "cloudUnsupportedOnTv": "这台电视不支持登录此云盘。请在手机或电脑上使用它，或在电视上改用 WebDAV、SMB 来源。",
+  "cloudNoBrowser": "这台设备没有可用的浏览器，无法登录云盘。请安装浏览器后重试，或改用 WebDAV、SMB 来源。",
+  "cloudDeviceCodeHint": "用手机扫描二维码或打开 {url}，输入以下代码并登录。",
+  "@cloudDeviceCodeHint": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
   "cloudCallbackInvalid": "无法验证授权回调。",
   "cloudBrowserDone": "已收到登录结果，可以关闭此页面并返回 OpenPlayX。",
   "cloudSignInTimedOut": "登录超时，请重试。",
@@ -2037,7 +2050,7 @@
   "connectorKeyTitle": "授权密码同步",
   "connectorKeyConfirm": "允许「{name}」同步媒体密码？\n\nApp 会加密空间密钥，只有此 Connector 能解开。它会加密并共享服务密码，方便空间内的设备登录。它也能解密空间里的其他已保存密码。",
   "connectorKeyApprove": "授权",
-  "connectorKeyNeedsScan": "请扫描 Connector 上的二维码。手动输入配对码无法传递加密密钥。",
+  "connectorKeyNeedsScan": "请扫描 Connector 上的二维码，或粘贴该页面复制的配对链接。只输入 10 位配对码无法传递加密密钥。",
   "connectorKeyMissing": "请先在本机解锁空间，再试一次。",
   "syncCurrentAccountRole": "当前账号角色",
   "syncDeviceRoleAdmin": "管理员",
@@ -2149,6 +2162,8 @@
   "billingChangeTerms": "付款前确认实际扣款（含可能的差价）和生效日期。",
   "billingCancelTerms": "在原订阅平台关闭自动续费。本期结束前仍可使用付费套餐，到期后按免费套餐额度使用。",
   "billingManageTerms": "到原订阅平台管理续费、更新付款方式或查看账单。",
+  "billingManageOnOtherDevice": "请在手机或电脑上的 OpenPlayX 中管理套餐。",
+  "billingManageAppleTv": "在 Apple TV 上打开「设置」，进入你的账户，然后选择「订阅」。",
   "billingTitle": "订阅",
   "billingLoginRequired": "请先在空间设置中登录并关联账号，再购买订阅。",
   "billingUnavailable": "暂时无法获取订阅信息，请稍后重试。",

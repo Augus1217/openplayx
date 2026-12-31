@@ -318,6 +318,7 @@
   "adjustFailed": "Adjustment failed. Try again.",
   "audioTrack": "Audio track",
   "noAudioTracks": "No selectable audio tracks",
+  "plDefaultAudioTrackOnly": "This TV plays the video's default audio track",
   "subtitleTrack": "Subtitles",
   "noSubtitleTracks": "No selectable subtitles",
   "subtitleOff": "Subtitles off",
@@ -1309,6 +1310,8 @@
       }
     }
   },
+  "plSnapshotSavedToPhotos": "Snapshot saved to your photos",
+  "plSnapshotPhotosDenied": "OpenPlayX is not allowed to add photos. Allow it in system settings, then try again.",
   "plSpeedShort": "Speed",
   "plStatistics": "Statistics",
   "plStatsAudio": "Audio played / lost",
@@ -2360,6 +2363,16 @@
   "cloudSignInHelp": "Read-only access. Choose the root folder below. To fully disconnect OneDrive, also remove this app in your Microsoft account permissions.",
   "cloudNotConfigured": "Cloud sign-in is unavailable in this build. The publisher must configure an OAuth application.",
   "cloudSignInFailed": "Cloud sign-in failed. Please try again.",
+  "cloudUnsupportedOnTv": "This TV can’t sign in to this cloud drive. Use it on your phone or computer, or add your files here through WebDAV or SMB.",
+  "cloudNoBrowser": "No browser is available on this device for cloud sign-in. Install one and try again, or add your files through WebDAV or SMB.",
+  "cloudDeviceCodeHint": "Scan the QR code with your phone or open {url}, then enter this code and sign in.",
+  "@cloudDeviceCodeHint": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
   "cloudCallbackInvalid": "The authorization callback could not be verified.",
   "cloudBrowserDone": "Sign-in received. You can close this page and return to OpenPlayX.",
   "cloudSignInTimedOut": "Sign-in timed out. Please try again.",
@@ -2839,7 +2852,7 @@
   "connectorKeyTitle": "Authorize password sync",
   "connectorKeyConfirm": "Let “{name}” sync media passwords?\n\nThe app encrypts the Space key for this Connector only. It uses the key to share its service passwords securely so your devices can sign in. It can also decrypt other passwords saved in the Space.",
   "connectorKeyApprove": "Authorize",
-  "connectorKeyNeedsScan": "Scan the QR code on the Connector. A typed pairing code cannot share the encryption key.",
+  "connectorKeyNeedsScan": "Scan the QR code on the Connector, or paste the pairing link copied from that page. The 10-character code alone cannot share the encryption key.",
   "connectorKeyMissing": "Unlock the Space on this device, then try again.",
   "@connectorKeyConfirm": {
     "placeholders": {
@@ -3029,6 +3042,8 @@
   "billingChangeTerms": "At checkout, check the final charge, any proration, and when the change takes effect.",
   "billingCancelTerms": "Turn off auto-renewal where you subscribed. Your paid plan lasts through this billing period, then Free limits apply.",
   "billingManageTerms": "Manage renewal, update your payment method, or view bills where you subscribed.",
+  "billingManageOnOtherDevice": "Manage your plan in OpenPlayX on your phone or computer.",
+  "billingManageAppleTv": "On Apple TV, open Settings, go to your account, and select Subscriptions.",
   "billingTitle": "Subscription",
   "billingLoginRequired": "Sign in and link your account in Space settings before purchasing.",
   "billingUnavailable": "Subscription information is unavailable. Please try again later.",

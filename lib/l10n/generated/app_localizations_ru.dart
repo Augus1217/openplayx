@@ -950,6 +950,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get noAudioTracks => 'Нет доступных звуковых дорожек';
 
   @override
+  String get plDefaultAudioTrackOnly =>
+      'Этот телевизор воспроизводит звуковую дорожку по умолчанию';
+
+  @override
   String get subtitleTrack => 'Субтитры';
 
   @override
@@ -2787,6 +2791,13 @@ class AppLocalizationsRu extends AppLocalizations {
   String plSnapshotSaved(String path) {
     return 'Снимок сохранен: $path';
   }
+
+  @override
+  String get plSnapshotSavedToPhotos => 'Снимок сохранен в ваши фото';
+
+  @override
+  String get plSnapshotPhotosDenied =>
+      'У OpenPlayX нет разрешения добавлять фото. Разрешите это в настройках системы и повторите попытку.';
 
   @override
   String get plSpeedShort => 'Скорость';
@@ -5145,6 +5156,19 @@ class AppLocalizationsRu extends AppLocalizations {
       'Не удалось войти в облако. Попробуйте еще раз.';
 
   @override
+  String get cloudUnsupportedOnTv =>
+      'На этом телевизоре нельзя войти в это облако. Используйте его на телефоне или компьютере либо добавьте файлы здесь через WebDAV или SMB.';
+
+  @override
+  String get cloudNoBrowser =>
+      'На этом устройстве нет браузера для входа в облако. Установите браузер и повторите попытку либо добавьте файлы через WebDAV или SMB.';
+
+  @override
+  String cloudDeviceCodeHint(String url) {
+    return 'Отсканируйте QR-код телефоном или откройте $url, затем введите этот код и войдите.';
+  }
+
+  @override
   String get cloudCallbackInvalid => 'Не удалось проверить ответ авторизации.';
 
   @override
@@ -6537,7 +6561,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get connectorKeyNeedsScan =>
-      'Отсканируйте QR-код на странице Connector. При вводе кода сопряжения вручную передать ключ шифрования нельзя.';
+      'Отсканируйте QR-код на странице Connector или вставьте скопированную там ссылку для сопряжения. Одного 10-значного кода сопряжения недостаточно, чтобы передать ключ шифрования.';
 
   @override
   String get connectorKeyMissing =>
@@ -6922,6 +6946,14 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get billingManageTerms =>
       'Управлять продлением, обновить способ оплаты и посмотреть счета можно там, где вы оформили подписку.';
+
+  @override
+  String get billingManageOnOtherDevice =>
+      'Управляйте тарифом в OpenPlayX на телефоне или компьютере.';
+
+  @override
+  String get billingManageAppleTv =>
+      'На Apple TV откройте «Настройки», перейдите в свою учетную запись и выберите «Подписки».';
 
   @override
   String get billingTitle => 'Подписка';

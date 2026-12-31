@@ -956,6 +956,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get noAudioTracks => 'Nenhuma faixa de áudio disponível';
 
   @override
+  String get plDefaultAudioTrackOnly =>
+      'Esta TV reproduz a faixa de áudio padrão do vídeo';
+
+  @override
   String get subtitleTrack => 'Legendas';
 
   @override
@@ -2750,6 +2754,13 @@ class AppLocalizationsPt extends AppLocalizations {
   String plSnapshotSaved(String path) {
     return 'Captura salva em $path';
   }
+
+  @override
+  String get plSnapshotSavedToPhotos => 'Captura salva nas suas fotos';
+
+  @override
+  String get plSnapshotPhotosDenied =>
+      'O OpenPlayX não tem permissão para adicionar fotos. Permita isso nas configurações do sistema e tente novamente.';
 
   @override
   String get plSpeedShort => 'Velocidade';
@@ -5086,6 +5097,19 @@ class AppLocalizationsPt extends AppLocalizations {
       'Não foi possível entrar no serviço de nuvem. Tente novamente.';
 
   @override
+  String get cloudUnsupportedOnTv =>
+      'Esta TV não permite entrar neste serviço de nuvem. Use-o no celular ou computador, ou adicione seus arquivos aqui por WebDAV ou SMB.';
+
+  @override
+  String get cloudNoBrowser =>
+      'Este dispositivo não tem um navegador para fazer login na nuvem. Instale um e tente novamente, ou adicione seus arquivos por WebDAV ou SMB.';
+
+  @override
+  String cloudDeviceCodeHint(String url) {
+    return 'Leia o código QR com o celular ou abra $url, depois digite este código e faça login.';
+  }
+
+  @override
   String get cloudCallbackInvalid =>
       'Não foi possível verificar o retorno da autorização.';
 
@@ -6480,7 +6504,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get connectorKeyNeedsScan =>
-      'Escaneie o código QR no Connector. Um código de pareamento digitado não pode compartilhar a chave de criptografia.';
+      'Escaneie o código QR no Connector ou cole o link de pareamento copiado dessa página. Só o código de pareamento de 10 caracteres não pode compartilhar a chave de criptografia.';
 
   @override
   String get connectorKeyMissing =>
@@ -6869,6 +6893,14 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get billingManageTerms =>
       'Gerencie a renovação, atualize a forma de pagamento ou veja as faturas onde você fez a assinatura.';
+
+  @override
+  String get billingManageOnOtherDevice =>
+      'Gerencie seu plano no OpenPlayX pelo celular ou computador.';
+
+  @override
+  String get billingManageAppleTv =>
+      'Na Apple TV, abra Ajustes, acesse sua conta e selecione Assinaturas.';
 
   @override
   String get billingTitle => 'Assinatura';

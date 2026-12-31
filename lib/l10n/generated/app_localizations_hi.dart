@@ -934,6 +934,10 @@ class AppLocalizationsHi extends AppLocalizations {
   String get noAudioTracks => 'चुनने के लिए कोई ऑडियो ट्रैक नहीं है';
 
   @override
+  String get plDefaultAudioTrackOnly =>
+      'यह टीवी वीडियो का डिफ़ॉल्ट ऑडियो ट्रैक चलाता है';
+
+  @override
   String get subtitleTrack => 'सबटाइटल';
 
   @override
@@ -2682,6 +2686,13 @@ class AppLocalizationsHi extends AppLocalizations {
   String plSnapshotSaved(String path) {
     return 'स्नैपशॉट सेव हो गया: $path';
   }
+
+  @override
+  String get plSnapshotSavedToPhotos => 'स्नैपशॉट आपकी फ़ोटो में सेव हो गया';
+
+  @override
+  String get plSnapshotPhotosDenied =>
+      'OpenPlayX को फ़ोटो जोड़ने की अनुमति नहीं है। सिस्टम सेटिंग में इसकी अनुमति दें, फिर दोबारा कोशिश करें।';
 
   @override
   String get plSpeedShort => 'गति';
@@ -4962,6 +4973,19 @@ class AppLocalizationsHi extends AppLocalizations {
       'क्लाउड में साइन इन नहीं हो सका। फिर कोशिश करें।';
 
   @override
+  String get cloudUnsupportedOnTv =>
+      'इस टीवी पर इस क्लाउड ड्राइव में साइन इन नहीं किया जा सकता। इसे अपने फ़ोन या कंप्यूटर पर इस्तेमाल करें, या यहाँ WebDAV या SMB से अपनी फ़ाइलें जोड़ें।';
+
+  @override
+  String get cloudNoBrowser =>
+      'इस डिवाइस पर क्लाउड में साइन इन करने के लिए कोई ब्राउज़र नहीं है। ब्राउज़र इंस्टॉल करके फिर कोशिश करें, या WebDAV या SMB से अपनी फ़ाइलें जोड़ें।';
+
+  @override
+  String cloudDeviceCodeHint(String url) {
+    return 'अपने फ़ोन से QR कोड स्कैन करें या $url खोलें, फिर यह कोड डालकर साइन इन करें।';
+  }
+
+  @override
   String get cloudCallbackInvalid => 'अनुमति के कॉलबैक की पुष्टि नहीं हो सकी।';
 
   @override
@@ -6344,7 +6368,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get connectorKeyNeedsScan =>
-      'Connector पर दिख रहा QR कोड स्कैन करें। टाइप किए गए पेयरिंग कोड से एन्क्रिप्शन कुंजी साझा नहीं हो सकती।';
+      'Connector पर दिख रहा QR कोड स्कैन करें, या उसी पेज से कॉपी किया गया पेयरिंग लिंक पेस्ट करें। केवल 10 वर्णों वाले पेयरिंग कोड से एन्क्रिप्शन कुंजी साझा नहीं हो सकती।';
 
   @override
   String get connectorKeyMissing =>
@@ -6721,6 +6745,14 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get billingManageTerms =>
       'नवीनीकरण प्रबंधित करने, भुगतान का तरीका अपडेट करने या बिल देखने के लिए वहीं जाएँ जहाँ से सदस्यता ली थी।';
+
+  @override
+  String get billingManageOnOtherDevice =>
+      'अपना प्लान फ़ोन या कंप्यूटर पर OpenPlayX में प्रबंधित करें।';
+
+  @override
+  String get billingManageAppleTv =>
+      'Apple TV पर सेटिंग्स खोलें, अपने खाते में जाएँ और सदस्यताएँ चुनें।';
 
   @override
   String get billingTitle => 'सदस्यता';

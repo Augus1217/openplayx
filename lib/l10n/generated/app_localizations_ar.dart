@@ -932,6 +932,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get noAudioTracks => 'لا توجد مسارات صوتية متاحة';
 
   @override
+  String get plDefaultAudioTrackOnly =>
+      'يشغّل هذا التلفزيون المسار الصوتي الافتراضي للفيديو';
+
+  @override
   String get subtitleTrack => 'الترجمة النصية';
 
   @override
@@ -2779,6 +2783,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String plSnapshotSaved(String path) {
     return 'تم حفظ اللقطة: $path';
   }
+
+  @override
+  String get plSnapshotSavedToPhotos => 'تم حفظ اللقطة في صورك';
+
+  @override
+  String get plSnapshotPhotosDenied =>
+      'لا يملك OpenPlayX إذن إضافة الصور. اسمح بذلك في إعدادات النظام، ثم أعد المحاولة.';
 
   @override
   String get plSpeedShort => 'السرعة';
@@ -5083,6 +5094,19 @@ class AppLocalizationsAr extends AppLocalizations {
       'تعذّر تسجيل الدخول إلى خدمة التخزين السحابي. حاول مرة أخرى.';
 
   @override
+  String get cloudUnsupportedOnTv =>
+      'لا يمكن تسجيل الدخول إلى خدمة التخزين السحابي هذه على هذا التلفزيون. استخدمها على هاتفك أو حاسوبك، أو أضف ملفاتك هنا عبر WebDAV أو SMB.';
+
+  @override
+  String get cloudNoBrowser =>
+      'لا يوجد متصفح على هذا الجهاز لتسجيل الدخول إلى التخزين السحابي. ثبّت متصفحًا وحاول مرة أخرى، أو أضف ملفاتك عبر WebDAV أو SMB.';
+
+  @override
+  String cloudDeviceCodeHint(String url) {
+    return 'امسح رمز QR بهاتفك أو افتح $url، ثم أدخل هذا الرمز وسجّل الدخول.';
+  }
+
+  @override
   String get cloudCallbackInvalid => 'تعذّر التحقق من استجابة التفويض.';
 
   @override
@@ -6452,7 +6476,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get connectorKeyNeedsScan =>
-      'امسح رمز QR المعروض في Connector. لا يمكن مشاركة مفتاح التشفير بإدخال رمز الإقران يدويًا.';
+      'امسح رمز QR المعروض في Connector، أو الصق رابط الإقران المنسوخ من الصفحة نفسها. لا يكفي رمز الإقران المكوّن من 10 أحرف وحده لمشاركة مفتاح التشفير.';
 
   @override
   String get connectorKeyMissing =>
@@ -6833,6 +6857,14 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get billingManageTerms =>
       'أدر التجديد أو حدّث طريقة الدفع أو اعرض الفواتير في المنصة التي اشتركت منها.';
+
+  @override
+  String get billingManageOnOtherDevice =>
+      'أدر خطتك في OpenPlayX على هاتفك أو حاسوبك.';
+
+  @override
+  String get billingManageAppleTv =>
+      'على Apple TV، افتح «الإعدادات» وانتقل إلى حسابك، ثم اختر «الاشتراكات».';
 
   @override
   String get billingTitle => 'الاشتراك';
