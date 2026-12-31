@@ -51,6 +51,26 @@ class DiscoveredLanService {
   int get hashCode => Object.hash(kind, address);
 }
 
+/// The parts of the network that dart:io overrides cannot replace in tests.
+class LanNetwork {
+  const LanNetwork();
+
+  Future<RawDatagramSocket> bindUdp() =>
+      RawDatagramSocket.bind(InternetAddress.anyIPv4, 0);
+
+  /// IPv4 addresses of this device, without loopback.
+  Future<List<String>> localAddresses() async => [
+    for (final iface in await NetworkInterface.list(
+      type: InternetAddressType.IPv4,
+      includeLoopback: false,
+    ))
+      for (final address in iface.addresses) address.address,
+  ];
+
+  Future<String> reverse(String ip) async =>
+      (await InternetAddress(ip).reverse()).host;
+}
+
 /// Discovers LAN services for Step 1 of the source setup flow.
 ///
 /// Uses pure-Dart UDP sockets (mDNS unicast-response queries, Jellyfin/Emby
@@ -58,6 +78,11 @@ class DiscoveredLanService {
 /// Windows SMB hosts) so it works across iOS, macOS, Android, Windows, and
 /// Linux without native plugin conflicts.
 abstract final class LanServiceDiscovery {
+  /// Replaced by tests with a simulated LAN; other tests never scan.
+  @visibleForTesting
+  static LanNetwork? debugNetwork;
+  static LanNetwork get _network => debugNetwork ?? const LanNetwork();
+
   static bool supports(SourceKind kind) => switch (kind) {
     SourceKind.smb ||
     SourceKind.jellyfin ||
@@ -73,7 +98,8 @@ abstract final class LanServiceDiscovery {
     SourceKind kind, {
     Duration timeout = const Duration(seconds: 2),
   }) async {
-    if (Platform.environment.containsKey('FLUTTER_TEST')) {
+    if (debugNetwork == null &&
+        Platform.environment.containsKey('FLUTTER_TEST')) {
       return const <DiscoveredLanService>[];
     }
     final results = switch (kind) {
@@ -472,6 +498,9 @@ abstract final class LanServiceDiscovery {
         445,
         timeout: const Duration(milliseconds: 400),
       );
+      // A host that resets the connection also fails pending writes, which
+      // the stream handlers below do not see.
+      unawaited(socket.done.catchError((Object _) {}));
       final chunks = BytesBuilder(copy: false);
       final completer = Completer<Uint8List>();
       var stage = 0; // 0 = waiting Negotiate, 1 = waiting SessionSetup
@@ -681,10 +710,10 @@ abstract final class LanServiceDiscovery {
     final pairs = await Future.wait(
       ips.map((ip) async {
         try {
-          final resolved = await InternetAddress(ip)
-              .reverse()
+          final resolved = await _network
+              .reverse(ip)
               .timeout(const Duration(milliseconds: 300));
-          final host = resolved.host.trim().replaceFirst(RegExp(r'\.$'), '');
+          final host = resolved.trim().replaceFirst(RegExp(r'\.$'), '');
           if (host.isNotEmpty && host != ip) return MapEntry(ip, host);
         } catch (_) {}
         return null;
@@ -740,22 +769,13 @@ abstract final class LanServiceDiscovery {
   static Future<List<({String prefix, String selfIp})>>
   _localPrivatePrefixes() async {
     try {
-      final interfaces = await NetworkInterface.list(
-        type: InternetAddressType.IPv4,
-        includeLoopback: false,
-      );
       final seen = <String>{};
       final result = <({String prefix, String selfIp})>[];
-      for (final iface in interfaces) {
-        for (final addr in iface.addresses) {
-          final ip = addr.address;
-          if (!isPrivateLanIpv4(ip)) continue;
-          final lastDot = ip.lastIndexOf('.');
-          if (lastDot <= 0) continue;
-          final prefix = ip.substring(0, lastDot + 1);
-          if (seen.add(prefix)) {
-            result.add((prefix: prefix, selfIp: ip));
-          }
+      for (final ip in await _network.localAddresses()) {
+        if (!isPrivateLanIpv4(ip)) continue;
+        final prefix = ip.substring(0, ip.lastIndexOf('.') + 1);
+        if (seen.add(prefix)) {
+          result.add((prefix: prefix, selfIp: ip));
         }
       }
       // Cap at 1 primary LAN subnet to keep scan under ~1.5s.
@@ -1120,7 +1140,7 @@ abstract final class LanServiceDiscovery {
     RawDatagramSocket? socket;
     StreamSubscription<RawSocketEvent>? subscription;
     try {
-      socket = await RawDatagramSocket.bind(InternetAddress.anyIPv4, 0);
+      socket = await _network.bindUdp();
       if (enableBroadcast) socket.broadcastEnabled = true;
       subscription = socket.listen((event) {
         if (event != RawSocketEvent.read) return;
