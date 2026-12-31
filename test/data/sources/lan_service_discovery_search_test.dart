@@ -13,7 +13,9 @@ class _FakeLan extends LanNetwork {
   final servers = <String, int>{}; // 'ip:port' -> loopback port
   final hostNames = <String, String>{};
   final sockets = <_FakeUdpSocket>[];
-  List<String> addresses = ['127.0.0.2', '192.168.7.10'];
+  List<({String name, List<String> addresses})> nics = [
+    (name: 'en0', addresses: ['127.0.0.2', '192.168.7.10']),
+  ];
   bool udpDenied = false;
 
   /// Answers to a datagram sent to `port`, as (sender IP, payload).
@@ -31,7 +33,8 @@ class _FakeLan extends LanNetwork {
   }
 
   @override
-  Future<List<String>> localAddresses() async => addresses;
+  Future<List<({String name, List<String> addresses})>> interfaces() async =>
+      nics;
 
   @override
   Future<String> reverse(String ip) async =>
@@ -256,6 +259,47 @@ void main() {
     expect(lan.sockets, isEmpty);
   });
 
+  for (final (name, first) in [
+    ('mobile data on an iPhone', 'pdp_ip0'),
+    ('mobile data on Android', 'rmnet_data0'),
+    ('a VPN', 'utun4'),
+    ('a virtual machine network on Windows', 'vEthernet (WSL)'),
+  ]) {
+    test('scanning uses Wi-Fi although $name is listed first', () async {
+      lan
+        ..udpDenied = true
+        ..nics = [
+          (name: first, addresses: ['10.23.4.5']),
+          (name: 'en0', addresses: ['192.168.7.10']),
+        ];
+      await lan.serveHttp(
+        '192.168.7.20',
+        8096,
+        (request) => json(request, {'ServerName': 'Home'}),
+      );
+      final found = await lan.search(SourceKind.jellyfin);
+      expect(found.map((s) => s.host), ['192.168.7.20']);
+    });
+  }
+
+  test('only a VPN is scanned when nothing else is there, never mobile data', () {
+    expect(
+      LanServiceDiscovery.lanAddresses([
+        (name: 'pdp_ip0', addresses: ['10.23.4.5']),
+        (name: 'utun4', addresses: ['10.8.0.2']),
+      ]),
+      ['10.8.0.2'],
+    );
+    expect(
+      LanServiceDiscovery.lanAddresses([
+        (name: 'wlan0', addresses: ['192.168.1.5']),
+        (name: 'eth0', addresses: ['192.168.2.5']),
+        (name: 'WLAN', addresses: ['192.168.3.5']),
+      ]),
+      ['192.168.1.5', '192.168.2.5', '192.168.3.5'],
+    );
+  });
+
   test(
     'Jellyfin merges broadcast answers with servers found by scanning',
     () async {
@@ -477,7 +521,9 @@ void main() {
     await lan.serveTcp('192.168.7.10', 21); // this device
     await lan.serveTcp('192.168.7.90', 21);
     expect((await lan.search(SourceKind.ftp)).single.host, '192.168.7.90');
-    lan.addresses = ['100.66.1.2', '8.8.8.8'];
+    lan.nics = [
+      (name: 'en0', addresses: ['100.66.1.2', '8.8.8.8']),
+    ];
     expect(await lan.search(SourceKind.ftp), isEmpty);
   });
 

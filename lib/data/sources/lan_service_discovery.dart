@@ -59,13 +59,17 @@ class LanNetwork {
   Future<RawDatagramSocket> bindUdp() =>
       RawDatagramSocket.bind(InternetAddress.anyIPv4, 0);
 
-  /// IPv4 addresses of this device, without loopback.
-  Future<List<String>> localAddresses() async => [
+  /// The network interfaces of this device with their IPv4 addresses, without
+  /// loopback, in the order the system lists them.
+  Future<List<({String name, List<String> addresses})>> interfaces() async => [
     for (final iface in await NetworkInterface.list(
       type: InternetAddressType.IPv4,
       includeLoopback: false,
     ))
-      for (final address in iface.addresses) address.address,
+      (
+        name: iface.name,
+        addresses: [for (final address in iface.addresses) address.address],
+      ),
   ];
 
   Future<String> reverse(String ip) async =>
@@ -805,12 +809,40 @@ abstract final class LanServiceDiscovery {
     return hits;
   }
 
+  /// Mobile data. Carriers hand out private addresses as well, and phones list
+  /// this interface before Wi-Fi, but no home server is ever on it.
+  static final _cellular = RegExp(
+    r'^(pdp_ip|rmnet|r_rmnet|v4-rmnet|ccmni|wwan|seth_|clat)',
+  );
+
+  /// VPN tunnels, virtual machines, containers and peer-to-peer links.
+  static final _virtual = RegExp(
+    r'^(utun|tun|tap|ppp|ipsec|wg|zt|tailscale|docker|br-|bridge|veth|virbr|'
+    r'vmnet|vmenet|vboxnet|vnic|awdl|llw|p2p)|'
+    r'vethernet|virtual|vmware|wireguard|openvpn|zerotier|tap-windows',
+    caseSensitive: false,
+  );
+
+  /// Addresses of [interfaces] in the order in which their networks are likely
+  /// to hold the user's servers: Wi-Fi and cable first, virtual networks last.
+  @visibleForTesting
+  static List<String> lanAddresses(
+    List<({String name, List<String> addresses})> interfaces,
+  ) {
+    final physical = <String>[], virtual = <String>[];
+    for (final (:name, :addresses) in interfaces) {
+      if (_cellular.hasMatch(name)) continue;
+      (_virtual.hasMatch(name) ? virtual : physical).addAll(addresses);
+    }
+    return [...physical, ...virtual];
+  }
+
   static Future<List<({String prefix, String selfIp})>>
   _localPrivatePrefixes() async {
     try {
       final seen = <String>{};
       final result = <({String prefix, String selfIp})>[];
-      for (final ip in await _network.localAddresses()) {
+      for (final ip in lanAddresses(await _network.interfaces())) {
         if (!isPrivateLanIpv4(ip)) continue;
         final prefix = ip.substring(0, ip.lastIndexOf('.') + 1);
         if (seen.add(prefix)) {
