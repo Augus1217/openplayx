@@ -526,6 +526,9 @@ final class VlcPlayerPlatformView: NSObject, FlutterPlatformView, VLCMediaPlayer
     mediaPlayer.drawable = nil
   }
 
+  /// What the media does, or "opening" before it does anything.
+  private var activeStateName = "opening"
+
   func mediaPlayerStateChanged(_ aNotification: Notification) {
     if mediaPlayer.state == .error {
       sendSnapshot(
@@ -541,6 +544,19 @@ final class VlcPlayerPlatformView: NSObject, FlutterPlatformView, VLCMediaPlayer
     sendSnapshot()
   }
 
+  /// VLCKit replaces its state by "ES added" for every stream it finds. That
+  /// says nothing about the playback, which goes on as before.
+  private func currentStateName() -> String {
+    let state = mediaPlayer.state
+    if state == .esAdded {
+      return activeStateName
+    }
+    let name = Self.stateName(state)
+    let isActive = Self.isLiveState(name) || state == .opening
+    activeStateName = isActive ? name : "opening"
+    return name
+  }
+
   private func sendSnapshot(
     force: Bool = false,
     stateOverride: String? = nil,
@@ -554,7 +570,7 @@ final class VlcPlayerPlatformView: NSObject, FlutterPlatformView, VLCMediaPlayer
       return
     }
 
-    let stateName = stateOverride ?? Self.stateName(mediaPlayer.state)
+    let stateName = stateOverride ?? currentStateName()
     let duration = Self.milliseconds(from: mediaPlayer.media?.length)
     let isSeekable = mediaPlayer.isSeekable
     var event: [String: Any] = [

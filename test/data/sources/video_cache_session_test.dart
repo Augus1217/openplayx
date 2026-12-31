@@ -20,6 +20,9 @@ class Source {
   int opens = 0, closes = 0;
   Completer<void>? gate;
   bool fail = false;
+
+  /// The most bytes of one answer.
+  int? part;
 }
 
 class SourceFile implements RandomAccessFile {
@@ -42,7 +45,7 @@ class SourceFile implements RandomAccessFile {
     source.reads.add((start, count));
     await source.gate?.future;
     if (source.fail) throw const FileSystemException('fixture');
-    at = min(source.data.length, start + count);
+    at = min(source.data.length, start + min(count, source.part ?? count));
     return Uint8List.sublistView(source.data, start, at);
   }
 
@@ -141,6 +144,18 @@ void main() {
     expect(session.prefetchedBytes, 15 * mib);
     expect(source.opens, 3);
     expect(source.reads.toSet(), hasLength(source.reads.length));
+  });
+
+  test('a slow source that answers in parts leaves no gaps', () async {
+    source.part = 100 * 1024;
+    session.playhead(Duration.zero, duration);
+    await until(() => has(0, 5));
+    for (var i = 1; i < source.reads.length; i++) {
+      expect(
+        source.reads[i].$1,
+        source.reads[i - 1].$1 + min(source.part!, source.reads[i - 1].$2),
+      );
+    }
   });
 
   test('the player goes first', () async {

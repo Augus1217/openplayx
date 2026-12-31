@@ -464,6 +464,9 @@ class PlayerController extends ChangeNotifier {
   // The remembered subtitle is applied once per media, when it plays and
   // its library record is known.
   bool _tracked = false, _played = false, _restored = false;
+
+  /// The error shown is that the backend gave up, not one of a command.
+  bool _gaveUp = false;
   late final _analytics = PlaybackAnalytics(
     emit: (event, properties) {
       unawaited(AnalyticsService.instance.capture(event, properties));
@@ -855,7 +858,7 @@ class PlayerController extends ChangeNotifier {
     );
     _mediaEpoch++;
     _resetStrain();
-    _tracked = _played = _restored = false;
+    _tracked = _played = _restored = _gaveUp = false;
     _remoteSource = null;
     _presentationTimer?.cancel();
     _presentationReady = false;
@@ -1043,7 +1046,14 @@ class PlayerController extends ChangeNotifier {
         !_disposed &&
         !_state.closing &&
         playbackCompatibilityTried(backend)) {
+      _gaveUp = true;
       _set(_state.copyWith(error: () => PlayerError.unsupportedFormat));
+    } else if (_gaveUp && snapshot.status == PlaybackStatus.playing) {
+      // It plays after all.
+      _gaveUp = false;
+      if (_state.error == PlayerError.unsupportedFormat) {
+        _set(_state.copyWith(error: () => null));
+      }
     }
     if (snapshot.status == PlaybackStatus.opening) _presentationReady = true;
     if (snapshot.status != PlaybackStatus.error || _streamRecovery == null) {

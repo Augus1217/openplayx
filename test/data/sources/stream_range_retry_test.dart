@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/data/sources/media_server_sources.dart';
@@ -68,6 +69,64 @@ void main() {
     expect(starts, [0, 100 * 1024]);
   });
 
+  group('a slow connection', () {
+    // 1 KiB every 50 ms: all of a read of 256 KiB would take 13 seconds.
+    Future<HttpServer> slow() => start((n, start, response) async {
+      media(response, start);
+      for (var at = start; at < _data.length; at += 1024) {
+        response.add(_data.sublist(at, min(at + 1024, _data.length)));
+        await response.flush();
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+      await response.close();
+    });
+
+    test('hands over what has arrived', () async {
+      final file = open(await slow());
+      final watch = Stopwatch()..start();
+      final first = await file.read(256 * 1024);
+      final second = await file.read(256 * 1024);
+      expect(watch.elapsed, lessThan(const Duration(seconds: 4)));
+      expect(first, isNotEmpty);
+      expect(second, isNotEmpty);
+      expect([...first, ...second], _data.sublist(0, await file.position()));
+    });
+
+    test('still answers an exact read in full', () async {
+      final file = open(await slow())..exactReads = true;
+      expect(await file.read(30 * 1024), _data.sublist(0, 30 * 1024));
+    });
+
+    test('keeps bytes coming to the player', () async {
+      final server = await slow();
+      final client = HttpClient(), player = HttpClient();
+      addTearDown(() => client.close(force: true));
+      addTearDown(() => player.close(force: true));
+      final stream = await openCachedVideoStream(
+        cacheFile: null,
+        config: const SourceConfig(
+          id: 's',
+          kind: SourceKind.webdav,
+          name: 's',
+          address: 'http://127.0.0.1',
+        ),
+        length: _data.length,
+        filename: 'film.mkv',
+        openSource: () async => httpRangeRandomAccessFile(
+          client: client,
+          uri: Uri.parse('http://127.0.0.1:${server.port}/film.mkv'),
+          length: _data.length,
+          timeout: const Duration(seconds: 5),
+        ),
+      );
+      addTearDown(stream.release);
+      final watch = Stopwatch()..start();
+      final response = await (await player.getUrl(stream.uri)).close();
+      await response.first;
+      expect(watch.elapsed, lessThan(const Duration(seconds: 3)));
+    });
+  });
+
   test('a paused player is not taken for silence', () async {
     var requests = 0;
     final server = await start((n, start, response) async {
@@ -99,7 +158,12 @@ void main() {
         }
         await response.close();
       });
-      expect(await open(server).read(_data.length), _data);
+      final file = open(server);
+      final bytes = <int>[];
+      while (bytes.length < _data.length) {
+        bytes.addAll(await file.read(_data.length - bytes.length));
+      }
+      expect(bytes, _data);
       expect(times, hasLength(2));
       expect(
         times[1] - times[0],

@@ -29,6 +29,7 @@ class StreamRangeRandomAccessFile implements RandomAccessFile, ExactRangeReads {
     required Stream<List<int>> Function(int start, int end) openStream,
     this.readTimeout = const Duration(seconds: 30),
     this.skipAhead = 256 * 1024,
+    this.longestHold = const Duration(seconds: 1),
   }) : _length = length,
        _path = path,
        _openStream = openStream;
@@ -49,6 +50,10 @@ class StreamRangeRandomAccessFile implements RandomAccessFile, ExactRangeReads {
   /// A jump forward up to this many bytes reads on instead of opening another
   /// transfer.
   final int skipAhead;
+
+  /// A read on a slow connection returns what has arrived after this time. The
+  /// player takes a longer silence for a dead connection.
+  final Duration longestHold;
 
   /// Asks for the bytes of each read only, and takes the answer to its end, so
   /// that the connection can serve the next request and is free in between.
@@ -147,9 +152,12 @@ class StreamRangeRandomAccessFile implements RandomAccessFile, ExactRangeReads {
     final wanted = min(count, _length - _position);
     final builder = BytesBuilder(copy: false);
     var collected = 0;
+    final held = Stopwatch()..start();
 
     while (collected < wanted) {
       _check();
+      // Breaking off an exact answer would cost its connection.
+      if (collected > 0 && !exactReads && held.elapsed >= longestHold) break;
       final available = _buffered.length - _bufferedOffset;
       if (available > 0) {
         final take = min(available, wanted - collected);

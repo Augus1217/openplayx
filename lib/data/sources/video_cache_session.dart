@@ -280,10 +280,16 @@ class VideoCacheSession implements VideoReadObserver {
       final done = Completer<void>();
       final pending = (start, _cursor, done.future);
       _pending.add(pending);
-      final int count;
+      final wanted = _cursor - start;
+      var count = 0;
       try {
         await reader.setPosition(start);
-        count = (await reader.read(_cursor - start)).length;
+        // A slow source answers in parts.
+        while (count < wanted && !_closed && epoch == _epoch) {
+          final part = (await reader.read(wanted - count)).length;
+          if (part == 0) break;
+          count += part;
+        }
       } finally {
         _pending.remove(pending);
         done.complete();
