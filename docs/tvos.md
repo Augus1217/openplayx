@@ -31,6 +31,8 @@ Dart 3.14.0 and Xcode 27.2.
   publisher client IDs and a nearby device; it is not verified by the smoke test.
 - A remote-compatible native file/folder picker for real app-owned local files.
   tvOS does not expose iPhone's system document picker or unrestricted storage.
+- Bonjour discovery of SMB, WebDAV, FTP and SFTP servers through TVServices.
+  Service types must be listed in `NSBonjourServices` of `tvos/Runner/Info.plist`.
 - Audio recording through record_ios 1.2.0's native AVAudioRecorder/AVAudioEngine
   implementation, with Apple's Continuity device picker before voice recording.
   Connect a compatible iPhone/iPad microphone. This does not access the Siri

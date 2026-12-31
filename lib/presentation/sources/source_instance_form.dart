@@ -25,6 +25,7 @@ import '../shared/foundations/icons/app_icons.dart';
 
 import '../../assistant/voice/source_voice_service.dart';
 import '../../data/sources/cloud_file_source.dart';
+import '../../core/app_platform.dart';
 import '../../data/sources/cloud_oauth.dart';
 import '../../data/sources/source_config.dart';
 import '../../data/sources/android_saf_access.dart';
@@ -499,7 +500,9 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
             title: hasFolder ? l.localChangeFolder : l.chooseFolder,
             icon: AppIcons.openFolder,
             accent: true,
-            onTap: _c.busy ? null : _c.pickDirectory,
+            onTap: _c.busy || !AppPlatform.hasFilePicker
+                ? null
+                : _c.pickDirectory,
           ),
           if (hasFolder)
             Padding(
@@ -885,12 +888,51 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
     );
   }
 
+  Widget _cloudDeviceCode(CloudDeviceCode code) {
+    final theme = ShadTheme.of(context);
+    final uri = code.verificationUri;
+    return Padding(
+      key: const ValueKey('cloud-device-code-card'),
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      child: Column(
+        children: [
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: QrImageView(data: '$uri', size: 176),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            l.cloudDeviceCodeHint('${uri.host}${uri.path}'),
+            textAlign: TextAlign.center,
+            style: theme.textTheme.muted,
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            code.userCode,
+            key: const ValueKey('cloud-device-code'),
+            style: theme.textTheme.h3.copyWith(
+              letterSpacing: 6,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   List<Widget> _cloudSections() {
     final theme = ShadTheme.of(context);
     final status = _c.cloudAuthStatus;
     final accountName = _c.cloudAccountName;
     final actionLabel = switch (status) {
-      CloudAuthStatus.unauthorized => l.cloudSignIn,
+      CloudAuthStatus.unauthorized =>
+        AppPlatform.isSmartTv ? l.syncSpaceEmailLoginAction : l.cloudSignIn,
       CloudAuthStatus.authorizing => l.cloudAuthStatusAuthorizing,
       CloudAuthStatus.authorized ||
       CloudAuthStatus.expiredOrRevoked => l.cloudReauthorizeAction,
@@ -945,9 +987,12 @@ class _SourceInstanceFormState extends State<SourceInstanceForm> {
                 ? AppIcons.signIn
                 : AppIcons.refresh,
             accent: _c.canSignInCloud,
-            description: _c.canSignInCloud ? null : l.cloudNotConfigured,
+            description: _c.canSignInCloud
+                ? null
+                : CloudOAuth.unavailableMessage(_c.kind),
             onTap: _c.busy || !_c.canSignInCloud ? null : _c.loginCloud,
           ),
+          if (_c.cloudDeviceCode case final code?) _cloudDeviceCode(code),
           if (_c.canCancelCloudLogin)
             SettingsRow(
               key: const ValueKey('cloud-auth-cancel'),

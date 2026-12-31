@@ -5,6 +5,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
+import '../../core/app_platform.dart';
 import '../../core/format/byte_size.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../capabilities/speech/asr_backend_config.dart';
@@ -100,7 +101,14 @@ class _AsrSettingsSectionState extends State<AsrSettingsSection> {
   }
 
   Future<void> _import() async {
-    final file = await openFile();
+    final XFile? file;
+    try {
+      file = await openFile();
+    } catch (_) {
+      // The system has no file picker or could not show it.
+      if (mounted) setState(() => _error = l.openFileFailed);
+      return;
+    }
     if (file == null) return;
     try {
       await models.import(File(file.path));
@@ -337,7 +345,8 @@ class _AsrSettingsSectionState extends State<AsrSettingsSection> {
                       if (!_installed.contains(spec.id)) modelRow(spec),
                   ],
                 ),
-              if (Platform.operatingSystem != 'tvos')
+              if (Platform.operatingSystem != 'tvos' &&
+                  AppPlatform.hasFilePicker)
                 SettingsSection.cards(
                   footer: _error ?? l.asrModelFooter,
                   children: [

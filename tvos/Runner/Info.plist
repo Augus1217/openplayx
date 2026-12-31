@@ -76,6 +76,15 @@
   <key>UIBackgroundModes</key><array><string>processing</string><string>audio</string></array>
   <key>NSLocalNetworkUsageDescription</key>
   <string>Connect to your media servers and network storage.</string>
+  <key>NSBonjourServices</key>
+  <array>
+    <string>_smb._tcp</string>
+    <string>_webdav._tcp</string>
+    <string>_webdavs._tcp</string>
+    <string>_ftp._tcp</string>
+    <string>_sftp-ssh._tcp</string>
+    <string>_ssh._tcp</string>
+  </array>
   <key>NSAppTransportSecurity</key>
   <dict><key>NSAllowsArbitraryLoads</key><true/></dict>
   <key>UIMainStoryboardFile</key>

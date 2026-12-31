@@ -159,6 +159,14 @@ class CloudOAuthApp {
     SourceKind.googledrive => 'https://accounts.google.com/o/oauth2/v2/auth',
     _ => 'https://www.dropbox.com/oauth2/authorize',
   });
+
+  /// Where a device without a browser asks for a code to sign in with. Google
+  /// does not allow reading a drive this way and Dropbox has no such sign-in.
+  Uri? get deviceCode => kind == SourceKind.onedrive
+      ? Uri.parse(
+          'https://login.microsoftonline.com/consumers/oauth2/v2.0/devicecode',
+        )
+      : null;
   Uri get token => Uri.parse(switch (kind) {
     SourceKind.onedrive =>
       'https://login.microsoftonline.com/consumers/oauth2/v2.0/token',
@@ -196,6 +204,13 @@ class CloudTokens {
       throw PluginException('authRequired', appStrings.cloudReauthorize);
     }
   }
+}
+
+/// What the user enters on another device to sign this one in.
+class CloudDeviceCode {
+  const CloudDeviceCode(this.userCode, this.verificationUri);
+  final String userCode;
+  final Uri verificationUri;
 }
 
 /// One attempt owns its state and verifier. Never logs tokens or callback URLs.
@@ -267,23 +282,48 @@ class CloudOAuth {
   static bool available(SourceKind kind) {
     if (!kind.oauth) return true;
     if (usesLoopback) return _desktopApp(kind).loopbackConfigured;
+    if (AppPlatform.isSmartTv) {
+      final app = CloudOAuthApp(kind);
+      return app.configured && app.deviceCode != null;
+    }
     return (Platform.isMacOS || Platform.isIOS || Platform.isAndroid) &&
         CloudOAuthApp(kind).configured;
   }
 
+  /// Why [available] is false: the system, or the settings of this build.
+  static String unavailableMessage(SourceKind kind) =>
+      AppPlatform.isSmartTv && CloudOAuthApp(kind).deviceCode == null
+      ? appStrings.cloudUnsupportedOnTv
+      : appStrings.cloudNotConfigured;
+
   /// Returns null when the user cancels. [cancelled] ends the wait for the
   /// browser where the system does not report a closed sign-in page.
+  /// Without a browser, [onDeviceCode] receives the code to show if the drive
+  /// can be signed in to from another device.
   static Future<CloudTokens?> signIn(
     SourceKind kind, {
     Future<void>? cancelled,
+    void Function(CloudDeviceCode code)? onDeviceCode,
   }) async {
     if (!available(kind)) {
-      throw PluginException('unsupported', appStrings.cloudNotConfigured);
+      throw PluginException('unsupported', unavailableMessage(kind));
     }
     if (usesLoopback) {
       return signInWithLoopback(_desktopApp(kind), cancelled: cancelled);
     }
     final app = CloudOAuthApp(kind);
+    Future<CloudTokens?> withoutBrowser() {
+      if (app.deviceCode == null || onDeviceCode == null) {
+        throw PluginException('unsupported', appStrings.cloudNoBrowser);
+      }
+      return signInWithDeviceCode(
+        app,
+        onCode: onDeviceCode,
+        cancelled: cancelled,
+      );
+    }
+
+    if (AppPlatform.isSmartTv) return withoutBrowser();
     final attempt = CloudOAuthAttempt(app);
     try {
       final callback = await FlutterWebAuth2.authenticate(
@@ -304,6 +344,7 @@ class CloudOAuth {
       });
     } on PlatformException catch (e) {
       if (e.code == 'CANCELED' || e.code == 'cancelled') return null;
+      if (e.code == 'NO_BROWSER') return withoutBrowser();
       throw PluginException('authRequired', appStrings.cloudSignInFailed);
     }
   }
@@ -354,6 +395,70 @@ class CloudOAuth {
     });
   }
 
+  /// Shows a code through [onCode] and waits until the user has entered it on
+  /// another device (RFC 8628).
+  static Future<CloudTokens?> signInWithDeviceCode(
+    CloudOAuthApp app, {
+    required void Function(CloudDeviceCode code) onCode,
+    Future<void>? cancelled,
+    @visibleForTesting Future<void> Function(Duration time)? wait,
+  }) async {
+    var stopped = false;
+    unawaited(cancelled?.then((_) => stopped = true));
+    final (status, body) = await _post(app.deviceCode!, {
+      'client_id': app.clientId,
+      'scope': app.scope,
+    });
+    if (stopped) return null;
+    final uri = Uri.tryParse(body['verification_uri'] as String? ?? '');
+    if (status != 200 ||
+        uri == null ||
+        !uri.isScheme('https') ||
+        body['device_code'] is! String ||
+        body['user_code'] is! String) {
+      throw PluginException('authRequired', appStrings.cloudSignInFailed);
+    }
+    var interval = Duration(
+      seconds: max(1, (body['interval'] as num? ?? 5).toInt()),
+    );
+    var left = Duration(seconds: (body['expires_in'] as num? ?? 900).toInt());
+    onCode(CloudDeviceCode(body['user_code'] as String, uri));
+    while (left > Duration.zero) {
+      await Future.any([
+        wait?.call(interval) ?? Future<void>.delayed(interval),
+        ?cancelled,
+      ]);
+      if (stopped) return null;
+      left -= interval;
+      final (int, Map<String, dynamic>) answer;
+      try {
+        answer = await _post(app.token, {
+          'client_id': app.clientId,
+          'grant_type': 'urn:ietf:params:oauth:grant-type:device_code',
+          'device_code': body['device_code'] as String,
+        });
+      } on PluginException {
+        // The code stays valid through a short interruption.
+        continue;
+      }
+      if (stopped) return null;
+      if (answer.$1 == 200) return _tokens(answer.$2);
+      switch (answer.$2['error']) {
+        case 'authorization_pending':
+          break;
+        case 'slow_down':
+          interval += const Duration(seconds: 5);
+        case 'authorization_declined' || 'access_denied':
+          return null;
+        case 'expired_token':
+          left = Duration.zero;
+        default:
+          throw PluginException('authRequired', appStrings.cloudSignInFailed);
+      }
+    }
+    throw PluginException('timeout', appStrings.cloudSignInTimedOut);
+  }
+
   static Future<CloudTokens> refresh(SourceKind kind, CloudTokens old) =>
       exchange(CloudOAuthApp.forDevice(kind), {
         'grant_type': 'refresh_token',
@@ -365,63 +470,71 @@ class CloudOAuth {
     Map<String, String> fields, {
     CloudTokens? previous,
   }) async {
-    final client = HttpClient()
-      ..connectionTimeout = const Duration(seconds: 30);
+    if (!app.configured) {
+      throw PluginException('unsupported', unavailableMessage(app.kind));
+    }
+    final (status, body) = await _post(app.token, {
+      'client_id': app.clientId,
+      if (app.clientSecret.isNotEmpty) 'client_secret': app.clientSecret,
+      ...fields,
+      if (app.kind == SourceKind.onedrive) 'scope': app.scope,
+    });
+    if (status != 200) {
+      throw PluginException('authRequired', appStrings.cloudReauthorize);
+    }
+    return _tokens(body, previous: previous);
+  }
+
+  static CloudTokens _tokens(Map<String, dynamic> j, {CloudTokens? previous}) {
+    final access = j['access_token'] as String? ?? '';
+    final refresh =
+        j['refresh_token'] as String? ?? previous?.refreshToken ?? '';
+    if (access.isEmpty ||
+        refresh.isEmpty ||
+        j['expires_in'] is! num ||
+        (j['expires_in'] as num) <= 0) {
+      throw PluginException('authRequired', appStrings.cloudReauthorize);
+    }
+    return CloudTokens(
+      access,
+      refresh,
+      DateTime.now().add(Duration(seconds: (j['expires_in'] as num).toInt())),
+    );
+  }
+
+  /// The status and JSON of the provider's answer. A refusal without JSON has
+  /// an empty body; a provider that cannot answer now is `networkUnavailable`.
+  static Future<(int, Map<String, dynamic>)> _post(
+    Uri uri,
+    Map<String, String> fields,
+  ) async {
+    const timeout = Duration(seconds: 30);
+    final client = HttpClient()..connectionTimeout = timeout;
     try {
-      if (!app.configured) {
-        throw PluginException('unsupported', appStrings.cloudNotConfigured);
-      }
-      final request = await client
-          .postUrl(app.token)
-          .timeout(const Duration(seconds: 30));
+      final request = await client.postUrl(uri).timeout(timeout);
       request.followRedirects = false;
       request.headers.contentType = ContentType(
         'application',
         'x-www-form-urlencoded',
       );
-      request.write(
-        Uri(
-          queryParameters: {
-            'client_id': app.clientId,
-            if (app.clientSecret.isNotEmpty) 'client_secret': app.clientSecret,
-            ...fields,
-            if (app.kind == SourceKind.onedrive) 'scope': app.scope,
-          },
-        ).query,
-      );
-      final response = await request.close().timeout(
-        const Duration(seconds: 30),
-      );
-      if (response.statusCode != 200) {
+      request.write(Uri(queryParameters: fields).query);
+      final response = await request.close().timeout(timeout);
+      final status = response.statusCode;
+      if (status == 429 || status >= 500) {
         await response.drain<void>();
-        if (response.statusCode == 429 || response.statusCode >= 500) {
-          throw PluginException(
-            'networkUnavailable',
-            appStrings.errSourceUnreachable,
-            retryable: true,
-          );
-        }
-        throw PluginException('authRequired', appStrings.cloudReauthorize);
+        throw PluginException(
+          'networkUnavailable',
+          appStrings.errSourceUnreachable,
+          retryable: true,
+        );
       }
-      final body = await utf8.decoder
-          .bind(response)
-          .join()
-          .timeout(const Duration(seconds: 30));
-      final j = jsonDecode(body) as Map<String, dynamic>;
-      final access = j['access_token'] as String? ?? '';
-      final refresh =
-          j['refresh_token'] as String? ?? previous?.refreshToken ?? '';
-      if (access.isEmpty ||
-          refresh.isEmpty ||
-          j['expires_in'] is! num ||
-          (j['expires_in'] as num) <= 0) {
-        throw PluginException('authRequired', appStrings.cloudReauthorize);
+      final body = await utf8.decoder.bind(response).join().timeout(timeout);
+      try {
+        return (status, jsonDecode(body) as Map<String, dynamic>);
+      } catch (_) {
+        if (status != 200) return (status, const <String, dynamic>{});
+        rethrow;
       }
-      return CloudTokens(
-        access,
-        refresh,
-        DateTime.now().add(Duration(seconds: (j['expires_in'] as num).toInt())),
-      );
     } on SocketException {
       throw PluginException(
         'networkUnavailable',

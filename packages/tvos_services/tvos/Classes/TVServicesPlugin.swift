@@ -23,6 +23,8 @@ public final class TVServicesPlugin: NSObject, FlutterPlugin, AVContinuityDevice
     registrar.addMethodCallDelegate(instance, channel: auth)
     let identity = FlutterMethodChannel(name: "openplayx/device_identity", binaryMessenger: registrar.messenger())
     registrar.addMethodCallDelegate(instance, channel: identity)
+    let network = FlutterMethodChannel(name: "openplayx/local_network", binaryMessenger: registrar.messenger())
+    registrar.addMethodCallDelegate(instance, channel: network)
   }
 
   public static func registerBackgroundTask() {
@@ -80,6 +82,14 @@ public final class TVServicesPlugin: NSObject, FlutterPlugin, AVContinuityDevice
         authentication = nil; result(FlutterError(code: "AUTH_FAILED", message: "Authentication could not start", details: nil))
       }
     case "cleanUpDanglingCalls": result(nil)
+    // Searching itself shows the local network prompt.
+    case "request": result(nil)
+    case "discoverBonjour":
+      let types = args["types"] as? [String] ?? []
+      let timeoutMs = args["timeoutMs"] as? Int ?? 2000
+      MainActor.assumeIsolated {
+        BonjourScanner.search(types: types, timeoutMs: timeoutMs, completion: result)
+      }
     case "pickFile", "pickDirectory":
       let root = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("OpenPlayX")
       do { try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true) }

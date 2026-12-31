@@ -8,6 +8,7 @@ import '../../capabilities/library/library_service.dart';
 import '../../capabilities/sources/source_manager.dart';
 import '../../core/capabilities/source_capability.dart';
 import '../../data/analytics/onboarding_analytics.dart';
+import '../../core/app_platform.dart';
 import '../../data/sources/cloud_oauth.dart';
 import '../../data/sources/source_config.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -200,9 +201,9 @@ class _AddVideoPageState extends State<AddVideoPage> {
     }
     setState(() => _voiceDraft = draft.hasFields ? draft : null);
     final kind = draft.kind;
-    if (kind == null) return;
+    if (kind == null || !_offered(kind)) return;
     if (widget.canSignIn(kind)) return _selectKind(kind);
-    showAppToast(context, AppLocalizations.of(context).cloudNotConfigured);
+    showAppToast(context, CloudOAuth.unavailableMessage(kind));
   }
 
   Future<void> _existing(String id) async {
@@ -216,6 +217,10 @@ class _AddVideoPageState extends State<AddVideoPage> {
       setState(() => _busy = false);
     }
   }
+
+  /// A local folder needs a system picker to choose it with.
+  static bool _offered(SourceKind kind) =>
+      kind != SourceKind.local || AppPlatform.hasFilePicker;
 
   String _kindLabel(AppLocalizations l, SourceKind kind) =>
       kind == SourceKind.local ? l.localFolder : kind.label;
@@ -336,29 +341,30 @@ class _AddVideoPageState extends State<AddVideoPage> {
                         ],
                       ),
                     for (final group in _SourceProtocolGroup.values)
-                      SettingsSection(
-                        key: ValueKey('source-category-${group.name}'),
-                        title: group.title(l),
-                        children: [
-                          for (final kind in group.kinds)
-                            _trackFocus(
-                              kind,
-                              SettingsRow(
-                                key: ValueKey('add-video-${kind.name}'),
-                                snapshotPage: 'add-source-${kind.name}',
-                                title: _kindLabel(l, kind),
-                                description: widget.canSignIn(kind)
-                                    ? null
-                                    : l.cloudNotConfigured,
-                                leading: SourceKindIcon(kind),
-                                chevron: widget.canSignIn(kind),
-                                onTap: _busy || !widget.canSignIn(kind)
-                                    ? null
-                                    : () => _selectKind(kind),
+                      if (group.kinds.any(_offered))
+                        SettingsSection(
+                          key: ValueKey('source-category-${group.name}'),
+                          title: group.title(l),
+                          children: [
+                            for (final kind in group.kinds.where(_offered))
+                              _trackFocus(
+                                kind,
+                                SettingsRow(
+                                  key: ValueKey('add-video-${kind.name}'),
+                                  snapshotPage: 'add-source-${kind.name}',
+                                  title: _kindLabel(l, kind),
+                                  description: widget.canSignIn(kind)
+                                      ? null
+                                      : CloudOAuth.unavailableMessage(kind),
+                                  leading: SourceKindIcon(kind),
+                                  chevron: widget.canSignIn(kind),
+                                  onTap: _busy || !widget.canSignIn(kind)
+                                      ? null
+                                      : () => _selectKind(kind),
+                                ),
                               ),
-                            ),
-                        ],
-                      ),
+                          ],
+                        ),
                   ],
                 ),
               ),

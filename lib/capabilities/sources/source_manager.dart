@@ -7,6 +7,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/services.dart';
 import 'package:sqlite3/sqlite3.dart';
 
+import '../../core/app_platform.dart';
 import '../../core/capabilities/source_capability.dart';
 import '../../core/capabilities/metadata_capability.dart';
 import '../capability_switches.dart';
@@ -282,11 +283,13 @@ class SourceManager {
   /// Asks the user for a local folder; null when cancelled. iOS and Android use
   /// native pickers so iOS starts a security scope and Android persists a SAF
   /// `content://` tree permission (direct `/storage/emulated/0/...` paths are
-  /// hidden by Scoped Storage on Android 11+).
+  /// hidden by Scoped Storage on Android 11+). Apple TV counts as iOS in
+  /// `Platform.isIOS`, but picks from the app's storage through file_selector.
   static Future<String?> pickLocalFolder() =>
-      Platform.isIOS || Platform.isAndroid
-      ? _bookmarks.invokeMethod<String>('pickDirectory')
-      : getDirectoryPath();
+      switch (AppPlatform.operatingSystem) {
+        'ios' || 'android' => _bookmarks.invokeMethod<String>('pickDirectory'),
+        _ => getDirectoryPath(),
+      };
   Future<void>? _loading;
   Future<void> load() => _loading ??= _load().catchError((Object error) {
     _loading = null;
@@ -1468,9 +1471,7 @@ class SourceManager {
     );
     final callContext = CallContext.forInstance(config.id);
     final Future<Object?> operation =
-        provider is SmbPlugin &&
-            config.username.trim().isEmpty &&
-            value.isEmpty
+        provider is SmbPlugin && config.username.trim().isEmpty && value.isEmpty
         ? provider.verifyGuestAccess(callContext)
         : provider.browse(const BrowseRequest(limit: 1), callContext);
     // Timeout does not prematurely tear down an operation still using a handle.

@@ -279,9 +279,7 @@ class SourceFormController extends ChangeNotifier {
   bool get lanSearching => _lanSearching;
   int _lanSearchGeneration = 0;
   bool get supportsLanDiscovery =>
-      LanServiceDiscovery.supports(_kind) &&
-      _preset == null &&
-      !_remoteEnabled;
+      LanServiceDiscovery.supports(_kind) && _preset == null && !_remoteEnabled;
   LocalFolderPickStatus _localPickStatus = LocalFolderPickStatus.idle;
   LocalFolderPickStatus get localPickStatus => _localPickStatus;
   String? get localFolderName {
@@ -867,8 +865,12 @@ class SourceFormController extends ChangeNotifier {
   /// Whether this device can sign in to the chosen cloud drive.
   bool get canSignInCloud => signInCloud != null || CloudOAuth.available(_kind);
 
-  /// Set while the browser is out, on systems that do not tell the app when
-  /// its sign-in page is closed.
+  /// The code to enter on another device while this one waits for it.
+  CloudDeviceCode? get cloudDeviceCode => _cloudDeviceCode;
+  CloudDeviceCode? _cloudDeviceCode;
+
+  /// Set while the sign-in happens where the system does not tell the app that
+  /// the user gave up: in a desktop browser or on another device.
   Completer<void>? _cloudCancel;
   bool get canCancelCloudLogin => _cloudCancel != null;
 
@@ -881,15 +883,27 @@ class SourceFormController extends ChangeNotifier {
 
   Future<CloudTokens?> _signInCloud() async {
     if (signInCloud case final signIn?) return signIn(_kind);
-    if (!CloudOAuth.usesLoopback) return CloudOAuth.signIn(_kind);
-    final cancel = _cloudCancel = Completer<void>();
-    _notify();
+    final cancel = Completer<void>();
+    if (CloudOAuth.usesLoopback) {
+      _cloudCancel = cancel;
+      _notify();
+    }
     try {
-      final tokens = await CloudOAuth.signIn(_kind, cancelled: cancel.future);
+      final tokens = await CloudOAuth.signIn(
+        _kind,
+        cancelled: cancel.future,
+        onDeviceCode: (code) {
+          if (_disposed) return cancel.complete();
+          _cloudCancel = cancel;
+          _cloudDeviceCode = code;
+          _notify();
+        },
+      );
       // Cancelled while the code was being exchanged.
       return cancel.isCompleted ? null : tokens;
     } finally {
       if (identical(_cloudCancel, cancel)) _cloudCancel = null;
+      _cloudDeviceCode = null;
     }
   }
 
@@ -1123,8 +1137,8 @@ class SourceFormController extends ChangeNotifier {
     _lanSearching = true;
     _notify();
     try {
-      final found = await (discoverLan?.call(kind) ??
-          LanServiceDiscovery.search(kind));
+      final found =
+          await (discoverLan?.call(kind) ?? LanServiceDiscovery.search(kind));
       if (_disposed || gen != _lanSearchGeneration) return;
       _lanServices = found;
       _analytics.detail(

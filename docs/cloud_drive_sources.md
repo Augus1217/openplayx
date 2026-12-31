@@ -122,8 +122,13 @@ It never falls back to a password/token or asks users for a developer secret.
   `127.0.0.1` for the duration of one sign-in (see below). A drive whose
   settings are missing from the build is shown as unavailable in the add page
   and in the source form; drives already set up stay listed.
-- Web and smart TVs do not offer native cloud sign-in. WebDAV retains its
-  existing platform behavior.
+- Tizen, webOS and Vega have no browser to return from. OneDrive shows a code
+  and QR code there, entered on another device (device authorization grant),
+  with the same client ID and scopes. Android uses it too when it reports that
+  no browser is installed. Google does not allow `drive.readonly` in its device
+  flow and Dropbox documents none, so those two say that the TV cannot sign in.
+- Web does not offer native cloud sign-in. WebDAV retains its existing platform
+  behavior.
 
 ### Windows and Linux
 
