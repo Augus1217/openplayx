@@ -636,6 +636,19 @@ extension _TvPlayer on PlayerPageState {
     return span <= 0 ? 0 : ((_shownPosition(value) - start) / span).clamp(0, 1);
   }
 
+  /// The position with the length of the media, and what remains of it. Media
+  /// of unknown length has neither; a precise preview shows its range.
+  List<String> _tvTimes(PlayerSnapshot value) {
+    final times = _timeLabels(value, _shownPosition(value));
+    final length = value.duration;
+    return [
+      length <= Duration.zero || _precise?.range != null
+          ? times.current
+          : '${times.current} / ${formatClock(length, length)}',
+      times.end,
+    ];
+  }
+
   Widget _tvBody() => ValueListenableBuilder<PlayerSnapshot>(
     valueListenable: _backend,
     builder: (context, value, _) => Stack(
@@ -765,6 +778,18 @@ extension _TvPlayer on PlayerPageState {
                                       }
                                     : null,
                               ),
+                              if (!_episodes.isEmpty)
+                                _tvControl(
+                                  'episodes',
+                                  _episodesLabel,
+                                  AppIcons.playlist,
+                                  _enabled
+                                      ? () => _tvOpenPanel(
+                                          PlayerPanel.episodes,
+                                          'episodes',
+                                        )
+                                      : null,
+                                ),
                               _tvControl(
                                 'audio',
                                 l.audioTrack,
@@ -849,17 +874,12 @@ extension _TvPlayer on PlayerPageState {
                             textDirection: TextDirection.ltr,
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text(
-                                _timeLabels(
-                                  value,
-                                  _shownPosition(value),
-                                ).current,
-                                style: const TextStyle(fontSize: 20),
-                              ),
-                              Text(
-                                _timeLabels(value, _shownPosition(value)).end,
-                                style: const TextStyle(fontSize: 20),
-                              ),
+                              for (final time in _tvTimes(value))
+                                Text(
+                                  time,
+                                  textDirection: TextDirection.ltr,
+                                  style: const TextStyle(fontSize: 20),
+                                ),
                             ],
                           ),
                           if (_seek.current != null) ...[
@@ -943,6 +963,7 @@ extension _TvPlayer on PlayerPageState {
       bool selected,
       VoidCallback action, {
       bool? autofocus,
+      String? detail,
     }) => Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: TvAction(
@@ -952,7 +973,16 @@ extension _TvPlayer on PlayerPageState {
         onPressed: action,
         child: Row(
           children: [
-            Expanded(child: Text(label, style: const TextStyle(fontSize: 22))),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(label, style: const TextStyle(fontSize: 22)),
+                  if (detail != null)
+                    Text(detail, style: const TextStyle(fontSize: 16)),
+                ],
+              ),
+            ),
             if (selected) const Icon(Icons.check),
           ],
         ),
@@ -1054,13 +1084,14 @@ extension _TvPlayer on PlayerPageState {
                         children: [
                           if (audio) ...[
                             if (_audioState.tracks.isEmpty)
-                              Text(l.noAudioTracks),
+                              Text(_noAudioTracks),
                             for (final track in _audioState.tracks)
                               option(
                                 'audio-${track.id}',
                                 _audioName(track),
                                 _audioState.current == track.id,
                                 () => unawaited(_selectAudio(track.id)),
+                                detail: _audioDetail(track),
                               ),
                             if (playbackLoudnessSupported ||
                                 _backend.supportsVolumeLeveling)
@@ -1078,6 +1109,7 @@ extension _TvPlayer on PlayerPageState {
                                     _subtitleName(track),
                                     _subtitleState.isSelected(track),
                                     () => unawaited(_chooseSubtitle(track)),
+                                    detail: _subtitleDetail(track),
                                   ),
                               ],
                             ..._subtitleToolRows(),

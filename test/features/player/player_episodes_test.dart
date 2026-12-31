@@ -344,6 +344,35 @@ void main() {
     await s.end();
   });
 
+  testWidgets('phone: the list is in the top bar', (tester) async {
+    final list = find.byKey(const ValueKey('player-episodes'));
+    for (final size in const [Size(320, 640), Size(390, 844)]) {
+      final s = await _Series.open(tester, AppInteraction.mobile, size: size);
+      await s.h.tap(list);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<PlayerMenuRow>(find.byKey(s.row(1))).selected,
+        isTrue,
+      );
+      await s.h.tap(find.byKey(s.row(2)));
+      await tester.pump();
+      expect(s.requests.single.$1.id, '/show/s1e3.mkv');
+      expect(s.intents(PlaybackIntentKind.selectEpisode), 1);
+      await s.reply(3);
+      expect(s.opened, '/e3');
+      await s.end();
+    }
+
+    final single = await _Series.open(
+      tester,
+      AppInteraction.mobile,
+      episode: 1,
+      count: 1,
+    );
+    expect(list, findsNothing);
+    await single.end();
+  });
+
   testWidgets('phone: no transport episode buttons, switches from the menu', (
     tester,
   ) async {
@@ -355,6 +384,7 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(_next, findsNothing);
     expect(_previous, findsNothing);
+    expect(find.byKey(const ValueKey('player-next-episode')), findsNothing);
     await s.h.tap(find.byTooltip(s.h.page.l.forward(10)));
     await tester.pump(const Duration(milliseconds: 500));
     expect(s.requests, isEmpty);
@@ -399,6 +429,38 @@ void main() {
           ?.key;
       return key is ValueKey<String> ? key.value : null;
     }
+
+    testWidgets('the list gives its button the focus back', (tester) async {
+      final s = await _Series.open(tester, AppInteraction.tv);
+      expect(focused(), 'tv-player-play');
+      for (final id in ['forward', 'episodes']) {
+        await press(s.h, LogicalKeyboardKey.arrowRight);
+        expect(focused(), 'tv-player-$id');
+      }
+      await press(s.h, LogicalKeyboardKey.select);
+      expect(s.h.page.tvInputMode, TvInputMode.panel);
+      expect(
+        FocusManager.instance.primaryFocus!.context
+            ?.findAncestorWidgetOfExactType<PlayerMenuRow>()
+            ?.key,
+        s.row(1),
+      );
+      await press(s.h, LogicalKeyboardKey.goBack);
+      expect(s.h.page.tvInputMode, TvInputMode.navigation);
+      expect(focused(), 'tv-player-episodes');
+      await s.end();
+    });
+
+    testWidgets('no button without a queue', (tester) async {
+      final s = await _Series.open(
+        tester,
+        AppInteraction.tv,
+        episode: 1,
+        count: 1,
+      );
+      expect(find.byKey(const ValueKey('tv-player-episodes')), findsNothing);
+      await s.end();
+    });
 
     testWidgets('the media keys ask once and no bar buttons are shown', (
       tester,

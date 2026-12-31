@@ -108,6 +108,8 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Save the snapshots you take while watching to your photos.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Choose a QR code from your photos to approve a device joining your Space.</string>
 </dict>

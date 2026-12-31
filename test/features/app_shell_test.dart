@@ -7,6 +7,7 @@ import 'package:openplayx/data/configuration/source_configuration_service.dart';
 import 'package:openplayx/data/configuration/configuration_database.dart';
 import 'package:openplayx/capabilities/space/space_model.dart';
 import 'package:openplayx/presentation/settings/app_theme_controller.dart';
+import 'package:openplayx/presentation/shared/adaptive/app_experience.dart';
 import 'package:openplayx/presentation/shared/adaptive/app_page.dart';
 import 'package:openplayx/presentation/shared/foundations/theme/app_palette.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
@@ -14,6 +15,8 @@ import 'package:openplayx/presentation/library/home_page.dart';
 import 'package:openplayx/presentation/library/library_search_page.dart';
 import 'package:openplayx/presentation/sources/source_page.dart';
 import 'package:openplayx/presentation/shell/navigation/app_navigation.dart';
+import 'package:openplayx/presentation/shell/navigation/app_destination.dart';
+import 'package:openplayx/presentation/shell/navigation/shell_navigation.dart';
 
 import 'dart:async';
 
@@ -175,21 +178,34 @@ void main() {
     expect(library.space.usesSpaceSession, isTrue);
   });
 
-  testWidgets(
-    'Windows drops skip unsupported files and play media without a picker',
-    (tester) async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
-      final library = LibraryService(sqlite3.openInMemory(), startSync: false);
-      final sources = ShellSources();
-      final backend = FakeBackend();
-      addTearDown(() async {
-        await tester.pumpWidget(const SizedBox());
-        debugDefaultTargetPlatformOverride = null;
-        await sources.dispose();
-        library.close();
-      });
-      await tester.pumpWidget(
-        TestApp(
+  Future<void> drop(WidgetTester tester, List<String> paths) async {
+    await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+      'openplayx/file_drop',
+      const StandardMethodCodec().encodeMethodCall(MethodCall('open', paths)),
+      (_) {},
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<FakeBackend> launchForDrops(
+    WidgetTester tester, {
+    required TargetPlatform platform,
+    bool television = false,
+  }) async {
+    debugDefaultTargetPlatformOverride = platform;
+    final library = LibraryService(sqlite3.openInMemory(), startSync: false);
+    final sources = ShellSources();
+    final backend = FakeBackend();
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox());
+      debugDefaultTargetPlatformOverride = null;
+      await sources.dispose();
+      library.close();
+    });
+    await tester.pumpWidget(
+      AppExperience(
+        television: television,
+        child: TestApp(
           home: AppShell(
             library: library,
             sources: sources,
@@ -197,27 +213,81 @@ void main() {
             pickMedia: () => throw StateError('drop must not open the picker'),
           ),
         ),
-      );
-      await tester.pumpAndSettle();
-      Future<void> drop(List<String> paths) async {
-        await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
-          'openplayx/file_drop',
-          const StandardMethodCodec().encodeMethodCall(
-            MethodCall('open', paths),
-          ),
-          (_) {},
-        );
-        await tester.pumpAndSettle();
-      }
+      ),
+    );
+    await tester.pumpAndSettle();
+    return backend;
+  }
 
-      await drop([r'C:\Media\readme.txt']);
-      expect(backend.opened, isEmpty);
-      const path = r'C:\Media\影片 #1.MKV';
-      await drop([r'C:\Media\readme.txt', path]);
-      expect(backend.opened, [Uri.file(path, windows: true)]);
-      expect(tester.takeException(), isNull);
-    },
-  );
+  for (final (platform, other, folder, path) in [
+    (
+      TargetPlatform.windows,
+      r'C:\Media\readme.txt',
+      'C:\\Media\\Show.mkv\\',
+      r'C:\Media\影片 #1.MKV',
+    ),
+    // A backslash is an ordinary character here.
+    for (final platform in [TargetPlatform.macOS, TargetPlatform.linux])
+      (
+        platform,
+        '/Media/readme.txt',
+        '/Media/Show.mkv/',
+        r'/Media/影片 #1\2 100%.MKV',
+      ),
+  ]) {
+    testWidgets(
+      '${platform.name} drops skip unsupported files and play media without '
+      'a picker',
+      (tester) async {
+        final backend = await launchForDrops(tester, platform: platform);
+        await drop(tester, [other]);
+        await drop(tester, [folder]);
+        expect(backend.opened, isEmpty);
+        await drop(tester, [other, path]);
+        final windows = platform == TargetPlatform.windows;
+        expect(backend.opened, [Uri.file(path, windows: windows)]);
+        expect(backend.opened.single.toFilePath(windows: windows), path);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  testWidgets('a television that looks like Linux takes no drops', (
+    tester,
+  ) async {
+    final backend = await launchForDrops(
+      tester,
+      platform: TargetPlatform.linux,
+      television: true,
+    );
+    await drop(tester, ['/Media/film.mkv']);
+    expect(backend.opened, isEmpty);
+  });
+
+  testWidgets('search on a Linux television returns to where it began', (
+    tester,
+  ) async {
+    await launchForDrops(
+      tester,
+      platform: TargetPlatform.linux,
+      television: true,
+    );
+    final navigation = find.byType(ShellNavigation);
+    tester
+        .widget<ShellNavigation>(navigation)
+        .onSelected(AppDestination.settings.index);
+    await tester.pumpAndSettle();
+    tester.widget<ShellNavigation>(navigation).onSearch!();
+    await tester.pumpAndSettle();
+    final search = find.byType(LibrarySearchPage);
+    expect(search, findsOneWidget);
+    Navigator.of(tester.element(search)).pop();
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<ShellNavigation>(navigation).selected,
+      AppDestination.settings.index,
+    );
+  });
 
   testWidgets('Windows search returns to the Home context', (
     tester,

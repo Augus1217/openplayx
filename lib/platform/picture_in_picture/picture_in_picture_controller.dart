@@ -3,7 +3,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-/// A per-player bridge. Desktop runners register it only on player windows;
+/// A per-player bridge. macOS and Linux register it only on player windows;
+/// Windows plays in the main window, which itself becomes the small window.
 /// Android uses its activity and iOS uses the current engine's video output.
 class PictureInPictureController extends ChangeNotifier {
   PictureInPictureController({MethodChannel? channel})
@@ -61,6 +62,13 @@ class PictureInPictureController extends ChangeNotifier {
   /// Hide mobile chrome before the system captures the activity's first frame.
   void prepare() {
     entering = true;
+    notifyListeners();
+  }
+
+  /// Undoes [prepare] when the player went away before [enter].
+  void cancelPrepare() {
+    if (!entering) return;
+    entering = false;
     notifyListeners();
   }
 

@@ -210,9 +210,13 @@ final class ScreenAwakeChannel: NSObject {
 }
 
 @MainActor
-class MainFlutterWindow: NSWindow {
+class MainFlutterWindow: NSWindow, NSDraggingDestination {
   private var sourceAccess: FlutterMethodChannel?
   private var accessedURLs: [URL] = []
+  private var fileDrop: FlutterMethodChannel?
+  /// Dropped files stay readable until the app quits: playback, retries and
+  /// seeking reopen them. Apart from `accessedURLs`, which sources release.
+  private var droppedURLs: [String: URL] = [:]
   private let sourceAccessQueue = DispatchQueue(label: "openplayx.source-access")
   private static func configurePlayerWindow(_ controller: FlutterViewController) {
     guard let window = controller.view.window else { return }
@@ -322,6 +326,10 @@ class MainFlutterWindow: NSWindow {
     ScreenAwakeChannel.register(flutterViewController)
     WindowFullScreenChannel.register(flutterViewController)
 
+    fileDrop = FlutterMethodChannel(
+      name: "openplayx/file_drop", binaryMessenger: flutterViewController.engine.binaryMessenger)
+    registerForDraggedTypes([.fileURL])
+
     sourceAccess = FlutterMethodChannel(name: "openplayx/source_access", binaryMessenger: flutterViewController.engine.binaryMessenger)
     sourceAccess?.setMethodCallHandler { [weak self] call, result in
       guard let self = self else { return }
@@ -357,6 +365,34 @@ class MainFlutterWindow: NSWindow {
         result(FlutterError(code: "permissionDenied", message: "请重新选择文件夹以恢复授权。", details: nil))
       }
     }
+  }
+
+  // MARK: Files dropped on the window (`openplayx/file_drop`)
+
+  private func droppedFiles(_ sender: NSDraggingInfo) -> [URL] {
+    let objects = sender.draggingPasteboard.readObjects(
+      forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true])
+    return objects as? [URL] ?? []
+  }
+
+  func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
+    let files = sender.draggingPasteboard.canReadObject(
+      forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true])
+    return files && sender.draggingSourceOperationMask.contains(.copy) ? .copy : []
+  }
+
+  func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+    let files = droppedFiles(sender)
+    guard !files.isEmpty, let fileDrop = fileDrop else { return false }
+    for url in files where droppedURLs[url.path] == nil {
+      if url.startAccessingSecurityScopedResource() { droppedURLs[url.path] = url }
+    }
+    // A trailing slash tells Dart that it is a folder.
+    fileDrop.invokeMethod(
+      "open", arguments: files.map { $0.hasDirectoryPath ? $0.path + "/" : $0.path })
+    NSApp.activate(ignoringOtherApps: true)
+    makeKeyAndOrderFront(nil)
+    return true
   }
 
   /// Resolves a bookmark on `queue` and starts its security scope there.

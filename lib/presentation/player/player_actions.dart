@@ -306,6 +306,8 @@ extension _PlayerActions on PlayerPageState {
         await _setAudioDelay(_audioState.delay + _prefs.delayStep);
       case PlayerAction.audioDelayDown:
         await _setAudioDelay(_audioState.delay - _prefs.delayStep);
+      case PlayerAction.cycleAspectRatio when !_backend.supportsVideoEffects:
+        break;
       case PlayerAction.cycleAspectRatio:
         _setFrame(
           _frame.copyWith(

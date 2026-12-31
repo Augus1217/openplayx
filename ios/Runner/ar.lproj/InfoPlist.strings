@@ -2,3 +2,4 @@ NSCameraUsageDescription = "امسح رمز QR ضوئيًا لإقران جها�
 NSMicrophoneUsageDescription = "حوّل صوتك إلى رسائل أو بيانات مصدر وسائط يمكنك تعديلها قبل استخدامها.";
 NSLocalNetworkUsageDescription = "اعثر على الوسائط وشغّلها من الخوادم على شبكتك المحلية.";
 NSPhotoLibraryUsageDescription = "اختر رمز QR للإقران من صورك للسماح للجهاز بالانضمام إلى المساحة.";
+NSPhotoLibraryAddUsageDescription = "احفظ اللقطات التي تلتقطها أثناء المشاهدة في صورك.";

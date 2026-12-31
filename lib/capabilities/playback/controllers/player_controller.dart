@@ -818,7 +818,8 @@ class PlayerController extends ChangeNotifier {
     );
   }
 
-  /// Phones pause in the background and stay paused until they return.
+  /// Phones and televisions pause in the background and stay paused until they
+  /// return.
   void setBackground(bool background) {
     _state = _state.copyWith(background: background);
     _syncScreenAwake();

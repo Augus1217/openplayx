@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:openplayx_playback/playback.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../../../platform/photos/photo_library.dart';
 import '../models/playback_intent.dart';
 import '../models/playback_tools_state.dart';
 import '../models/seek_status.dart';
@@ -464,21 +465,15 @@ class PlaybackToolsController extends ChangeNotifier {
     return setVolume(volume == 0 ? _volumeBeforeMute : 0);
   }
 
-  /// Saves the current frame as a PNG named after [title] and returns the
-  /// file: in Screenshots under the documents on phones, in Downloads
-  /// elsewhere. Throws when the player or the file system fails.
-  Future<File> saveSnapshot({
+  /// Saves the current frame as a PNG named after [title]: on phones in the
+  /// photo library, which returns null, elsewhere as a file in Downloads.
+  /// Throws when the player or the storage fails, and [PhotoLibraryDenied]
+  /// when the phone does not allow it.
+  Future<File?> saveSnapshot({
     required String title,
     required bool mobile,
   }) async {
     final bytes = await backend.takeSnapshot();
-    final directory = mobile
-        ? Directory(
-            '${(await getApplicationDocumentsDirectory()).path}/Screenshots',
-          )
-        : (await getDownloadsDirectory() ??
-              await getApplicationDocumentsDirectory());
-    await directory.create(recursive: true);
     final stamp = DateTime.now()
         .toIso8601String()
         .replaceAll(RegExp(r'[:.]'), '-')
@@ -486,7 +481,16 @@ class PlaybackToolsController extends ChangeNotifier {
     final base = title
         .replaceFirst(RegExp(r'\.[A-Za-z0-9]{2,4}$'), '')
         .replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
-    final file = File('${directory.path}/$base-$stamp.png');
+    final name = '$base-$stamp.png';
+    if (mobile) {
+      await PhotoLibrary.addPng(bytes, name: name);
+      return null;
+    }
+    final directory =
+        await getDownloadsDirectory() ??
+        await getApplicationDocumentsDirectory();
+    await directory.create(recursive: true);
+    final file = File('${directory.path}/$name');
     await file.writeAsBytes(bytes);
     return file;
   }

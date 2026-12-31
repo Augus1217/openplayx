@@ -36,6 +36,7 @@ lib/
 ├── platform/                 系统能力适配
 │   ├── window/               原生窗口全屏
 │   ├── picture_in_picture/   系统画中画
+│   ├── photos/               向手机系统相册添加图片
 │   ├── orientation/          播放方向状态、方向事件与系统方向控制
 │   ├── experience/           原生电视设备识别
 │   └── system_ui/            Android 系统栏初始化

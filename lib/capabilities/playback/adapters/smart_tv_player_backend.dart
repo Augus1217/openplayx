@@ -7,6 +7,7 @@ import 'package:video_player/video_player.dart';
 
 import '../../../core/app_platform.dart';
 import 'tizen_subtitles.dart';
+import 'tizen_video_platform.dart';
 import 'webos_video_platform.dart';
 
 /// Adapts the television's media plugin to the app's shared player controls.
@@ -27,7 +28,7 @@ class SmartTvPlayerBackend extends PlayerBackend {
     await _releaseController();
     if (generation != _generation) return;
 
-    if (_webos) WebosVideoPlatform.install();
+    _webos ? WebosVideoPlatform.install() : TizenVideoPlatform.install();
     final controller = switch (uri.scheme) {
       'file' => VideoPlayerController.file(File.fromUri(uri)),
       'http' || 'https' => VideoPlayerController.networkUrl(uri),
@@ -195,6 +196,38 @@ class SmartTvPlayerBackend extends PlayerBackend {
     await subtitles.add(file, controller);
   }
 
+  // The app draws the subtitles itself. The plugins cannot shift the sound.
+  @override
+  bool get supportsSubtitleDelay => true;
+
+  @override
+  Future<void> setSubtitleDelay(Duration delay) async {
+    final controller = _controller;
+    if (controller == null) throw UnsupportedError('Subtitle delay');
+    // A positive offset looks up captions of a later time, so it shows them
+    // earlier: the opposite of a delay (its documentation has this reversed).
+    // The first call picks the caption by the old offset, and while paused no
+    // position update would correct that.
+    controller
+      ..setCaptionOffset(-delay)
+      ..setCaptionOffset(-delay);
+  }
+
+  /// Kept for later videos too.
+  final _subtitleScale = ValueNotifier<double>(1);
+
+  @override
+  bool get supportsSubtitleScale => true;
+
+  @override
+  Future<void> setSubtitleScale(double scale) async {
+    if (!_closed) _subtitleScale.value = scale;
+  }
+
+  // LG shows the video on a system layer behind the app, seen through a hole.
+  @override
+  bool get supportsVideoEffects => !_webos;
+
   @override
   Widget buildVideo() => ValueListenableBuilder<PlayerSnapshot>(
     valueListenable: this,
@@ -209,11 +242,12 @@ class SmartTvPlayerBackend extends PlayerBackend {
         children: [
           VideoPlayer(controller, key: ObjectKey(controller)),
           if (_subtitles != null)
-            ValueListenableBuilder<VideoPlayerValue>(
-              valueListenable: controller,
-              builder: (context, video, child) => SubtitleOverlay(
-                text: video.caption.text,
+            ListenableBuilder(
+              listenable: Listenable.merge([controller, _subtitleScale]),
+              builder: (context, _) => SubtitleOverlay(
+                text: controller.value.caption.text,
                 videoSize: snapshot.videoSize,
+                scale: _subtitleScale.value,
               ),
             ),
         ],

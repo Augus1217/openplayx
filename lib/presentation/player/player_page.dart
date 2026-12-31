@@ -24,6 +24,7 @@ import '../../capabilities/playback/smooth_motion_model.dart';
 import '../../platform/picture_in_picture/picture_in_picture_controller.dart';
 import '../../platform/input/tvos_remote_input.dart';
 import '../../platform/orientation/player_orientation_session.dart';
+import '../../platform/photos/photo_library.dart';
 import '../../capabilities/playback/controllers/subtitle_controller.dart';
 import '../../capabilities/playback/models/audio_track_state.dart';
 import '../../capabilities/playback/controllers/disc_controller.dart';
@@ -246,6 +247,11 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   );
   late final PictureInPictureController _pip;
   bool _appAway = false;
+
+  /// Phones and televisions pause when the user leaves the app, unless picture
+  /// in picture goes on. Desktop windows report "hidden" when minimised or
+  /// covered by another window; like VLC they keep playing.
+  bool get _pausesAway => _appAway && !_desktop && !_pip.keepsPlaying;
   bool _changingPip = false;
   bool get _pipVideoOnly => _mobileDisplay && _pip.keepsPlaying;
   bool get _canPictureInPicture =>
@@ -319,7 +325,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       _pip.completeRestore();
       return;
     }
-    _player.setBackground(_appAway && _mobileDisplay && !_pip.keepsPlaying);
+    _player.setBackground(_pausesAway);
     setState(() {});
     _syncChromeMode();
     if (!_pip.keepsPlaying) _showControls();
@@ -342,6 +348,11 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
         _pip.prepare();
         await WidgetsBinding.instance.endOfFrame;
         if (!mounted) return;
+        if (!widget.active || _closing) {
+          // Left meanwhile: the small window would show the library.
+          _pip.cancelPrepare();
+          return;
+        }
         await _pip.enter(aspectRatio: ratio, handle: handle);
       }
     } catch (error, stack) {
@@ -605,6 +616,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       'play',
       'rewind',
       'forward',
+      'episodes',
       'audio',
       'subtitles',
       'speed',
@@ -1269,7 +1281,20 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       );
       if (mounted) {
         unawaited(HapticFeedback.mediumImpact());
-        showAppToast(context, l.plSnapshotSaved(file.path));
+        showAppToast(
+          context,
+          file == null
+              ? l.plSnapshotSavedToPhotos
+              : l.plSnapshotSaved(file.path),
+        );
+      }
+    } on PhotoLibraryDenied {
+      if (mounted) {
+        showAppToast(
+          context,
+          l.plSnapshotPhotosDenied,
+          kind: FeedbackKind.error,
+        );
       }
     } catch (error, stack) {
       debugPrint('Snapshot failed: $error\n$stack');
@@ -1495,7 +1520,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     await _loadTracks();
     final next = _audioState.nextTrack;
     if (next == null) {
-      _flash(AppIcons.audio, l.noAudioTracks);
+      _flash(AppIcons.audio, _noAudioTracks);
       return;
     }
     await _selectAudio(next);
@@ -1841,9 +1866,6 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       _cancelSeek();
       _history.checkpoint(force: true);
     }
-    // Phones and Vega OS pause in the background. Desktop windows report
-    // "hidden" when minimised or covered by another window; like VLC they keep
-    // playing.
     _appAway = away;
     _player.pictureVisible =
         !away && (state != AppLifecycleState.inactive || !_mobileDisplay);
@@ -1851,11 +1873,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     // the player state needed to investigate surface recreation on resume.
     _recordViewLifecycle('app_${state.name}');
     if (state == AppLifecycleState.resumed) _pip.completeRestore();
-    _player.setBackground(
-      away &&
-          (_mobileDisplay || AppPlatform.operatingSystem == 'vega') &&
-          !_pip.keepsPlaying,
-    );
+    _player.setBackground(_pausesAway);
     // The OS may restore the bars while the app is away.
     if (state == AppLifecycleState.resumed && widget.active) _enterImmersive();
   }
@@ -2863,7 +2881,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       TargetPlatform.windows || TargetPlatform.linux => true,
       _ => false,
     },
-    _ => true,
+    _ => _backend.supportsVideoEffects,
   };
 
   bool get _colorsInverted => switch (_activeVideoBackend) {

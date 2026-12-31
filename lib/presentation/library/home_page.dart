@@ -300,8 +300,32 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
         : widget.onAddVideo;
   }
 
-  List<HomeHeaderAction> get _headerActions => [
+  /// A shared library that failed to sync, used with local media meanwhile.
+  bool get _offlineLocal {
+    final space = widget.service.space;
+    final error = space.error;
+    return space.usesSpaceSession &&
+        (_dismissedSyncError != null ||
+            (_windows &&
+                error != null &&
+                error != 'content_confirmation_required'));
+  }
+
+  VoidCallback? get _openFile =>
+      _television || (widget.service.space.usesSpaceSession && !_offlineLocal)
+      ? null
+      : widget.onOpenFile;
+
+  /// The empty home offers [openFile] in its body instead.
+  List<HomeHeaderAction> _headerActions({bool openFile = true}) => [
     ...widget.headerActions,
+    if (_openFile case final open? when openFile)
+      HomeHeaderAction(
+        key: const ValueKey('home-open-file'),
+        icon: AppIcons.openFile,
+        tooltip: AppLocalizations.of(context).openFile,
+        onPressed: open,
+      ),
     if (_addVideo case final add? when widget.showAddVideoHeader)
       HomeHeaderAction(
         key: const ValueKey('home-add-video'),
@@ -468,9 +492,9 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
       );
     }).toList();
     final sharedSync = empty && !_windows ? _sharedSyncStatus(l) : null;
-    if (sharedSync != null) return _framed(sharedSync);
+    if (sharedSync != null) return _framed(sharedSync, openFile: false);
     if (empty && statuses.every((s) => s is SizedBox)) {
-      return _framed(_emptyHome(l));
+      return _framed(_emptyHome(l), openFile: false);
     }
     final heroItems = [
       for (final row in _shelves.hero) ?HomeHeroItem.of(context, service, row),
@@ -582,16 +606,9 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
   Widget _emptyHome(AppLocalizations l) {
     final space = widget.service.space;
     final shared = space.usesSpaceSession;
-    final syncError = space.error;
-    final offlineLocal =
-        shared &&
-        (_dismissedSyncError != null ||
-            (_windows &&
-                syncError != null &&
-                syncError != 'content_confirmation_required'));
+    final offlineLocal = _offlineLocal;
     final add = _addVideo;
-    final open = widget.onOpenFile;
-    final canOpenLocalFile = (!shared || offlineLocal) && open != null;
+    final open = _openFile;
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
@@ -612,7 +629,7 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
                   : l.libraryEmptyNoMedia,
               textAlign: TextAlign.center,
             ),
-            if (add != null || canOpenLocalFile) const SizedBox(height: 16),
+            if (add != null || open != null) const SizedBox(height: 16),
             if (_television && add != null)
               TvAction(
                 key: const ValueKey('tv-home-add-video'),
@@ -633,7 +650,7 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
                       onPressed: add,
                       child: Text(l.addSource),
                     ),
-                  if (canOpenLocalFile)
+                  if (open != null)
                     ShadButton.outline(
                       key: const ValueKey('home-open-local-file'),
                       onPressed: open,
@@ -659,14 +676,14 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
   }
 
   /// Without a hero, phones and desktops keep the regular page header.
-  Widget _framed(Widget body) => _television
+  Widget _framed(Widget body, {bool openFile = true}) => _television
       ? body
       : AppPage(
           bottomSafeArea: false,
           pageContext: const PageContextData(pageType: 'home'),
           title: Text(AppLocalizations.of(context).home),
           trailing: [
-            for (final action in _headerActions)
+            for (final action in _headerActions(openFile: openFile))
               Tooltip(
                 message: action.tooltip,
                 child: Semantics(
@@ -701,7 +718,7 @@ class _HomePageState extends State<HomePage> with MediaOpener<HomePage> {
           right: _padding.right + (mobile ? 0 : 14),
           child: PageHeaderActions(
             children: [
-              for (final action in _headerActions)
+              for (final action in _headerActions())
                 GlassIconButton(
                   key: action.key,
                   icon: action.icon,

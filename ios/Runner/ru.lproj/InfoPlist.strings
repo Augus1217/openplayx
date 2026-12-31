@@ -2,3 +2,4 @@ NSCameraUsageDescription = "Отсканируйте QR-код, чтобы по�
 NSMicrophoneUsageDescription = "Преобразуйте речь в сообщения или данные источника мультимедиа — их можно изменить перед использованием.";
 NSLocalNetworkUsageDescription = "Находите и воспроизводите медиафайлы с серверов в локальной сети.";
 NSPhotoLibraryUsageDescription = "Выберите QR-код из своих фото, чтобы разрешить устройству присоединиться к пространству.";
+NSPhotoLibraryAddUsageDescription = "Сохраняйте снимки, сделанные во время просмотра, в свои фото.";

@@ -46,7 +46,8 @@ class PlayerState {
   /// Stopping playback.
   final bool closing;
 
-  /// The app is in the background on a phone; playback stays paused.
+  /// The app is in the background on a phone or television; playback stays
+  /// paused.
   final bool background;
 
   /// The current stream goes through remote access (a relay node), so it

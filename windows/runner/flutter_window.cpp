@@ -4,7 +4,9 @@
 #include <dwmapi.h>
 #include <shellapi.h>
 #include <flutter/standard_method_codec.h>
+#include <flutter_windows.h>
 
+#include <algorithm>
 #include <map>
 #include <memory>
 #include <optional>
@@ -69,6 +71,42 @@ LRESULT CALLBACK ViewProc(HWND view, UINT message, WPARAM wparam, LPARAM lparam,
 
 constexpr UINT kFullscreenWindowFlags =
     SWP_FRAMECHANGED | SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_NOACTIVATE;
+
+// Picture in picture, in logical pixels.
+constexpr int kPipLongSide = 420;
+constexpr int kPipMinWidth = 240;
+constexpr int kPipMinHeight = 135;
+constexpr int kPipMargin = 20;
+
+int ScaleForDpi(int value, UINT dpi) {
+  return MulDiv(value, static_cast<int>(dpi), 96);
+}
+
+// The outer size of a small window whose content has the shape of the picture.
+SIZE PictureInPictureSize(double ratio, LONG_PTR style, UINT dpi,
+                          const RECT& work) {
+  if (!(ratio > 0)) ratio = 16.0 / 9.0;
+  ratio = std::clamp(ratio, 0.4, 2.5);
+  double width =
+      ratio >= 1 ? kPipLongSide
+                 : std::max(kPipLongSide * ratio,
+                            static_cast<double>(kPipMinWidth));
+  double height = width / ratio;
+  const double scale = dpi / 96.0;
+  width *= scale;
+  height *= scale;
+  // WM_NCCALCSIZE keeps the system's frame except at the top.
+  RECT frame = {0, 0, 0, 0};
+  AdjustWindowRectExForDpi(&frame, static_cast<DWORD>(style), FALSE, 0, dpi);
+  const double frame_width = frame.right - frame.left;
+  const double frame_height = frame.bottom;
+  const double margins = 2.0 * ScaleForDpi(kPipMargin, dpi);
+  const double fit = std::min(
+      {1.0, (work.right - work.left - margins - frame_width) / width,
+       (work.bottom - work.top - margins - frame_height) / height});
+  return {static_cast<LONG>(width * fit + frame_width + 0.5),
+          static_cast<LONG>(height * fit + frame_height + 0.5)};
+}
 
 // Power requests are handle scoped, unlike SetThreadExecutionState, whose
 // shared UI-thread state lets one player accidentally release another's lock.
@@ -146,11 +184,6 @@ struct PlayerWindowBridge {
   WNDPROC original = nullptr;
   bool confirmed = false;
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> channel;
-  std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> pip_channel;
-  bool pip = false;
-  LONG_PTR saved_style = 0;
-  bool saved_topmost = false;
-  WINDOWPLACEMENT saved_placement = {sizeof(WINDOWPLACEMENT)};
 };
 
 std::map<HWND, std::unique_ptr<PlayerWindowBridge>> g_player_windows;
@@ -163,23 +196,6 @@ LRESULT CALLBACK PlayerWindowProc(HWND hwnd, UINT message, WPARAM wparam,
   }
   PlayerWindowBridge* bridge = found->second.get();
   WNDPROC original = bridge->original;
-  if (bridge->pip && message == WM_GETMINMAXINFO) {
-    auto* limits = reinterpret_cast<MINMAXINFO*>(lparam);
-    limits->ptMinTrackSize = {240, 135};
-    return 0;
-  }
-  if (bridge->pip && message == WM_NCHITTEST) {
-    const LRESULT hit = CallWindowProc(original, hwnd, message, wparam, lparam);
-    POINT point = {static_cast<short>(LOWORD(lparam)),
-                   static_cast<short>(HIWORD(lparam))};
-    ScreenToClient(hwnd, &point);
-    RECT client;
-    GetClientRect(hwnd, &client);
-    if (hit == HTCLIENT && point.y < 24 && point.x < client.right - 60) {
-      return HTCAPTION;
-    }
-    return hit;
-  }
   if (message == WM_CLOSE && !bridge->confirmed) {
     bridge->channel->InvokeMethod("windowClosing", nullptr);
     return 0;
@@ -201,57 +217,6 @@ void ConfigurePlayerWindow(flutter::FlutterViewController* controller) {
           controller->engine()->messenger(), "openplayx/player_window",
           &flutter::StandardMethodCodec::GetInstance());
   PlayerWindowBridge* raw = bridge.get();
-  bridge->pip_channel =
-      std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
-          controller->engine()->messenger(), "openplayx/picture_in_picture",
-          &flutter::StandardMethodCodec::GetInstance());
-  bridge->pip_channel->SetMethodCallHandler(
-      [top, raw](const flutter::MethodCall<flutter::EncodableValue>& call,
-                 std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result) {
-        if (call.method_name() == "isSupported") {
-          result->Success(flutter::EncodableValue(true));
-        } else if (call.method_name() == "enter") {
-          if (!raw->pip) {
-            GetWindowPlacement(top, &raw->saved_placement);
-            raw->saved_style = GetWindowLongPtr(top, GWL_STYLE);
-            raw->saved_topmost = (GetWindowLongPtr(top, GWL_EXSTYLE) & WS_EX_TOPMOST) != 0;
-            raw->pip = true;
-            ShowWindow(top, SW_RESTORE);
-            SetWindowLongPtr(top, GWL_STYLE,
-                (raw->saved_style & ~(WS_CAPTION | WS_MAXIMIZEBOX | WS_MINIMIZEBOX)) | WS_THICKFRAME);
-            MONITORINFO monitor = {sizeof(MONITORINFO)};
-            GetMonitorInfo(MonitorFromWindow(top, MONITOR_DEFAULTTONEAREST), &monitor);
-            double ratio = 16.0 / 9.0;
-            const auto* args = std::get_if<flutter::EncodableMap>(call.arguments());
-            if (args) {
-              const auto found = args->find(flutter::EncodableValue("aspectRatio"));
-              if (found != args->end()) {
-                if (const auto* value = std::get_if<double>(&found->second)) ratio = *value;
-              }
-            }
-            if (!(ratio >= 1.0 / 2.39 && ratio <= 2.39)) ratio = 16.0 / 9.0;
-            const int width = 420;
-            const int height = static_cast<int>(width / ratio);
-            SetWindowPos(top, HWND_TOPMOST, monitor.rcWork.right - width - 20,
-                         monitor.rcWork.bottom - height - 20, width, height,
-                         SWP_FRAMECHANGED | SWP_SHOWWINDOW);
-            raw->pip_channel->InvokeMethod("changed", std::make_unique<flutter::EncodableValue>(true));
-          }
-          result->Success(flutter::EncodableValue(true));
-        } else if (call.method_name() == "exit") {
-          if (raw->pip) {
-            raw->pip = false;
-            SetWindowLongPtr(top, GWL_STYLE, raw->saved_style);
-            SetWindowPlacement(top, &raw->saved_placement);
-            SetWindowPos(top, raw->saved_topmost ? HWND_TOPMOST : HWND_NOTOPMOST,
-                         0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_FRAMECHANGED);
-            raw->pip_channel->InvokeMethod("changed", std::make_unique<flutter::EncodableValue>(false));
-          }
-          result->Success();
-        } else {
-          result->NotImplemented();
-        }
-      });
   bridge->channel->SetMethodCallHandler(
       [top, raw](const flutter::MethodCall<flutter::EncodableValue>& call,
                  std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>>
@@ -350,6 +315,14 @@ bool FlutterWindow::OnCreate() {
         } else if (method == "startDrag") {
           POINT cursor;
           if (GetCursorPos(&cursor)) {
+            if (pip_) {
+              // Moving the window swallows the release of the button. Without
+              // it, Flutter would take the next click for part of the drag.
+              const HWND view = flutter_controller_->view()->GetNativeWindow();
+              POINT point = cursor;
+              ScreenToClient(view, &point);
+              PostMessage(view, WM_LBUTTONUP, 0, MAKELPARAM(point.x, point.y));
+            }
             ReleaseCapture();
             PostMessage(hwnd, WM_NCLBUTTONDOWN, HTCAPTION,
                         MAKELPARAM(cursor.x, cursor.y));
@@ -380,13 +353,48 @@ bool FlutterWindow::OnCreate() {
             result->Error("invalid_arguments", "Expected a fullscreen boolean");
             return;
           }
+          ExitPictureInPicture();
           SetFullscreen(*fullscreen);
         } else if (call.method_name() != "isFullScreen") {
           result->NotImplemented();
           return;
         }
-        result->Success(flutter::EncodableValue(fullscreen_));
+        result->Success(flutter::EncodableValue(
+            fullscreen_ || (pip_ && pip_from_fullscreen_)));
       });
+  // Playback runs in this window, which itself becomes the small window.
+  pip_channel_ =
+      std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
+          flutter_controller_->engine()->messenger(),
+          "openplayx/picture_in_picture",
+          &flutter::StandardMethodCodec::GetInstance());
+  pip_channel_->SetMethodCallHandler([this](const auto& call, auto result) {
+    const auto& method = call.method_name();
+    if (method == "isSupported") {
+      result->Success(flutter::EncodableValue(true));
+    } else if (method == "enter") {
+      double ratio = 0;
+      const auto* arguments =
+          call.arguments()
+              ? std::get_if<flutter::EncodableMap>(call.arguments())
+              : nullptr;
+      if (arguments) {
+        const auto found =
+            arguments->find(flutter::EncodableValue("aspectRatio"));
+        if (found != arguments->end()) {
+          if (const auto* value = std::get_if<double>(&found->second)) {
+            ratio = *value;
+          }
+        }
+      }
+      result->Success(flutter::EncodableValue(EnterPictureInPicture(ratio)));
+    } else if (method == "exit") {
+      ExitPictureInPicture();
+      result->Success();
+    } else {
+      result->NotImplemented();
+    }
+  });
   // Playback opens in its own window with its own engine, which needs the
   // plugins registered and the close bridge.
   DesktopMultiWindowSetWindowCreatedCallback([](void* controller) {
@@ -427,27 +435,34 @@ void FlutterWindow::SetFullscreen(bool fullscreen) {
   // The Flutter engine can miss a resize that arrives while it still replaces
   // the surface for the one before, and then stretches a small surface over
   // the whole screen. So the view gets the final size only.
-  changing_fullscreen_ = true;
+  changing_placement_ = true;
   if (fullscreen) {
     EnterFullscreen();
   } else {
     RestoreWindowPlacement();
   }
-  changing_fullscreen_ = false;
-  const RECT client = GetClientArea();
-  MoveWindow(flutter_controller_->view()->GetNativeWindow(), client.left,
-             client.top, client.right - client.left,
-             client.bottom - client.top, TRUE);
+  changing_placement_ = false;
+  FitView();
   if (fullscreen_ != fullscreen) {
     return;
   }
+  NotifyFullscreen();
+}
 
+void FlutterWindow::NotifyFullscreen() {
   fullscreen_channel_->InvokeMethod(
       "fullScreenChanged",
       std::make_unique<flutter::EncodableValue>(fullscreen_));
   chrome_channel_->InvokeMethod(
       "fullScreenChanged",
       std::make_unique<flutter::EncodableValue>(fullscreen_));
+}
+
+void FlutterWindow::FitView() {
+  const RECT client = GetClientArea();
+  MoveWindow(flutter_controller_->view()->GetNativeWindow(), client.left,
+             client.top, client.right - client.left,
+             client.bottom - client.top, TRUE);
 }
 
 void FlutterWindow::EnterFullscreen() {
@@ -463,6 +478,11 @@ void FlutterWindow::EnterFullscreen() {
   // first, which would show it at its small size. The saved placement
   // maximizes it again.
   windowed_style_ = GetWindowLongPtr(hwnd, GWL_STYLE) & ~WS_MAXIMIZE;
+  CoverMonitor(monitor.rcMonitor);
+}
+
+void FlutterWindow::CoverMonitor(const RECT& bounds) {
+  const HWND hwnd = GetHandle();
   constexpr LONG_PTR kWindowFrame = WS_OVERLAPPEDWINDOW;
   if (!SetWindowLongPtr(hwnd, GWL_STYLE,
                         (windowed_style_ & ~kWindowFrame) | WS_POPUP)) {
@@ -471,7 +491,7 @@ void FlutterWindow::EnterFullscreen() {
   }
 
   fullscreen_ = true;
-  const RECT& bounds = monitor.rcMonitor;
+  fullscreen_bounds_ = bounds;
   if (!SetWindowPos(hwnd, nullptr, bounds.left, bounds.top,
                     bounds.right - bounds.left, bounds.bottom - bounds.top,
                     kFullscreenWindowFlags)) {
@@ -488,6 +508,99 @@ void FlutterWindow::RestoreWindowPlacement() {
                kFullscreenWindowFlags | SWP_NOMOVE | SWP_NOSIZE);
 }
 
+bool FlutterWindow::EnterPictureInPicture(double aspect_ratio) {
+  if (pip_) {
+    return true;
+  }
+  const HWND hwnd = GetHandle();
+  const HMONITOR screen = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+  MONITORINFO monitor = {sizeof(MONITORINFO)};
+  if (!GetMonitorInfo(screen, &monitor)) {
+    return false;
+  }
+  // In full screen these already describe the window to go back to later.
+  if (!fullscreen_) {
+    if (!GetWindowPlacement(hwnd, &windowed_placement_)) {
+      return false;
+    }
+    windowed_style_ = GetWindowLongPtr(hwnd, GWL_STYLE) & ~WS_MAXIMIZE;
+  }
+  pip_from_fullscreen_ = fullscreen_;
+  windowed_topmost_ =
+      (GetWindowLongPtr(hwnd, GWL_EXSTYLE) & WS_EX_TOPMOST) != 0;
+
+  // Keep the normal frame, which resizes the window and has its shadow, but
+  // let neither snapping nor the taskbar maximize or minimize it.
+  const LONG_PTR style =
+      windowed_style_ &
+      ~static_cast<LONG_PTR>(WS_MAXIMIZEBOX | WS_MINIMIZEBOX);
+  const UINT dpi = FlutterDesktopGetDpiForMonitor(screen);
+  const RECT& work = monitor.rcWork;
+  const SIZE size = PictureInPictureSize(aspect_ratio, style, dpi, work);
+  const int margin = ScaleForDpi(kPipMargin, dpi);
+
+  // As in SetFullscreen, the view gets the final size only.
+  changing_placement_ = true;
+  fullscreen_ = false;
+  pip_ = true;
+  SetWindowLongPtr(hwnd, GWL_STYLE, style);
+  const bool moved =
+      SetWindowPos(hwnd, HWND_TOPMOST, work.right - size.cx - margin,
+                   work.bottom - size.cy - margin, size.cx, size.cy,
+                   SWP_FRAMECHANGED | SWP_NOOWNERZORDER) != FALSE;
+  changing_placement_ = false;
+  if (!moved) {
+    ExitPictureInPicture();
+    return false;
+  }
+  FitView();
+  NotifyPictureInPicture();
+  return true;
+}
+
+void FlutterWindow::ExitPictureInPicture() {
+  if (!pip_) {
+    return;
+  }
+  const HWND hwnd = GetHandle();
+  changing_placement_ = true;
+  pip_ = false;
+  if (pip_from_fullscreen_) {
+    if (IsIconic(hwnd)) {
+      ShowWindow(hwnd, SW_RESTORE);
+    }
+    // The monitor may have changed or gone meanwhile.
+    MONITORINFO monitor = {sizeof(MONITORINFO)};
+    if (GetMonitorInfo(
+            MonitorFromRect(&fullscreen_bounds_, MONITOR_DEFAULTTONEAREST),
+            &monitor)) {
+      CoverMonitor(monitor.rcMonitor);
+    } else {
+      RestoreWindowPlacement();
+    }
+  } else {
+    RestoreWindowPlacement();
+  }
+  SetWindowPos(hwnd, windowed_topmost_ ? HWND_TOPMOST : HWND_NOTOPMOST, 0, 0, 0,
+               0,
+               SWP_NOMOVE | SWP_NOSIZE | SWP_NOOWNERZORDER | SWP_NOACTIVATE);
+  changing_placement_ = false;
+  FitView();
+  if (pip_from_fullscreen_ && !fullscreen_) {
+    NotifyFullscreen();
+  }
+  NotifyPictureInPicture();
+}
+
+void FlutterWindow::NotifyPictureInPicture() {
+  // The title bar first: it would cover the small picture.
+  chrome_channel_->InvokeMethod(
+      "pictureInPictureChanged",
+      std::make_unique<flutter::EncodableValue>(pip_));
+  pip_channel_->InvokeMethod("changed",
+                             std::make_unique<flutter::EncodableValue>(pip_));
+}
+
 void FlutterWindow::ApplyFrameTheme() {
   if (!frame_dark_) return;
   const BOOL dark = *frame_dark_;
@@ -499,7 +612,9 @@ void FlutterWindow::OnDestroy() {
   g_screen_awake.erase(GetHandle());
   fullscreen_channel_.reset();
   chrome_channel_.reset();
+  pip_channel_.reset();
   fullscreen_ = false;
+  pip_ = false;
   if (flutter_controller_) {
     HWND view = flutter_controller_->view()->GetNativeWindow();
     DragAcceptFiles(view, FALSE);
@@ -541,6 +656,13 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
     const LRESULT hit = TopEdgeHitTest(hwnd, lparam);
     if (hit != HTCLIENT) return hit;
   }
+  if (message == WM_GETMINMAXINFO && pip_) {
+    const UINT dpi = GetDpiForWindow(hwnd);
+    auto* limits = reinterpret_cast<MINMAXINFO*>(lparam);
+    limits->ptMinTrackSize = {ScaleForDpi(kPipMinWidth, dpi),
+                              ScaleForDpi(kPipMinHeight, dpi)};
+    return 0;
+  }
   if (message == WM_SIZE && chrome_channel_) {
     const bool maximized = IsZoomed(hwnd) != FALSE;
     if (maximized_ != maximized) {
@@ -566,8 +688,9 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
       break;
   }
 
-  // The base class would resize the view; SetFullscreen does it at the end.
-  if (message == WM_SIZE && changing_fullscreen_) {
+  // The base class would resize the view, which happens at the end of the
+  // change, and scale the window for another monitor, whose size is given.
+  if (changing_placement_ && (message == WM_SIZE || message == WM_DPICHANGED)) {
     return 0;
   }
 

@@ -81,6 +81,172 @@ static void configure_screen_awake(FlPluginRegistry* registry) {
   g_signal_connect_swapped(window, "destroy", G_CALLBACK(screen_awake_release), bridge);
 }
 
+// Native full screen (`openplayx/window`) for the main and player windows.
+typedef struct {
+  GtkWindow* window;
+  FlMethodChannel* channel;
+  gulong state_handler;
+  // Placement before the App requested full screen. GTK only reports the
+  // full-screen size afterwards; picture in picture restores this one.
+  gboolean has_placement;
+  gint x, y, width, height;
+  // Picture in picture returned to full screen, so the window manager only
+  // knows the small size. Apply the placement once full screen ends.
+  gboolean restore_placement;
+} WindowFullscreenBridge;
+
+static const gchar kWindowFullscreenKey[] = "openplayx-window-fullscreen";
+
+static gboolean window_is_fullscreen(GtkWindow* window) {
+  GdkWindow* native = gtk_widget_get_window(GTK_WIDGET(window));
+  return native != nullptr &&
+         (gdk_window_get_state(native) & GDK_WINDOW_STATE_FULLSCREEN) != 0;
+}
+
+static void window_fullscreen_method_cb(FlMethodChannel*, FlMethodCall* call,
+                                        gpointer data) {
+  auto* bridge = static_cast<WindowFullscreenBridge*>(data);
+  const gchar* method = fl_method_call_get_name(call);
+  gboolean fullscreen = window_is_fullscreen(bridge->window);
+  if (g_strcmp0(method, "setFullScreen") == 0) {
+    FlValue* args = fl_method_call_get_args(call);
+    if (!args || fl_value_get_type(args) != FL_VALUE_TYPE_BOOL) {
+      fl_method_call_respond_error(call, "invalid_arguments",
+                                   "Expected a fullscreen boolean", nullptr,
+                                   nullptr);
+      return;
+    }
+    const gboolean wanted = fl_value_get_bool(args);
+    if (wanted && !fullscreen) {
+      gtk_window_get_position(bridge->window, &bridge->x, &bridge->y);
+      gtk_window_get_size(bridge->window, &bridge->width, &bridge->height);
+      bridge->has_placement = TRUE;
+    }
+    // Always forward the request: an opposite one may still be in progress.
+    if (wanted) {
+      gtk_window_fullscreen(bridge->window);
+    } else {
+      gtk_window_unfullscreen(bridge->window);
+    }
+    // The window manager applies it later; `fullScreenChanged` confirms it.
+    fullscreen = wanted;
+  } else if (g_strcmp0(method, "isFullScreen") != 0) {
+    fl_method_call_respond_not_implemented(call, nullptr);
+    return;
+  }
+  g_autoptr(FlValue) value = fl_value_new_bool(fullscreen);
+  fl_method_call_respond_success(call, value, nullptr);
+}
+
+static gboolean window_fullscreen_state_cb(GtkWidget*,
+                                           GdkEventWindowState* event,
+                                           gpointer data) {
+  auto* bridge = static_cast<WindowFullscreenBridge*>(data);
+  if (bridge->restore_placement &&
+      (event->changed_mask &
+       (GDK_WINDOW_STATE_FULLSCREEN | GDK_WINDOW_STATE_MAXIMIZED)) != 0 &&
+      (event->new_window_state &
+       (GDK_WINDOW_STATE_FULLSCREEN | GDK_WINDOW_STATE_MAXIMIZED)) == 0) {
+    bridge->restore_placement = FALSE;
+    gtk_window_resize(bridge->window, bridge->width, bridge->height);
+    gtk_window_move(bridge->window, bridge->x, bridge->y);
+  }
+  if (event->changed_mask & GDK_WINDOW_STATE_FULLSCREEN) {
+    g_autoptr(FlValue) value = fl_value_new_bool(
+        (event->new_window_state & GDK_WINDOW_STATE_FULLSCREEN) != 0);
+    fl_method_channel_invoke_method(bridge->channel, "fullScreenChanged", value,
+                                    nullptr, nullptr, nullptr);
+  }
+  return FALSE;
+}
+
+// GTK can emit "destroy" more than once, so releasing has to be repeatable.
+static void window_fullscreen_release(WindowFullscreenBridge* bridge) {
+  g_clear_signal_handler(&bridge->state_handler, bridge->window);
+  if (bridge->channel != nullptr) {
+    fl_method_channel_set_method_call_handler(bridge->channel, nullptr, nullptr,
+                                              nullptr);
+    g_clear_object(&bridge->channel);
+  }
+}
+
+static void configure_window_fullscreen(GtkWindow* window, FlView* view) {
+  auto* bridge = g_new0(WindowFullscreenBridge, 1);
+  bridge->window = window;
+  g_autoptr(FlStandardMethodCodec) codec = fl_standard_method_codec_new();
+  bridge->channel = fl_method_channel_new(
+      fl_engine_get_binary_messenger(fl_view_get_engine(view)),
+      "openplayx/window", FL_METHOD_CODEC(codec));
+  fl_method_channel_set_method_call_handler(
+      bridge->channel, window_fullscreen_method_cb, bridge, nullptr);
+  bridge->state_handler =
+      g_signal_connect(window, "window-state-event",
+                       G_CALLBACK(window_fullscreen_state_cb), bridge);
+  g_signal_connect_swapped(window, "destroy",
+                           G_CALLBACK(window_fullscreen_release), bridge);
+  g_object_set_data_full(G_OBJECT(window), kWindowFullscreenKey, bridge, g_free);
+}
+
+// Videos dropped on the main window (`openplayx/file_drop`).
+typedef struct {
+  GtkWidget* window;
+  FlMethodChannel* channel;
+  gulong drop_handler;
+} FileDropBridge;
+
+// The path of a file on this computer, or null.
+static gchar* local_path_from_uri(const gchar* uri) {
+  g_autofree gchar* host = nullptr;
+  g_autofree gchar* path = g_filename_from_uri(uri, &host, nullptr);
+  if (path == nullptr || !g_utf8_validate(path, -1, nullptr)) return nullptr;
+  // Some file managers write this computer's name into the URI.
+  if (host != nullptr && *host != '\0' &&
+      g_ascii_strcasecmp(host, "localhost") != 0 &&
+      g_ascii_strcasecmp(host, g_get_host_name()) != 0) {
+    return nullptr;
+  }
+  return static_cast<gchar*>(g_steal_pointer(&path));
+}
+
+static void file_drop_received_cb(GtkWidget*, GdkDragContext*, gint, gint,
+                                  GtkSelectionData* selection, guint, guint,
+                                  gpointer data) {
+  auto* bridge = static_cast<FileDropBridge*>(data);
+  g_auto(GStrv) uris = gtk_selection_data_get_uris(selection);
+  if (uris == nullptr) return;
+  g_autoptr(FlValue) paths = fl_value_new_list();
+  for (gchar** uri = uris; *uri != nullptr; ++uri) {
+    g_autofree gchar* path = local_path_from_uri(*uri);
+    if (path != nullptr) fl_value_append_take(paths, fl_value_new_string(path));
+  }
+  fl_method_channel_invoke_method(bridge->channel, "open", paths, nullptr,
+                                  nullptr, nullptr);
+}
+
+static void file_drop_release(FileDropBridge* bridge) {
+  g_clear_signal_handler(&bridge->drop_handler, bridge->window);
+  g_clear_object(&bridge->channel);
+}
+
+static void configure_file_drop(GtkWindow* window, FlView* view) {
+  auto* bridge = g_new0(FileDropBridge, 1);
+  bridge->window = GTK_WIDGET(window);
+  g_autoptr(FlStandardMethodCodec) codec = fl_standard_method_codec_new();
+  bridge->channel = fl_method_channel_new(
+      fl_engine_get_binary_messenger(fl_view_get_engine(view)),
+      "openplayx/file_drop", FL_METHOD_CODEC(codec));
+  // GTK accepts the drag, fetches the data and finishes the drop.
+  gtk_drag_dest_set(bridge->window, GTK_DEST_DEFAULT_ALL, nullptr, 0,
+                    GDK_ACTION_COPY);
+  gtk_drag_dest_add_uri_targets(bridge->window);
+  bridge->drop_handler =
+      g_signal_connect(window, "drag-data-received",
+                       G_CALLBACK(file_drop_received_cb), bridge);
+  g_signal_connect_swapped(window, "destroy", G_CALLBACK(file_drop_release),
+                           bridge);
+  g_object_set_data_full(G_OBJECT(window), "openplayx-file-drop", bridge, g_free);
+}
+
 // Per player window: holds back a native close until Dart stopped playback,
 // then lets the `close` call through.
 typedef struct {
@@ -122,6 +288,17 @@ static void pip_window_method_cb(FlMethodChannel*, FlMethodCall* call, gpointer 
       GdkWindowState state = gdk_window_get_state(native);
       bridge->maximized = (state & GDK_WINDOW_STATE_MAXIMIZED) != 0;
       bridge->fullscreen = (state & GDK_WINDOW_STATE_FULLSCREEN) != 0;
+      auto* fullscreen = static_cast<WindowFullscreenBridge*>(
+          g_object_get_data(G_OBJECT(bridge->window), kWindowFullscreenKey));
+      if (fullscreen) {
+        fullscreen->restore_placement = FALSE;
+        if (bridge->fullscreen && fullscreen->has_placement) {
+          bridge->x = fullscreen->x;
+          bridge->y = fullscreen->y;
+          bridge->width = fullscreen->width;
+          bridge->height = fullscreen->height;
+        }
+      }
       bridge->above = (state & GDK_WINDOW_STATE_ABOVE) != 0;
       bridge->decorated = gtk_window_get_decorated(bridge->window);
       bridge->pip = TRUE;
@@ -149,7 +326,14 @@ static void pip_window_method_cb(FlMethodChannel*, FlMethodCall* call, gpointer 
       gtk_window_resize(bridge->window, bridge->width, bridge->height);
       gtk_window_move(bridge->window, bridge->x, bridge->y);
       if (bridge->maximized) gtk_window_maximize(bridge->window);
-      if (bridge->fullscreen) gtk_window_fullscreen(bridge->window);
+      if (bridge->fullscreen) {
+        auto* fullscreen = static_cast<WindowFullscreenBridge*>(
+            g_object_get_data(G_OBJECT(bridge->window), kWindowFullscreenKey));
+        if (fullscreen && fullscreen->has_placement) {
+          fullscreen->restore_placement = TRUE;
+        }
+        gtk_window_fullscreen(bridge->window);
+      }
       g_autoptr(FlValue) active = fl_value_new_bool(FALSE);
       fl_method_channel_invoke_method(bridge->pip_channel, "changed", active, nullptr, nullptr, nullptr);
     }
@@ -207,6 +391,7 @@ static void configure_player_window(FlPluginRegistry* registry) {
                          player_window_bridge_free);
   g_signal_connect(window, "delete-event",
                    G_CALLBACK(player_window_delete_cb), bridge);
+  configure_window_fullscreen(GTK_WINDOW(window), FL_VIEW(registry));
 }
 
 struct WindowChromeBridge {
@@ -259,6 +444,9 @@ static void window_chrome_method_cb(FlMethodChannel*, FlMethodCall* call,
     }
   } else if (g_strcmp0(method, "close") == 0) {
     gtk_window_close(window);
+  } else if (g_strcmp0(method, "present") == 0) {
+    // Restores a minimized window as well.
+    gtk_window_present(window);
   } else {
     fl_method_call_respond_not_implemented(call, nullptr);
     return;
@@ -345,6 +533,8 @@ static void my_application_activate(GApplication* application) {
   gtk_widget_show(GTK_WIDGET(view));
   gtk_container_add(GTK_CONTAINER(window), GTK_WIDGET(view));
   configure_window_chrome(window, view);
+  configure_window_fullscreen(window, view);
+  configure_file_drop(window, view);
 
   // Show the window when Flutter renders.
   // Requires the view to be realized so we can start rendering.

@@ -2,6 +2,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/app_platform.dart';
 import '../../l10n/l10n.dart';
 
 class LocalMedia {
@@ -39,9 +40,25 @@ const _mediaExtensions = [
 ];
 const _vvcExtensions = ['266', 'h266', 'vvc'];
 
-LocalMedia? droppedWindowsMedia(String path) {
-  if (path.isEmpty || path.endsWith(r'\') || path.endsWith('/')) return null;
-  final uri = Uri.file(path, windows: true);
+/// Whether the runner reports files dropped on its window. Smart TVs can look
+/// like Linux, but have no such window.
+bool get supportsFileDrop =>
+    !kIsWeb &&
+    !AppPlatform.isSmartTv &&
+    switch (defaultTargetPlatform) {
+      TargetPlatform.windows ||
+      TargetPlatform.macOS ||
+      TargetPlatform.linux => true,
+      _ => false,
+    };
+
+/// The media at [path], as this desktop system writes paths. Null for folders
+/// and files of other types.
+LocalMedia? droppedMedia(String path) {
+  final windows = defaultTargetPlatform == TargetPlatform.windows;
+  if (path.isEmpty || path.endsWith('/')) return null;
+  if (windows && path.endsWith(r'\')) return null;
+  final uri = Uri.file(path, windows: windows);
   final name = uri.pathSegments.last;
   final dot = name.lastIndexOf('.');
   if (dot <= 0) return null;

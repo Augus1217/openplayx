@@ -4,6 +4,7 @@
 import UIKit
 import Network
 import Darwin
+import Photos
 
 @main
 // Flutter calls the implicit engine delegate on the main thread; the
@@ -64,6 +65,19 @@ import Darwin
             let attrs = try FileManager.default.attributesOfFileSystem(forPath: NSTemporaryDirectory())
             result((attrs[.systemFreeSize] as? NSNumber)?.int64Value)
           } catch { result(FlutterError(code: "storage_unavailable", message: "Unable to check cache space", details: nil)) }
+        }
+    }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "OpenPlayXPhotoLibrary") {
+      FlutterMethodChannel(name: "openplayx/photo_library", binaryMessenger: registrar.messenger())
+        .setMethodCallHandler { call, result in
+          guard call.method == "addPng" else { result(FlutterMethodNotImplemented); return }
+          guard let args = call.arguments as? [String: Any],
+                let png = args["bytes"] as? FlutterStandardTypedData,
+                let name = args["name"] as? String else {
+            result(FlutterError(code: "invalid_arguments", message: "Expected a picture and its name", details: nil))
+            return
+          }
+          addPngToPhotos(png.data, name: name) { error in result(error) }
         }
     }
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "OpenPlayXLocalNetwork") {
@@ -137,6 +151,30 @@ private final class DeviceOrientationStream: NSObject, @preconcurrency FlutterSt
     events = nil
     UIDevice.current.endGeneratingDeviceOrientationNotifications()
     return nil
+  }
+}
+
+// Asks for add-only access, which never lets the app read the library. Photos
+// calls back on its own queues; completion runs on the main thread.
+private func addPngToPhotos(
+  _ data: Data, name: String, completion: @escaping (FlutterError?) -> Void
+) {
+  let finish: (FlutterError?) -> Void = { error in
+    DispatchQueue.main.async { completion(error) }
+  }
+  PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
+    guard status == .authorized || status == .limited else {
+      finish(FlutterError(code: "permission_denied", message: "Photos access was not granted", details: nil))
+      return
+    }
+    PHPhotoLibrary.shared().performChanges({
+      let options = PHAssetResourceCreationOptions()
+      options.originalFilename = name
+      PHAssetCreationRequest.forAsset().addResource(with: .photo, data: data, options: options)
+    }, completionHandler: { saved, error in
+      finish(saved ? nil : FlutterError(
+        code: "save_failed", message: "Unable to save the picture", details: error?.localizedDescription))
+    })
   }
 }
 

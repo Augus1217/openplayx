@@ -43,6 +43,10 @@ Future<void> initializeAnalyticsWindowBridge() async {
     await owner.setWindowMethodHandler((call) async {
       if (_previewCalls.contains(call.method)) return _servePreview(call);
       if (_mediaCalls.contains(call.method)) return _serveMedia(call);
+      if (call.method == 'assistant_open') {
+        await _windowSessions[call.arguments]?.openAssistant?.call();
+        return null;
+      }
       if (call.method != 'analytics_event') throw MissingPluginException();
       final data = Map<String, dynamic>.from(call.arguments as Map);
       final properties = <String, Object>{};
@@ -197,6 +201,9 @@ class _WindowSession {
   _WindowSession(this.key, this.select);
   final String key;
   final MediaSelector? select;
+
+  /// Shows the assistant of the main window; null without an assistant.
+  Future<void> Function()? openAssistant;
   final _media = <String, ({PlayableStream stream, String? previews})>{};
   int _keys = 0;
   WindowController? _window;
@@ -378,7 +385,11 @@ Future<bool> runPlayerWindowIfRequested(List<String> args) async {
 
 /// Opens playback requests from the main window in their own OS windows.
 class PlayerWindows {
-  PlayerWindows({this.select, this.onActiveChanged});
+  PlayerWindows({this.select, this.onActiveChanged, this.assistant});
+
+  /// What opens the assistant in the main window; null while there is none.
+  /// Asked when a window opens and when its button is pressed.
+  final VoidCallback? Function()? assistant;
 
   /// Opens other media for a window, which has no sources of its own.
   final MediaSelector? select;
@@ -509,12 +520,51 @@ class PlayerWindows {
     }
   }
 
+  /// The assistant talks about the window that asked for it and shows in the
+  /// main window, which comes to the front.
+  Future<void> _openAssistant(WindowController? window) async {
+    if (window == null || !_open.contains(window)) return;
+    if (_active != window) {
+      final wasActive = hasActive;
+      _active = window;
+      lastSnapshot = null;
+      if (!wasActive) onActiveChanged?.call();
+    }
+    try {
+      // The assistant reads what plays from here.
+      await snapshot();
+    } catch (_) {
+      // It can still ask later.
+    }
+    final open = assistant?.call();
+    if (open == null) return;
+    open();
+    try {
+      await _presentMainWindow();
+    } catch (error) {
+      debugPrint('Could not bring the main window to the front: $error');
+    }
+  }
+
+  static Future<void> _presentMainWindow() async {
+    final owner = _analyticsOwner;
+    if (owner == null) return;
+    await WindowController.fromWindowId(owner).show();
+    if (defaultTargetPlatform != TargetPlatform.linux) return;
+    // On Linux the plugin only shows a hidden window; the runner raises it.
+    await const MethodChannel('openplayx/window_chrome')
+        .invokeMethod<void>('present');
+  }
+
   /// Returns false when the window could not be created, so the caller can fall
   /// back to the embedded player. [selection]'s stream stays owned by the main
   /// window and is released once the player window closes.
   Future<bool> open(SourceSelection selection) async {
     final session = _WindowSession('${_windowSessionKeys++}', select);
     _windowSessions[session.key] = session;
+    if (assistant?.call() != null) {
+      session.openAssistant = () => _openAssistant(session._window);
+    }
     final startup = selection.stream.startup;
     try {
       final media = session.add(selection);
@@ -526,6 +576,7 @@ class PlayerWindows {
             if (_analyticsOwner != null) ...{
               'analyticsOwner': _analyticsOwner,
               'session': session.key,
+              if (session.openAssistant != null) 'assistant': true,
             },
             if (_prefs case final prefs?) 'playerPrefs': prefs.encode(),
             if (_keymap case final keymap?) 'playerKeymap': keymap.encode(),
@@ -837,6 +888,24 @@ class _PlayerWindowPageState extends State<PlayerWindowPage> {
     await _player.currentState?.playSelection(selection);
   }
 
+  /// The main window has the assistant; null without one.
+  VoidCallback? get _openAssistant {
+    final owner = widget.request['analyticsOwner'];
+    final session = widget.request['session'];
+    if (widget.request['assistant'] != true ||
+        owner is! String ||
+        session is! String) {
+      return null;
+    }
+    return () => unawaited(
+      WindowController.fromWindowId(owner)
+          .invokeMethod<void>('assistant_open', session)
+          .catchError((Object error) {
+            debugPrint('Could not open the assistant: $error');
+          }),
+    );
+  }
+
   Future<void> _stop() async {
     if (_closing) return;
     _closing = true;
@@ -895,6 +964,7 @@ class _PlayerWindowPageState extends State<PlayerWindowPage> {
           key: _player,
           backend: _backend,
           selectMedia: _select,
+          onAssistantPressed: _openAssistant,
           showBack: false,
           onExit: () => unawaited(_close()),
         );

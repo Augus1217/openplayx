@@ -1,17 +1,25 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:openplayx/capabilities/playback/models/subtitle_language.dart';
+import 'package:openplayx/capabilities/playback/models/subtitle_state.dart';
+import 'package:openplayx/capabilities/sources/source_manager.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
 import 'package:openplayx/data/files/local_media_picker.dart';
 import 'package:openplayx/presentation/player/player_page.dart';
 import 'package:openplayx/presentation/player/widgets/player_widgets.dart';
 import 'package:openplayx/capabilities/library/library_service.dart';
 import 'package:openplayx/capabilities/speech/recognized_subtitles.dart';
+import 'package:openplayx/presentation/shared/adaptations/tv/tv_action.dart';
+import 'package:openplayx/presentation/shared/adaptive/app_experience.dart';
 import 'package:openplayx_playback/playback.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import '../../app_test_host.dart';
+import '../../support/player_harness.dart';
+import '../../support/series_library.dart';
 import 'player_page_test.dart' show FakeBackend;
 
 /// Fake player that accepts external subtitle files like libVLC: the added
@@ -111,6 +119,104 @@ void main() {
       db.close();
     },
   );
+
+  testWidgets('television rows tell languages and sources', (tester) async {
+    final library = SeriesLibrary.season(1);
+    addTearDown(library.service.close);
+    final db = library.service.db;
+    _schema(db);
+    final srt = File('${tmp.path}/rec.srt')
+      ..writeAsStringSync('1\n00:00:01,000 --> 00:00:02,000\nhi\n');
+    final item = SeriesLibrary.ref(1).id;
+    _bind(db, 'part', srt.path, item);
+    _bind(db, 'loaded', srt.path, item, partial: false);
+    db
+      ..execute("UPDATE subtitle_bindings SET resource_source='test'")
+      ..execute(
+        "UPDATE subtitle_bindings SET backend='opensubtitles', model_id=NULL "
+        "WHERE id='loaded'",
+      );
+    final h = await PlayerHarness.open(
+      tester,
+      AppInteraction.tv,
+      library: library.service,
+    );
+    h.backend
+      ..externalSubtitles = true
+      ..audioTracks = const [
+        PlayerAudioTrack(id: 1, name: 'Commentary', language: 'jpn'),
+        PlayerAudioTrack(id: 2, name: 'Plain'),
+      ]
+      ..subtitleTracks = [
+        const PlayerSubtitleTrack(id: 1, name: 'SDH', language: 'eng'),
+        for (var i = 2; i < 12; i++) PlayerSubtitleTrack(id: i, name: 'S$i'),
+      ];
+    await h.page.playSelection(
+      SourceSelection(
+        's1e1.mkv',
+        PlayableStream(Uri.https('media.example.test', '/e1')),
+        ref: SeriesLibrary.ref(1),
+      ),
+    );
+    for (var i = 0; i < 5; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    final l = h.page.l;
+    List<String?> texts(String id) => [
+      for (final text in tester.widgetList<Text>(
+        find.descendant(
+          of: find.byKey(ValueKey('tv-option-$id')),
+          matching: find.byType(Text),
+        ),
+      ))
+        text.data,
+    ];
+
+    await h.focusTv('audio');
+    await h.press(LogicalKeyboardKey.select);
+    await tester.pumpAndSettle();
+    expect(texts('audio-1'), [
+      'Commentary',
+      languageDisplayName('jpn', l.localeName),
+    ]);
+    expect(texts('audio-2'), ['Plain']);
+    await h.press(LogicalKeyboardKey.goBack);
+    await tester.pumpAndSettle();
+
+    await h.focusTv('subtitles');
+    await h.press(LogicalKeyboardKey.select);
+    await tester.pumpAndSettle();
+    expect(texts('subtitle-embedded:1'), [
+      'SDH',
+      languageDisplayName('eng', l.localeName),
+    ]);
+    String key(String id) => 'subtitle-${SubtitleOption.recognizedKey(id)}';
+    expect(
+      texts(key('part')).last,
+      contains(l.recognizedSubtitlePartial('00:00', '01:00')),
+    );
+    expect(texts(key('loaded')).last, contains(l.onlineSubtitles));
+
+    // The remote still reaches the last row, which is then in view.
+    final last = find.byKey(ValueKey('tv-option-${key('loaded')}'));
+    bool focused() =>
+        FocusManager.instance.primaryFocus?.context
+            ?.findAncestorWidgetOfExactType<TvAction>()
+            ?.key ==
+        tester.widget(last).key;
+    for (var i = 0; i < 16 && !focused(); i++) {
+      await h.press(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+    }
+    expect(focused(), isTrue);
+    expect(last.hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+  });
 
   testWidgets(
     'subtitle sheet shows recognised entries after embedded ones; selecting loads once',

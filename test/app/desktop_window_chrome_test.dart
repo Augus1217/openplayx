@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -42,6 +43,7 @@ void main() {
         });
         addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
         const content = Key('content');
+        var clicks = 0;
 
         await tester.pumpWidget(
           WidgetsApp(
@@ -57,7 +59,12 @@ void main() {
               return Theme(
                 data: ThemeData(),
                 child: DesktopWindowChrome.wrap(
-                  const SizedBox.expand(key: content),
+                  GestureDetector(
+                    key: content,
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => clicks++,
+                    child: const SizedBox.expand(),
+                  ),
                   dark: true,
                 ),
               );
@@ -110,6 +117,32 @@ void main() {
 
         await notify('fullScreenChanged', false);
         expect(find.byIcon(Icons.filter_none), findsOneWidget);
+
+        // The small window of the player: no title bar, its picture drags.
+        calls.clear();
+        await tester.dragFrom(const Offset(300, 300), const Offset(80, 0));
+        expect(calls, isEmpty);
+        await notify('pictureInPictureChanged', true);
+        expect(find.byIcon(Icons.close), findsNothing);
+        expect(tester.element(find.byKey(content)), same(contentElement));
+        expect(tester.getSize(find.byKey(content)), windowSize);
+        // A shaky click stays a click.
+        await tester.dragFrom(
+          const Offset(300, 300),
+          const Offset(6, 0),
+          kind: PointerDeviceKind.mouse,
+        );
+        expect(calls, isEmpty);
+        expect(clicks, 1);
+        await tester.dragFrom(
+          const Offset(300, 300),
+          const Offset(80, 0),
+          kind: PointerDeviceKind.mouse,
+        );
+        expect(calls, ['startDrag']);
+        expect(clicks, 1);
+        await notify('pictureInPictureChanged', false);
+        expect(find.byIcon(Icons.close), findsOneWidget);
         expect(tester.element(find.byKey(content)), same(contentElement));
         expect(
           tester.getSize(find.byKey(content)).height,

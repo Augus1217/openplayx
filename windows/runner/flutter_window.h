@@ -26,8 +26,17 @@ class FlutterWindow : public Win32Window {
 
  private:
   void SetFullscreen(bool fullscreen);
+  void NotifyFullscreen();
   void EnterFullscreen();
+  void CoverMonitor(const RECT& bounds);
   void RestoreWindowPlacement();
+  // Turns this window into a small one above all others, and back into what it
+  // was: its place, size, maximized or full screen, and whether it was on top.
+  bool EnterPictureInPicture(double aspect_ratio);
+  void ExitPictureInPicture();
+  void NotifyPictureInPicture();
+  // Gives the Flutter view the size of the window.
+  void FitView();
   void ApplyFrameTheme();
 
   // The project to run.
@@ -38,12 +47,19 @@ class FlutterWindow : public Win32Window {
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> chrome_channel_;
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>>
       fullscreen_channel_;
+  std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> pip_channel_;
   // Follows the App's theme, not the system's, once the App reports it.
   std::optional<bool> frame_dark_;
   bool maximized_ = false;
   bool fullscreen_ = false;
-  bool changing_fullscreen_ = false;
+  // The window in full screen, also while picture in picture replaces it.
+  RECT fullscreen_bounds_ = {0, 0, 0, 0};
+  bool pip_ = false;
+  bool pip_from_fullscreen_ = false;
+  bool changing_placement_ = false;
+  // The window outside full screen and picture in picture.
   LONG_PTR windowed_style_ = 0;
+  bool windowed_topmost_ = false;
   WINDOWPLACEMENT windowed_placement_ = {sizeof(WINDOWPLACEMENT)};
 };
 

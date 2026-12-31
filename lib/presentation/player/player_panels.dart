@@ -6,6 +6,14 @@ const _alignmentKey = Key('open-subtitle-alignment');
 /// Panel contents shared by the desktop popovers/side panel and the mobile
 /// sheets (design §5): the same functions, different containers.
 extension _PlayerPanels on PlayerPageState {
+  /// Shown in place of the audio tracks while there are none to choose from.
+  /// The player of LG televisions never lists any and plays the default one,
+  /// so nothing is said about the media there.
+  String get _noAudioTracks =>
+      AppPlatform.operatingSystem == AppPlatform.webos.name
+      ? l.plDefaultAudioTrackOnly
+      : l.noAudioTracks;
+
   String _currentSubtitleValue() {
     if (_subtitleState.isOff) return l.subtitleOff;
     final selected = _subtitleState.selected;
@@ -21,7 +29,7 @@ extension _PlayerPanels on PlayerPageState {
           .firstOrNull;
       if (track != null) return _audioName(track);
     }
-    return l.noAudioTracks;
+    return _noAudioTracks;
   }
 
   /// One capability-aware feature menu for every device. Layouts only decide
@@ -172,15 +180,18 @@ extension _PlayerPanels on PlayerPageState {
       ),
       if (_backend.supportsEnhancement || _supportsSmoothMotion)
         _enhancementRow(),
-      _colorInversionRow(),
+      if (_backend.supportsVideoEffects) _colorInversionRow(),
       if (_backend.supportsDeinterlace) _deinterlaceRow(),
-      if (_backend.supportsDelays)
+      if (_backend.supportsAudioDelay || _backend.supportsSubtitleDelay)
         PlayerMenuRow(
           icon: AppIcons.audio,
           key: const Key('playback-menu-sync'),
           label: l.plSync,
-          value:
-              '${formatDelay(_audioState.delay)} / ${formatDelay(_subtitleState.delay)}',
+          value: [
+            if (_backend.supportsAudioDelay) formatDelay(_audioState.delay),
+            if (_backend.supportsSubtitleDelay)
+              formatDelay(_subtitleState.delay),
+          ].join(' / '),
           chevron: true,
           height: 44,
           onTap: () => _openPanel(PlayerPanel.sync),
@@ -583,6 +594,10 @@ extension _PlayerPanels on PlayerPageState {
     ],
   ];
 
+  /// Second line of an audio track.
+  String? _audioDetail(PlayerAudioTrack track) =>
+      _trackLanguage(track.name, track.language);
+
   Widget _trackList({required bool audio}) {
     final state = _subtitleState;
     PlayerListItem subtitle(SubtitleOption option) => PlayerListItem(
@@ -603,13 +618,13 @@ extension _PlayerPanels on PlayerPageState {
       children: audio
           ? [
               if (_audioState.tracks.isEmpty)
-                PlayerMenuRow(label: l.noAudioTracks, enabled: false),
+                PlayerMenuRow(label: _noAudioTracks, enabled: false),
               _choiceList([
                 for (final track in _audioState.tracks)
                   PlayerListItem(
                     id: 'audio-${track.id}',
                     label: _audioName(track),
-                    detail: _trackLanguage(track.name, track.language),
+                    detail: _audioDetail(track),
                     keywords: track.language,
                     selected: _audioState.current == track.id,
                     onTap: () => _selectAudio(track.id),
@@ -758,7 +773,9 @@ extension _PlayerPanels on PlayerPageState {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       audio ? _audioColumn() : _subtitleColumn(),
-      if (_backend.supportsDelays) ...[
+      if (audio
+          ? _backend.supportsAudioDelay
+          : _backend.supportsSubtitleDelay) ...[
         const Divider(color: PlayerStyle.glassStroke, height: 12),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -772,14 +789,16 @@ extension _PlayerPanels on PlayerPageState {
   Widget _tracksContent() {
     final audio = _audioColumn();
     final subtitles = _subtitleColumn();
-    final delays = _backend.supportsDelays
+    final audioDelay = _backend.supportsAudioDelay;
+    final subtitleDelay = _backend.supportsSubtitleDelay;
+    final delays = audioDelay || subtitleDelay
         ? Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4),
             child: Row(
               children: [
-                Expanded(child: _audioDelayCard()),
-                const SizedBox(width: 8),
-                Expanded(child: _subtitleDelayCard()),
+                if (audioDelay) Expanded(child: _audioDelayCard()),
+                if (audioDelay && subtitleDelay) const SizedBox(width: 8),
+                if (subtitleDelay) Expanded(child: _subtitleDelayCard()),
               ],
             ),
           )
@@ -864,7 +883,7 @@ extension _PlayerPanels on PlayerPageState {
   );
 
   Widget _syncContent() {
-    if (!_backend.supportsDelays) {
+    if (!_backend.supportsAudioDelay && !_backend.supportsSubtitleDelay) {
       return PlayerMenuRow(label: l.plUnsupported, enabled: false);
     }
     return Column(
@@ -872,18 +891,20 @@ extension _PlayerPanels on PlayerPageState {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         PlayerSectionLabel(l.plSync),
-        _delayRow(
-          l.plAudioDelay,
-          _audioState.delay,
-          _setAudioDelay,
-          'audio-delay',
-        ),
-        _delayRow(
-          l.plSubtitleDelay,
-          _subtitleState.delay,
-          _setSubtitleDelay,
-          'subtitle-delay',
-        ),
+        if (_backend.supportsAudioDelay)
+          _delayRow(
+            l.plAudioDelay,
+            _audioState.delay,
+            _setAudioDelay,
+            'audio-delay',
+          ),
+        if (_backend.supportsSubtitleDelay)
+          _delayRow(
+            l.plSubtitleDelay,
+            _subtitleState.delay,
+            _setSubtitleDelay,
+            'subtitle-delay',
+          ),
         Padding(
           padding: const EdgeInsets.fromLTRB(10, 4, 10, 4),
           child: Text(
@@ -925,13 +946,15 @@ extension _PlayerPanels on PlayerPageState {
         label: _fitLabel,
         onSelected: (mode) => _setFrame(_frame.copyWith(mode: mode)),
       ),
-      PlayerSectionLabel(l.plAspectRatio),
-      PlayerChoiceWrap<int>(
-        options: [for (var i = 0; i < videoAspectRatios.length; i++) i],
-        selected: _frame.aspectIndex,
-        label: (i) => videoAspectLabels[i] ?? l.plAspectDefault,
-        onSelected: (i) => _setFrame(_frame.copyWith(aspectIndex: i)),
-      ),
+      if (_backend.supportsVideoEffects) ...[
+        PlayerSectionLabel(l.plAspectRatio),
+        PlayerChoiceWrap<int>(
+          options: [for (var i = 0; i < videoAspectRatios.length; i++) i],
+          selected: _frame.aspectIndex,
+          label: (i) => videoAspectLabels[i] ?? l.plAspectDefault,
+          onSelected: (i) => _setFrame(_frame.copyWith(aspectIndex: i)),
+        ),
+      ],
       PlayerSectionLabel(l.plZoom),
       PlayerChoiceWrap<double>(
         options: videoZoomSteps,
@@ -941,7 +964,7 @@ extension _PlayerPanels on PlayerPageState {
       ),
       if (_backend.supportsEnhancement || _supportsSmoothMotion)
         _enhancementRow(),
-      _colorInversionRow(),
+      if (_backend.supportsVideoEffects) _colorInversionRow(),
       if (_backend.supportsDeinterlace) _deinterlaceRow(),
       if (_mobileDisplay) ...[
         PlayerSectionLabel(l.screenOrientation),
@@ -951,14 +974,16 @@ extension _PlayerPanels on PlayerPageState {
           onTap: _enabled && !_changingDisplay ? _toggleOrientation : null,
         ),
       ],
-      PlayerSectionLabel(l.videoRotation),
-      PlayerChoiceWrap<int>(
-        key: const Key('rotation-choices'),
-        options: const [0, 1, 2, 3],
-        selected: _videoQuarterTurns,
-        label: (turns) => turns == 0 ? l.rotationOriginal : '${turns * 90}°',
-        onSelected: _rotateVideo,
-      ),
+      if (_backend.supportsVideoEffects) ...[
+        PlayerSectionLabel(l.videoRotation),
+        PlayerChoiceWrap<int>(
+          key: const Key('rotation-choices'),
+          options: const [0, 1, 2, 3],
+          selected: _videoQuarterTurns,
+          label: (turns) => turns == 0 ? l.rotationOriginal : '${turns * 90}°',
+          onSelected: _rotateVideo,
+        ),
+      ],
     ],
   );
 
@@ -1263,9 +1288,10 @@ extension _PlayerPanels on PlayerPageState {
     PlayerAction.toggleFullscreen => !_mobileDisplay && _window.isSupported,
     PlayerAction.snapshot => _backend.supportsSnapshot,
     PlayerAction.audioDelayUp ||
-    PlayerAction.audioDelayDown ||
+    PlayerAction.audioDelayDown => _backend.supportsAudioDelay,
     PlayerAction.subtitleDelayUp ||
-    PlayerAction.subtitleDelayDown => _backend.supportsDelays,
+    PlayerAction.subtitleDelayDown => _backend.supportsSubtitleDelay,
+    PlayerAction.cycleAspectRatio => _backend.supportsVideoEffects,
     _ => _digitSeek || !percentActions.contains(action),
   };
 

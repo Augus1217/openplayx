@@ -11,6 +11,7 @@ import 'package:openplayx/presentation/player/player_page.dart';
 import 'package:openplayx/presentation/player/widgets/player_widgets.dart';
 import 'package:openplayx/presentation/shared/adaptations/tv/remote_select.dart';
 import 'package:openplayx/presentation/shared/adaptations/tv/tv_action.dart';
+import 'package:openplayx/core/app_platform.dart';
 import 'package:openplayx/presentation/shared/adaptations/tv/tv_focus_guard.dart';
 import 'package:openplayx/presentation/shared/adaptive/app_experience.dart';
 import 'package:openplayx/presentation/shell/app_shell.dart';
@@ -173,6 +174,43 @@ void main() {
     });
   });
 
+  testWidgets('the times tell the length and what remains', (tester) async {
+    final h = await PlayerHarness.open(
+      tester,
+      AppInteraction.tv,
+      position: const Duration(minutes: 2),
+    );
+    expect(find.text('02:00 / 10:00'), findsOneWidget);
+    expect(find.text('-08:00'), findsOneWidget);
+    // Live, or not known yet.
+    h.backend.report(duration: Duration.zero);
+    await tester.pump();
+    expect(find.textContaining(' / '), findsNothing);
+    expect(find.text('--:--'), findsOneWidget);
+    await _end(tester);
+  });
+
+  testWidgets('LG televisions do not blame the media for no audio tracks', (
+    tester,
+  ) async {
+    addTearDown(() => AppPlatform.debugOperatingSystem = null);
+    for (final (system, webos) in [('webos', true), ('tizen', false)]) {
+      AppPlatform.debugOperatingSystem = system;
+      final h = await PlayerHarness.open(tester, AppInteraction.tv);
+      h.backend.audioTracks = const [];
+      await h.page.controller.audio.refresh();
+      await _open(h, 'audio');
+      final l = h.page.l;
+      expect(
+        find.text(l.plDefaultAudioTrackOnly),
+        webos ? findsOneWidget : findsNothing,
+      );
+      expect(find.text(l.noAudioTracks), webos ? findsNothing : findsOneWidget);
+      await _end(tester);
+    }
+    AppPlatform.debugOperatingSystem = null;
+  });
+
   group('assistant', () {
     testWidgets('has a button only where there is an assistant', (
       tester,
@@ -218,6 +256,7 @@ void main() {
           'rewind',
           'play',
           'forward',
+          'episodes',
           'audio',
           'subtitles',
           'speed',

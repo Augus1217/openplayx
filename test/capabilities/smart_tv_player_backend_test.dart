@@ -1,11 +1,12 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:ui';
 
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/capabilities/playback/adapters/smart_tv_player_backend.dart';
 import 'package:openplayx/capabilities/playback/adapters/tizen_subtitles.dart';
+import 'package:openplayx/core/app_platform.dart';
 import 'package:openplayx_ffmpeg/openplayx_ffmpeg.dart';
 import 'package:openplayx_media/openplayx_media.dart';
 import 'package:video_player/video_player.dart' show VideoPlayerController;
@@ -50,6 +51,9 @@ class _VideoPlatform extends VideoPlayerPlatform {
     }
     return events.stream;
   }
+
+  @override
+  Widget buildViewWithOptions(VideoViewOptions options) => const SizedBox();
 
   @override
   Future<void> dispose(int playerId) async {
@@ -167,6 +171,115 @@ void main() {
     await backend.close();
     await expectLater(backend.open(remote), throwsStateError);
   }, timeout: const Timeout(Duration(seconds: 30)));
+
+  group('TV subtitles', () {
+    late Directory dir;
+    late SmartTvPlayerBackend backend;
+    late Uri captions, others;
+
+    setUp(() async {
+      final platform = VideoPlayerPlatform.instance;
+      final system = AppPlatform.debugOperatingSystem;
+      VideoPlayerPlatform.instance = _VideoPlatform();
+      AppPlatform.debugOperatingSystem = 'tizen';
+      dir = await Directory.systemTemp.createTemp('opx-tv-delay-');
+      captions = (await File(
+        '${dir.path}/a.srt',
+      ).writeAsString('1\n00:00:10,000 --> 00:00:12,000\nHello\n')).uri;
+      others = (await File(
+        '${dir.path}/b.srt',
+      ).writeAsString('1\n00:00:10,000 --> 00:00:12,000\nOther\n')).uri;
+      backend = SmartTvPlayerBackend();
+      addTearDown(() async {
+        await backend.close();
+        VideoPlayerPlatform.instance = platform;
+        AppPlatform.debugOperatingSystem = system;
+        await dir.delete(recursive: true);
+      });
+    });
+
+    Future<void> open(WidgetTester tester) async {
+      await tester.runAsync(() async {
+        await backend.open(Uri.parse('https://example.test/movie.mp4'));
+        await backend.addExternalSubtitle(captions);
+        await backend.pause();
+      });
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: backend.buildVideo(),
+        ),
+      );
+    }
+
+    String shown(WidgetTester tester) =>
+        tester.widget<SubtitleOverlay>(find.byType(SubtitleOverlay)).text;
+
+    Future<void> at(WidgetTester tester, int seconds) async {
+      await backend.seek(Duration(seconds: seconds));
+      await tester.pump();
+    }
+
+    testWidgets('a positive delay shows them later, a negative one earlier', (
+      tester,
+    ) async {
+      expect(backend.supportsSubtitleDelay, isTrue);
+      expect(backend.supportsAudioDelay, isFalse);
+      await open(tester);
+      await at(tester, 11);
+      expect(shown(tester), 'Hello');
+
+      // Applies at once, also while paused, and stays after seeks.
+      await backend.setSubtitleDelay(const Duration(seconds: 5));
+      await tester.pump();
+      expect(shown(tester), isEmpty);
+      await at(tester, 16);
+      expect(shown(tester), 'Hello');
+
+      await backend.setSubtitleDelay(const Duration(seconds: -5));
+      await tester.pump();
+      expect(shown(tester), isEmpty);
+      await at(tester, 6);
+      expect(shown(tester), 'Hello');
+
+      // Other subtitles of the video keep it, like on the other engines.
+      await tester.runAsync(() => backend.addExternalSubtitle(others));
+      await tester.pump();
+      expect(shown(tester), 'Other');
+
+      // The next video starts without.
+      await open(tester);
+      await at(tester, 6);
+      expect(shown(tester), isEmpty);
+      await at(tester, 11);
+      expect(shown(tester), 'Hello');
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('their size changes at once and stays for later videos', (
+      tester,
+    ) async {
+      double size() =>
+          tester.widget<SubtitleText>(find.byType(SubtitleText)).fontSize;
+      expect(backend.supportsSubtitleScale, isTrue);
+      await open(tester);
+      await at(tester, 11);
+      final normal = size();
+      await backend.setSubtitleScale(1.5);
+      await tester.pump();
+      expect(size(), closeTo(normal * 1.5, .01));
+      await open(tester);
+      await at(tester, 11);
+      expect(size(), closeTo(normal * 1.5, .01));
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    test('only LG shows the picture outside the app', () {
+      expect(backend.supportsVideoEffects, isTrue);
+      AppPlatform.debugOperatingSystem = 'webos';
+      expect(backend.supportsVideoEffects, isFalse);
+    });
+  });
 
   test(
     'TV external captions cache track identity and reject unsupported files',

@@ -1,14 +1,20 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:openplayx/capabilities/library/library_service.dart';
 import 'package:openplayx/data/files/local_media_picker.dart';
 import 'package:openplayx/presentation/player/player_page.dart';
+import 'package:openplayx/presentation/shell/app_shell.dart';
+import 'package:openplayx/presentation/shell/navigation/shell_navigation.dart';
 import 'package:openplayx_playback/playback.dart';
+import 'package:sqlite3/sqlite3.dart';
 
 import '../../app_test_host.dart';
+import '../../support/fake_sources.dart';
 import 'player_page_test.dart' show FakeBackend;
 
 class _VideoProbe extends StatefulWidget {
@@ -292,6 +298,107 @@ void main() {
       expect(backend.opened, hasLength(1));
     },
   );
+
+  // Windows opens no player windows, so a channel that only they had would
+  // hide the button.
+  test('the Windows main window answers the PiP channel', () {
+    final runner = File('windows/runner/flutter_window.cpp').readAsStringSync();
+    final main = runner.substring(
+      runner.indexOf('bool FlutterWindow::OnCreate()'),
+      runner.indexOf('void FlutterWindow::SetFullscreen('),
+    );
+    expect(main, contains('"${channel.name}"'));
+    expect(main, contains('pip_channel_->SetMethodCallHandler('));
+  });
+
+  // Windows plays in the main window, so the App around the player shrinks too.
+  Future<(_Backend, List<String>)> openShell(
+    WidgetTester tester, {
+    bool leaving = false,
+  }) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1280, 720);
+    final calls = <String>[];
+    Future<void> titleBar(bool small) => messenger.handlePlatformMessage(
+      'openplayx/window_chrome',
+      const StandardMethodCodec().encodeMethodCall(
+        MethodCall('pictureInPictureChanged', small),
+      ),
+      (_) {},
+    );
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call.method);
+      if (call.method == 'isSupported') return true;
+      if (call.method == 'enter') {
+        tester.view.physicalSize = const Size(420, 236);
+        await titleBar(true);
+        await changed(true);
+        return true;
+      }
+      if (call.method == 'exit' && tester.view.physicalSize.width == 420) {
+        tester.view.physicalSize = const Size(1280, 720);
+        await titleBar(false);
+        await changed(false);
+      }
+      return null;
+    });
+    final library = LibraryService(sqlite3.openInMemory(), startSync: false);
+    final sources = Sources();
+    final backend = _Backend();
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox());
+      debugDefaultTargetPlatformOverride = null;
+      tester.view.reset();
+      await sources.dispose();
+      library.close();
+    });
+    await tester.pumpWidget(
+      TestApp(
+        home: AppShell(
+          library: library,
+          sources: sources,
+          backend: backend,
+          pickMedia: () async => LocalMedia(Uri.file('/demo.mp4'), 'demo.mp4'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('画中画').hitTestable(), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('home-open-local-file')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('画中画'));
+    if (leaving) await tester.tap(find.byTooltip('返回'));
+    await tester.pumpAndSettle();
+    return (backend, calls);
+  }
+
+  testWidgets('the small Windows window shows only the player and its close '
+      'button leaves playback and restores the window', (tester) async {
+    final (backend, _) = await openShell(tester);
+    expect(tester.view.physicalSize, const Size(420, 236));
+    expect(tester.getSize(find.byType(_VideoProbe)), const Size(420, 236));
+    expect(find.byType(ShellNavigation).hitTestable(), findsNothing);
+    expect(find.byTooltip('AI 助手').hitTestable(), findsNothing);
+    expect(find.byTooltip('退出画中画').hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.byTooltip('关闭').hitTestable());
+    await tester.pumpAndSettle();
+    expect(tester.view.physicalSize, const Size(1280, 720));
+    expect(find.byType(ShellNavigation).hitTestable(), findsOneWidget);
+    expect(find.byTooltip('退出画中画'), findsNothing);
+    expect(backend.value.status, isNot(PlaybackStatus.playing));
+  });
+
+  testWidgets('leaving playback while PiP starts keeps the library full size', (
+    tester,
+  ) async {
+    final (_, calls) = await openShell(tester, leaving: true);
+    expect(calls, isNot(contains('enter')));
+    expect(tester.view.physicalSize, const Size(1280, 720));
+    expect(find.byType(ShellNavigation).hitTestable(), findsOneWidget);
+  });
 
   testWidgets('Android arms PiP auto-enter only while a video is playing', (
     tester,

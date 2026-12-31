@@ -146,6 +146,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       ? PlayerWindows(
           select: _launcher.select,
           onActiveChanged: _syncBackgroundWorkForPlayback,
+          assistant: () => _assistant == null ? null : _openWindowAssistant,
         )
       : null;
   int _destination = 0;
@@ -158,6 +159,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   bool _opening = false;
   bool _exitingPlayer = false;
   static const _fileDrop = MethodChannel('openplayx/file_drop');
+  late final bool _acceptsDrops;
 
   /// The player is hidden because its video moved to the iOS PiP window.
   bool _pipHidden = false;
@@ -167,7 +169,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    if (defaultTargetPlatform == TargetPlatform.windows) {
+    _acceptsDrops = supportsFileDrop && !AppExperience.isTelevision(context);
+    if (_acceptsDrops) {
       _fileDrop.setMethodCallHandler(_receiveDrop);
     }
     unawaited(_load());
@@ -335,7 +338,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    if (defaultTargetPlatform == TargetPlatform.windows) {
+    if (_acceptsDrops) {
       _fileDrop.setMethodCallHandler(null);
     }
     unawaited(_metadataRuntime?.dispose());
@@ -577,10 +580,19 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     await _play(selection);
   }
 
-  Future<void> _openAssistant() => showAiChatPage(
-    context,
-    builder: (_, close) => _assistantView(onBack: close),
-  );
+  bool _assistantOpen = false;
+
+  Future<void> _openAssistant() async {
+    _assistantOpen = true;
+    try {
+      await showAiChatPage(
+        context,
+        builder: (_, close) => _assistantView(onBack: close),
+      );
+    } finally {
+      _assistantOpen = false;
+    }
+  }
 
   // Media opened from the chat plays in the shell, so leave the chat page.
   void _closeAssistant() => Navigator.of(
@@ -602,6 +614,18 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   void _openPlayerAssistant() {
     _originPage = PageContextSource(const PageContextData(pageType: 'player'));
     unawaited(_openAssistant());
+  }
+
+  /// Asked for in a player window. The chat may still be open from before.
+  void _openWindowAssistant() {
+    if (!mounted) return;
+    if (_assistantOpen) {
+      _originPage = PageContextSource(
+        const PageContextData(pageType: 'player'),
+      );
+    } else {
+      _openPlayerAssistant();
+    }
   }
 
   bool get _playbackActive =>
@@ -871,7 +895,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     if (ModalRoute.of(context)?.isCurrent != true) return;
     final media = (call.arguments as List)
         .whereType<String>()
-        .map(droppedWindowsMedia)
+        .map(droppedMedia)
         .nonNulls
         .firstOrNull;
     if (media == null) {
@@ -950,6 +974,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     final windowsSearch =
         contentType == null &&
         navigator == null &&
+        // Smart televisions run on Linux; search opens there as on Android TV.
+        !AppExperience.isTelevision(context) &&
         switch (Theme.of(context).platform) {
           TargetPlatform.windows ||
           TargetPlatform.macOS ||

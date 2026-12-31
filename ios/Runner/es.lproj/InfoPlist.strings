@@ -2,3 +2,4 @@ NSCameraUsageDescription = "Escanea un código QR para vincular otro dispositivo
 NSMicrophoneUsageDescription = "Convierte tu voz en mensajes o en datos de una fuente multimedia que puedes editar antes de usarlos.";
 NSLocalNetworkUsageDescription = "Busca y reproduce contenido de los servidores de tu red local.";
 NSPhotoLibraryUsageDescription = "Selecciona un código QR de tus fotos para aprobar la incorporación del dispositivo al espacio.";
+NSPhotoLibraryAddUsageDescription = "Guarda en tus fotos las capturas que haces durante la reproducción.";

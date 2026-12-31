@@ -36,7 +36,7 @@ class AudioTrackController extends ChangeNotifier {
   }
 
   Future<bool> setDelay(Duration delay) async {
-    if (!backend.supportsDelays) return false;
+    if (!backend.supportsAudioDelay) return false;
     if (!await attempt(() => backend.setAudioDelay(delay)) || _disposed) {
       return false;
     }

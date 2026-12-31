@@ -226,6 +226,7 @@ class MainActivity : FlutterActivity() {
                     } else { result.success(caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) }
                 }
             }
+        PhotoLibrary(applicationContext.contentResolver, flutterEngine.dartExecutor.binaryMessenger)
         sourceAccess?.dispose()
         sourceAccess = SourceAccess(this, flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "openplayx/local_media")

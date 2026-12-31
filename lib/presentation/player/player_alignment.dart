@@ -8,7 +8,7 @@ extension _PlayerAlignment on PlayerPageState {
     addSubtitle: () => unawaited(_addSubtitleFile()),
     seek: _seekAbsolute,
     close: _closePanel,
-    supportsDelay: _backend.supportsDelays,
+    supportsDelay: _backend.supportsSubtitleDelay,
     onTvChanged: _tvToolChanged,
   );
 

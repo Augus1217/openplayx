@@ -37,11 +37,24 @@ void main() {
   );
 
   test('disc images can be dropped on Windows', () {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
     for (final name in ['film.iso', 'FILM.ISO', 'film.img', 'VIDEO_TS.IFO']) {
-      expect(droppedWindowsMedia('C:\\discs\\$name')?.name, name);
+      expect(droppedMedia('C:\\discs\\$name')?.name, name);
     }
-    expect(droppedWindowsMedia(r'C:\discs\film.txt'), isNull);
+    expect(droppedMedia(r'C:\discs\film.txt'), isNull);
   });
+
+  for (final platform in [TargetPlatform.macOS, TargetPlatform.linux]) {
+    test('files dropped on ${platform.name} keep their path', () {
+      debugDefaultTargetPlatformOverride = platform;
+      const path = '/media/电影 100%/a\\b film.mkv';
+      final media = droppedMedia(path)!;
+      expect(media.uri.toFilePath(windows: false), path);
+      expect(media.name, 'a\\b film.mkv');
+      expect(droppedMedia('/media/film.mkv/'), isNull);
+      expect(droppedMedia('/media/film.txt'), isNull);
+    });
+  }
 
   test('Android cancellation returns no selection', () async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger

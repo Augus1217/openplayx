@@ -610,7 +610,7 @@ extension _DesktopPlayer on PlayerPageState {
                   style: const TextStyle(color: PlayerStyle.fg, fontSize: 13),
                 ),
               ),
-              if (widget.onAssistantPressed != null) _desktopAssistantButton(),
+              // The assistant opens a page, which needs the whole window.
               PlayerIconButton(
                 tooltip: l.close,
                 icon: AppIcons.close,
@@ -1449,7 +1449,7 @@ extension _DesktopPlayer on PlayerPageState {
               run(PlayerAction.mute),
               shortcut: key(PlayerAction.mute),
             ),
-          if (_backend.supportsDelays)
+          if (_backend.supportsAudioDelay)
             item(
               '${l.plAudioDelay}  ${formatDelay(_audioState.delay)}',
               enabled ? _openSync : null,
@@ -1572,7 +1572,7 @@ extension _DesktopPlayer on PlayerPageState {
               enabled ? _addSubtitleFile : null,
               icon: AppIcons.addSubtitle,
             ),
-          if (_backend.supportsDelays)
+          if (_backend.supportsSubtitleDelay)
             item(
               '${l.plSubtitleDelay}  ${formatDelay(_subtitleState.delay)}',
               enabled ? _openSync : null,

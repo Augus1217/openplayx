@@ -464,7 +464,7 @@ class SubtitleController extends ChangeNotifier {
   }
 
   Future<bool> setDelay(Duration delay) async {
-    if (!backend.supportsDelays) return false;
+    if (!backend.supportsSubtitleDelay) return false;
     if (!await attempt(() => backend.setSubtitleDelay(delay)) || _disposed) {
       return false;
     }

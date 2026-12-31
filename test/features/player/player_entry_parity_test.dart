@@ -248,6 +248,11 @@ final Map<PlayerPanel, Map<AppInteraction, _Entry>> _panels = {
 
 /// What is no panel of its own.
 final Map<String, Map<AppInteraction, _Entry>> _features = {
+  'episodes in the bar': {
+    _phone: _Way([_key('player-episodes')]),
+    _desktop: _Way([_key('player-episodes')]),
+    _tv: _Way([_key('tv-player-episodes')]),
+  },
   'disc menu': _menu([_key('playback-menu-disc-menu')]),
   'jump to time': _menu([_row((l) => l.plJumpToTime)]),
   'A-B loop': _menu([_key('playback-menu-ab-loop')]),

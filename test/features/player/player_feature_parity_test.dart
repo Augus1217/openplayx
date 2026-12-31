@@ -43,6 +43,16 @@ class ParityBackend extends FakeBackend {
   }
 }
 
+/// Like the player of LG televisions: the app draws the subtitles, the system
+/// the picture.
+class SystemPlayerBackend extends ParityBackend {
+  SystemPlayerBackend() : super(optionalFeatures: false);
+  @override
+  bool get supportsSubtitleDelay => true;
+  @override
+  bool get supportsVideoEffects => false;
+}
+
 void main() {
   Future<void> openTv(WidgetTester tester, ParityBackend backend) async {
     tester.view.devicePixelRatio = 1;
@@ -311,6 +321,35 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     },
   );
+
+  testWidgets('TV offers only the delay and picture choices that work', (
+    tester,
+  ) async {
+    final backend = SystemPlayerBackend();
+    await openTv(tester, backend);
+    final l = AppLocalizations.of(tester.element(find.byType(PlayerPage)));
+    await more(tester);
+    expect(find.byKey(const Key('playback-menu-invert-colors')), findsNothing);
+    final sync = find.byKey(const Key('playback-menu-sync'));
+    expect(
+      find.descendant(of: sync, matching: find.text('0.00 s')),
+      findsOneWidget,
+    );
+    await press(tester, sync);
+    expect(find.byKey(const Key('audio-delay-plus')), findsNothing);
+    await press(tester, find.byKey(const Key('subtitle-delay-plus')));
+    expect(backend.subtitleDelays.last, const Duration(milliseconds: 50));
+    expect(backend.audioDelays, isEmpty);
+    await closePanel(tester);
+    await more(tester);
+    await press(tester, find.byKey(const Key('playback-menu-frame')));
+    expect(find.text(l.plFitFill), findsOneWidget);
+    expect(find.text('16:9'), findsNothing);
+    expect(find.byKey(const Key('rotation-choices')), findsNothing);
+    expect(find.byKey(const Key('playback-menu-invert-colors')), findsNothing);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
 
   testWidgets('TV hides controls unsupported by the engine', (tester) async {
     await openTv(tester, ParityBackend(optionalFeatures: false));

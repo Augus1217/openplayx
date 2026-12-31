@@ -43,6 +43,7 @@ Future<PlayerHarness> _open(
     library: library.service,
     selectMedia: (ref, name, {entry, startFromBeginning = false, wanted}) =>
         Future.value(),
+    onAssistantPressed: interaction == AppInteraction.mobile ? () {} : null,
     wrap: (page) => Builder(
       builder: (context) => MediaQuery(
         data: MediaQuery.of(context)
@@ -94,6 +95,7 @@ Map<String, Finder> _main(PlayerHarness h, AppInteraction interaction) {
         'rewind',
         'play',
         'forward',
+        'episodes',
         'audio',
         'subtitles',
         'speed',
@@ -112,6 +114,10 @@ Map<String, Finder> _main(PlayerHarness h, AppInteraction interaction) {
     'volume': desktop
         ? find.byTooltip(l.playerVolume)
         : find.byKey(const ValueKey('player-mute')),
+    if (!desktop) ...{
+      'episodes': find.byKey(const ValueKey('player-episodes')),
+      'assistant': find.byKey(const ValueKey('player-assistant')),
+    },
     'subtitles': find.byTooltip(l.subtitleTrack),
     if (desktop) 'speed': find.byTooltip(l.playbackSpeed),
     'more': find.byWidgetPredicate(

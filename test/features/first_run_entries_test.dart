@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openplayx/capabilities/library/library_service.dart';
+import 'package:openplayx/core/capabilities/source_capability.dart';
 import 'package:openplayx/capabilities/space/space_model.dart';
 import 'package:openplayx/data/files/local_media_picker.dart';
 import 'package:openplayx/data/remote_access/social_sign_in.dart';
@@ -15,6 +16,7 @@ import 'package:openplayx/presentation/sources/add_video_page.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import '../app_test_host.dart';
+import '../support/library_test_helpers.dart';
 import 'player/player_page_test.dart' show FakeBackend;
 import 'sources/source_flow_test.dart' show MemorySources;
 
@@ -33,11 +35,13 @@ void main() {
     required Size size,
     bool television = false,
     bool welcome = false,
+    void Function(LibraryService library)? seed,
   }) async {
     debugDefaultTargetPlatformOverride = platform;
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = size;
     final library = LibraryService(sqlite3.openInMemory(), startSync: false);
+    seed?.call(library);
     final sources = MemorySources();
     final backend = FakeBackend();
     addTearDown(() async {
@@ -117,6 +121,8 @@ void main() {
           ),
           findsOneWidget,
         );
+        // Offered once, not in the header as well.
+        expect(key('home-open-file'), findsNothing);
 
         await tester.tap(key('home-add-video-empty'));
         await tester.pumpAndSettle();
@@ -126,6 +132,50 @@ void main() {
         expect(find.byType(AddVideoPage), findsNothing);
 
         await tester.tap(key('home-open-local-file'));
+        await tester.pumpAndSettle();
+        expect(backend.opened, [film]);
+      },
+    );
+  }
+
+  void seedFilm(LibraryService library) => addToLibrary(
+    library,
+    library.register(
+      const SourceEntry(
+        ResourceRef('nas', '/movies/Film.mp4'),
+        'Film.mp4',
+        isFolder: false,
+      ),
+    ),
+  );
+
+  for (final (name, platform, size, television) in [
+    ('Windows', TargetPlatform.windows, desktop, false),
+    ('macOS', TargetPlatform.macOS, desktop, false),
+    ('Linux', TargetPlatform.linux, desktop, false),
+    ('iPhone', TargetPlatform.iOS, phone, false),
+    ('Android phone', TargetPlatform.android, phone, false),
+    ('Android TV', TargetPlatform.android, const Size(1280, 720), true),
+  ]) {
+    testWidgets(
+      '$name: a home with media ${television ? 'cannot open' : 'still opens'} '
+      'a file',
+      (tester) async {
+        final backend = await launch(
+          tester,
+          platform: platform,
+          size: size,
+          television: television,
+          seed: seedFilm,
+        );
+        expect(key('home-open-local-file'), findsNothing);
+        final open = key('home-open-file');
+        if (television) {
+          expect(open, findsNothing);
+          return;
+        }
+        expect(key('home-add-video').hitTestable(), findsOneWidget);
+        await tester.tap(open);
         await tester.pumpAndSettle();
         expect(backend.opened, [film]);
       },
@@ -252,6 +302,7 @@ void main() {
         await launch(tester, platform: TargetPlatform.windows, size: desktop);
         expect(find.byType(HomePage), findsOneWidget);
         expect(key('home-open-local-file'), findsNothing);
+        expect(key('home-open-file'), findsNothing);
         expect(
           key('home-add-video-empty'),
           admin ? findsOneWidget : findsNothing,

@@ -2,3 +2,4 @@ NSCameraUsageDescription = "किसी दूसरे डिवाइस क�
 NSMicrophoneUsageDescription = "अपनी आवाज़ को ऐसे संदेश या मीडिया स्रोत की जानकारी में बदलें जिसे इस्तेमाल से पहले संपादित किया जा सके।";
 NSLocalNetworkUsageDescription = "अपने स्थानीय नेटवर्क पर मौजूद सर्वरों से मीडिया खोजें और चलाएँ।";
 NSPhotoLibraryUsageDescription = "किसी डिवाइस को स्पेस में शामिल होने की अनुमति देने के लिए फ़ोटो से पेयरिंग का QR कोड चुनें।";
+NSPhotoLibraryAddUsageDescription = "देखते समय लिए गए स्नैपशॉट अपनी फ़ोटो में सेव करें।";

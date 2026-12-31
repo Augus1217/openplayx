@@ -453,6 +453,20 @@ extension _MobilePlayer on PlayerPageState {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
+                    if (!_episodes.isEmpty) ...[
+                      PlayerControlSurface(
+                        child: PlayerIconButton(
+                          key: const ValueKey('player-episodes'),
+                          tooltip: _episodesLabel,
+                          icon: AppIcons.playlist,
+                          size: 44,
+                          onPressed: _enabled
+                              ? () => _openPanel(PlayerPanel.episodes)
+                              : null,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                    ],
                     PlayerControlSurface(
                       child: ValueListenableBuilder<PlayerSnapshot>(
                         valueListenable: _backend,

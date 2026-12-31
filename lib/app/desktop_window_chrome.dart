@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -27,6 +28,9 @@ class _DesktopWindowChromeState extends State<DesktopWindowChrome> {
   bool _maximized = false;
   bool _fullscreen = false;
 
+  /// The window is the small one of the player, which has its own controls.
+  bool _pictureInPicture = false;
+
   @override
   void initState() {
     super.initState();
@@ -35,6 +39,8 @@ class _DesktopWindowChromeState extends State<DesktopWindowChrome> {
         _updateMaximized(call.arguments == true);
       } else if (call.method == 'fullScreenChanged' && mounted) {
         setState(() => _fullscreen = call.arguments == true);
+      } else if (call.method == 'pictureInPictureChanged' && mounted) {
+        setState(() => _pictureInPicture = call.arguments == true);
       }
     });
     unawaited(_loadMaximized());
@@ -95,7 +101,7 @@ class _DesktopWindowChromeState extends State<DesktopWindowChrome> {
     };
     return Column(
       children: [
-        if (!_fullscreen)
+        if (!_fullscreen && !_pictureInPicture)
           Material(
             type: MaterialType.transparency,
             child: SizedBox(
@@ -126,7 +132,22 @@ class _DesktopWindowChromeState extends State<DesktopWindowChrome> {
           ),
         Expanded(
           key: const ValueKey('desktop-window-content'),
-          child: widget.child,
+          child: RawGestureDetector(
+            behavior: HitTestBehavior.translucent,
+            excludeFromSemantics: true,
+            gestures: {
+              // Without a title bar, the picture itself moves the window.
+              if (_pictureInPicture)
+                _WindowDragRecognizer:
+                    GestureRecognizerFactoryWithHandlers<_WindowDragRecognizer>(
+                      _WindowDragRecognizer.new,
+                      (recognizer) =>
+                          recognizer.onStart = (_) =>
+                              _channel.invokeMethod<void>('startDrag'),
+                    ),
+            },
+            child: widget.child,
+          ),
         ),
       ],
     );
@@ -145,4 +166,14 @@ class _DesktopWindowChromeState extends State<DesktopWindowChrome> {
       ),
     ),
   );
+}
+
+/// Leaves clicks with a shaky mouse to the buttons and the picture: the usual
+/// distance for a mouse is only two pixels.
+class _WindowDragRecognizer extends PanGestureRecognizer {
+  @override
+  bool hasSufficientGlobalDistanceToAccept(
+    PointerDeviceKind pointerDeviceKind,
+    double? deviceTouchSlop,
+  ) => globalDistanceMoved.abs() > 8;
 }
