@@ -1,5 +1,6 @@
 #include "my_application.h"
 
+#include <epoxy/egl.h>
 #include <flutter_linux/flutter_linux.h>
 #ifdef GDK_WINDOWING_X11
 #include <gdk/gdkx.h>
@@ -394,6 +395,89 @@ static void configure_player_window(FlPluginRegistry* registry) {
   configure_window_fullscreen(GTK_WINDOW(window), FL_VIEW(registry));
 }
 
+// Player windows have an engine of their own and come and go while the main
+// window keeps drawing. Until Flutter's stable release has the fixes for
+// flutter/flutter#194399 and #196709, the runner makes up for what closing one
+// does to the others. All of this can go once it does.
+
+// Leaves no OpenGL context current on the GTK thread. On X11, GTK draws with GLX
+// and Flutter sets up and frees its compositor with EGL. While a context of one
+// is current, the other cannot make its own current: with EGL the new window
+// stays black, and GLX raises an X error (BadAccess), for which GDK ends the
+// program.
+static void release_gl_context() {
+  if (gdk_gl_context_get_current() != nullptr) gdk_gl_context_clear_current();
+  if (eglGetCurrentContext() != EGL_NO_CONTEXT) {
+    eglMakeCurrent(eglGetCurrentDisplay(), EGL_NO_SURFACE, EGL_NO_SURFACE,
+                   EGL_NO_CONTEXT);
+  }
+}
+
+// Flutter calls EGL through libepoxy's function pointers, which leaves a place
+// to correct two calls.
+
+// Closing an engine terminates the EGL display, which all windows share: the
+// main window's picture then freezes.
+static EGLBoolean keep_egl_display(EGLDisplay) { return EGL_TRUE; }
+
+// It also destroys contexts that are still current, and on X11 NVIDIA's driver
+// crashes when the last context of an engine goes, current or not. There they
+// are kept, which costs about 30 MB of video memory per closed player window.
+static gboolean must_keep_egl_contexts(EGLDisplay display) {
+#ifdef GDK_WINDOWING_X11
+  return GDK_IS_X11_DISPLAY(gdk_display_get_default()) &&
+         g_strcmp0(eglQueryString(display, EGL_VENDOR), "NVIDIA") == 0;
+#else
+  return FALSE;
+#endif
+}
+
+static EGLBoolean release_and_destroy_egl_context(EGLDisplay display,
+                                                  EGLContext context) {
+  // Not libepoxy's own function: it would call this one again.
+  static const auto destroy = reinterpret_cast<PFNEGLDESTROYCONTEXTPROC>(
+      eglGetProcAddress("eglDestroyContext"));
+  if (context != EGL_NO_CONTEXT && context == eglGetCurrentContext()) {
+    eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+  }
+  if (destroy == nullptr || must_keep_egl_contexts(display)) return EGL_TRUE;
+  return destroy(display, context);
+}
+
+static void correct_egl_calls() {
+  eglTerminate = keep_egl_display;
+  eglDestroyContext = release_and_destroy_egl_context;
+}
+
+static void release_gl_context_after(gpointer) {
+  // The last reference may also be dropped by Flutter's raster thread, which
+  // manages its own context.
+  if (g_main_context_is_owner(g_main_context_default())) release_gl_context();
+}
+
+static void release_gl_context_with_widget(GtkWidget* widget, gpointer) {
+  g_object_set_data_full(G_OBJECT(widget), "openplayx-gl-release", widget,
+                         release_gl_context_after);
+  if (GTK_IS_CONTAINER(widget)) {
+    gtk_container_forall(GTK_CONTAINER(widget), release_gl_context_with_widget,
+                         nullptr);
+  }
+}
+
+// Closing a window leaves an EGL context current twice: when Flutter frees the
+// compositor with its renderer, a widget inside the view, and some time later
+// with the engine. Object data is freed right after either.
+static void configure_gl_release(FlPluginRegistry* registry) {
+  FlView* view = FL_VIEW(registry);
+  release_gl_context_with_widget(GTK_WIDGET(view), nullptr);
+  g_object_set_data_full(G_OBJECT(fl_view_get_engine(view)),
+                         "openplayx-gl-release", view,
+                         release_gl_context_after);
+  // Freeing the compositor needs EGL.
+  g_signal_connect(gtk_widget_get_toplevel(GTK_WIDGET(view)), "destroy",
+                   G_CALLBACK(release_gl_context), nullptr);
+}
+
 struct WindowChromeBridge {
   GtkWindow* window;
   FlMethodChannel* channel;
@@ -546,12 +630,16 @@ static void my_application_activate(GApplication* application) {
   configure_screen_awake(FL_PLUGIN_REGISTRY(view));
 
   // Playback opens in its own window with its own engine, which needs the
-  // plugins registered and the close bridge.
+  // plugins registered and the close bridge. Before that, its compositor is set
+  // up with EGL as soon as it gets a view.
+  g_signal_connect(application, "window-added", G_CALLBACK(release_gl_context),
+                   nullptr);
   desktop_multi_window_plugin_set_window_created_callback(
       [](FlPluginRegistry* registry) {
         fl_register_plugins(registry);
         configure_screen_awake(registry);
         configure_player_window(registry);
+        configure_gl_release(registry);
       });
 
   gtk_widget_grab_focus(GTK_WIDGET(view));
@@ -582,7 +670,7 @@ static gboolean my_application_local_command_line(GApplication* application,
 static void my_application_startup(GApplication* application) {
   // MyApplication* self = MY_APPLICATION(object);
 
-  // Perform any actions required at application startup.
+  correct_egl_calls();
 
   G_APPLICATION_CLASS(my_application_parent_class)->startup(application);
 
