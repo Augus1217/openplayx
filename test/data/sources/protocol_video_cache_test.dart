@@ -339,6 +339,7 @@ void main() {
     final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
     addTearDown(server.close);
     server.listen((control) {
+      unawaited(control.done.catchError((Object _) {}));
       control.write('220 Ready\r\n');
       ServerSocket? passive;
       var rest = 0;
@@ -374,9 +375,13 @@ void main() {
             rest = 0;
             control.write('150 Opening data\r\n');
             final dataSock = await listener.first;
-            dataSock.add(payload.sublist(offset));
-            await dataSock.flush();
-            await dataSock.close();
+            // The App hangs up once it has what it needs.
+            unawaited(dataSock.done.catchError((Object _) {}));
+            try {
+              dataSock.add(payload.sublist(offset));
+              await dataSock.flush();
+              await dataSock.close();
+            } catch (_) {}
             await listener.close();
             control.write('226 Complete\r\n');
           } else if (line.startsWith('QUIT')) {
@@ -386,7 +391,7 @@ void main() {
             control.write('502 Not implemented\r\n');
           }
         }
-      });
+      }, onError: (Object _) {});
     });
 
     final dir = await Directory.systemTemp.createTemp('opx-verify-ftp-');

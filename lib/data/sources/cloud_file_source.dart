@@ -401,7 +401,7 @@ abstract class CloudFileSource
                   if (upstream.statusCode != HttpStatus.partialContent &&
                       !(upstream.statusCode == HttpStatus.ok && start == 0)) {
                     await upstream.drain<void>().catchError((Object _) {});
-                    throw HttpException(
+                    throw RangeStatusException(
                       'Unexpected HTTP ${upstream.statusCode} for cloud range at $start',
                     );
                   }

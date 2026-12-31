@@ -3,6 +3,9 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:dartssh2/dartssh2.dart'
+    show SSHSocketError, SSHStateError, SftpAbortError;
+
 import '../../core/capabilities/source_capability.dart';
 import '../../core/diagnostics/playback_startup.dart';
 import '../remote_access/remote_transport.dart';
@@ -15,6 +18,9 @@ import 'video_read_ahead.dart';
 /// Streaming [RandomAccessFile] adapter backed by an arbitrary byte-range
 /// stream opener (FTP, SFTP, HTTP). Sequential reads reuse a single persistent
 /// stream; seeks reopen only when jumping outside the currently buffered chunk.
+///
+/// A transfer that breaks off (peer reset, early end, dropped session) is
+/// reopened at the current position, so the player only sees a short wait.
 class StreamRangeRandomAccessFile implements RandomAccessFile {
   StreamRangeRandomAccessFile({
     required int length,
@@ -23,6 +29,14 @@ class StreamRangeRandomAccessFile implements RandomAccessFile {
   }) : _length = length,
        _path = path,
        _openStream = openStream;
+
+  /// Waits before reopening a broken transfer. Received bytes start the list
+  /// over; without any progress the last error reaches the player.
+  static const _retryDelays = [
+    Duration(milliseconds: 200),
+    Duration(milliseconds: 800),
+    Duration(seconds: 2),
+  ];
 
   final int _length;
   final String _path;
@@ -33,6 +47,7 @@ class StreamRangeRandomAccessFile implements RandomAccessFile {
   Uint8List _buffered = Uint8List(0);
   int _bufferedOffset = 0;
   bool _closed = false;
+  int _failures = 0;
 
   void _check() {
     if (_closed) {
@@ -59,6 +74,22 @@ class StreamRangeRandomAccessFile implements RandomAccessFile {
       _openStream(_position, _length - 1),
     );
   }
+
+  /// False when the retries are used up or the reader was closed.
+  Future<bool> _waitToRetry() async {
+    if (_closed || _failures >= _retryDelays.length) return false;
+    await Future<void>.delayed(_retryDelays[_failures++]);
+    return !_closed;
+  }
+
+  /// Refusals (missing file, denied access, HTTP status) are final.
+  static bool _connectionLost(Object error) =>
+      error is! RangeStatusException &&
+      (error is IOException ||
+          error is TimeoutException ||
+          error is SftpAbortError ||
+          error is SSHStateError ||
+          error is SSHSocketError);
 
   @override
   Future<Uint8List> read(int count) async {
@@ -91,12 +122,22 @@ class StreamRangeRandomAccessFile implements RandomAccessFile {
         continue;
       }
       final it = _ensureStream();
-      if (!await it.moveNext()) {
+      final bool more;
+      try {
+        more = await it.moveNext();
+      } catch (error) {
         await _dropStream();
-        break;
+        if (!_connectionLost(error) || !await _waitToRetry()) rethrow;
+        continue;
+      }
+      if (!more) {
+        await _dropStream();
+        if (!await _waitToRetry()) break;
+        continue;
       }
       final chunk = it.current;
       if (chunk.isEmpty) continue;
+      _failures = 0;
       _buffered = chunk is Uint8List ? chunk : Uint8List.fromList(chunk);
       _bufferedOffset = 0;
     }
@@ -146,6 +187,11 @@ class StreamRangeRandomAccessFile implements RandomAccessFile {
       throw UnsupportedError('Read-only stream range reader');
 }
 
+/// The server answered a range request with a status that carries no media.
+class RangeStatusException extends HttpException {
+  const RangeStatusException(super.message, {super.uri});
+}
+
 /// Convenience factory for HTTP/HTTPS byte-range streams (DLNA, WebDAV, etc.).
 StreamRangeRandomAccessFile httpRangeRandomAccessFile({
   required HttpClient client,
@@ -166,7 +212,7 @@ StreamRangeRandomAccessFile httpRangeRandomAccessFile({
     if (res.statusCode != HttpStatus.partialContent &&
         !(res.statusCode == HttpStatus.ok && start == 0)) {
       await res.drain<void>().catchError((Object _) {});
-      throw HttpException(
+      throw RangeStatusException(
         'Unexpected HTTP ${res.statusCode} for range at $start',
         uri: uri,
       );

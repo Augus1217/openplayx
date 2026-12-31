@@ -777,12 +777,18 @@ class FtpConnection {
     return FtpReply(code, text.toString());
   }
 
-  Future<FtpReply> command(String command) {
+  Future<FtpReply> command(String command) async {
     if (command.contains('\r') || command.contains('\n')) {
       throw PluginException('invalidInput', appStrings.errPathChars);
     }
     _socket.write('$command\r\n');
-    return _read();
+    final reply = await _read();
+    // 421: the server closes this connection (idle timeout, too many users).
+    // 425/426: the data connection failed. None of them is about the file.
+    if (const {421, 425, 426}.contains(reply.code)) {
+      throw SocketException('FTP connection lost (${reply.code})');
+    }
+    return reply;
   }
 
   Future<Socket> _passive() async {
@@ -967,16 +973,24 @@ class FtpPlugin extends RemoteFilePlugin {
   Future<FtpConnection>? _control;
   Future<void> _queue = Future.value();
 
+  /// A failed attempt is not kept: the next request connects again.
+  Future<FtpConnection> _openControl() async {
+    final pending = _control ??= FtpConnection.connect(config, _password);
+    try {
+      return await pending;
+    } catch (_) {
+      if (identical(_control, pending)) _control = null;
+      rethrow;
+    }
+  }
+
   /// One control connection for listings and SIZE probes, used by one request
   /// at a time. When a reused idle control connection has been closed by the
   /// server, transparently reconnect and retry once instead of failing fast.
   Future<T> _withControl<T>(Future<T> Function(FtpConnection) action) {
     final result = _queue.then((_) async {
       final reused = _control != null;
-      final connection = await (_control ??= FtpConnection.connect(
-        config,
-        _password,
-      ));
+      final connection = await _openControl();
       try {
         return await action(connection);
       } catch (error) {
@@ -986,10 +1000,7 @@ class FtpPlugin extends RemoteFilePlugin {
             reused &&
             (error is! PluginException || error.code == 'networkUnavailable');
         if (!retryable) rethrow;
-        final fresh = await (_control = FtpConnection.connect(
-          config,
-          _password,
-        ));
+        final fresh = await _openControl();
         try {
           return await action(fresh);
         } catch (_) {
@@ -1007,8 +1018,25 @@ class FtpPlugin extends RemoteFilePlugin {
   Future<List<RemoteFile>> list(String path) =>
       _withControl((c) => c.list(path));
 
-  /// Each range request gets its own connection, so seeking restarts the
-  /// transfer at the requested offset.
+  /// Each transfer gets its own connection, so seeking restarts it at the
+  /// requested offset.
+  Stream<List<int>> _transfer(String path, int start) async* {
+    final FtpConnection connection;
+    try {
+      connection = await FtpConnection.connect(config, _password);
+    } on PluginException catch (error) {
+      // A server at its connection limit accepts again once it has noticed
+      // that the broken transfer is gone.
+      if (error.code != 'networkUnavailable') rethrow;
+      throw SocketException(error.message);
+    }
+    try {
+      yield* connection.retrieve(path, start);
+    } finally {
+      connection.close();
+    }
+  }
+
   @override
   Future<PlayableStream> open(String path, String name) async {
     final (length, mdtm) = await _withControl((c) async {
@@ -1021,6 +1049,11 @@ class FtpPlugin extends RemoteFilePlugin {
     if (length == null) {
       throw PluginException('unsupported', appStrings.errFtpNoSize);
     }
+    Future<RandomAccessFile> openSource() async => StreamRangeRandomAccessFile(
+      length: length,
+      path: path,
+      openStream: (start, _) => _transfer(path, start),
+    );
     if (_videoCache.enabled && length > 0 && mdtm != null) {
       VideoCacheFile? disk;
       try {
@@ -1039,37 +1072,14 @@ class FtpPlugin extends RemoteFilePlugin {
           config: config,
           length: length,
           filename: name,
-          openSource: () => Future.value(
-            StreamRangeRandomAccessFile(
-              length: length,
-              path: path,
-              openStream: (start, end) async* {
-                final connection = await FtpConnection.connect(
-                  config,
-                  _password,
-                );
-                try {
-                  yield* connection.retrieve(path, start);
-                } finally {
-                  connection.close();
-                }
-              },
-            ),
-          ),
+          openSource: openSource,
         );
       }
     }
-    return StreamGateway.ranged(
+    return StreamGateway.randomAccess(
       length: length,
       filename: name,
-      read: (start, end) async* {
-        final connection = await FtpConnection.connect(config, _password);
-        try {
-          yield* connection.retrieve(path, start);
-        } finally {
-          connection.close();
-        }
-      },
+      open: openSource,
     );
   }
 
@@ -1151,6 +1161,15 @@ class SftpPlugin extends RemoteFilePlugin with RemoteWriteFiles {
   }
 
   Future<SftpClient> _sftp() async {
+    final current = _session;
+    if (current != null) {
+      try {
+        final closed = (await current).$1.isClosed;
+        if (closed && identical(_session, current)) _dropSession();
+      } catch (_) {
+        // A failed connection attempt has already been forgotten.
+      }
+    }
     final session = await (_session ??= _connect().catchError((Object error) {
       _session = null;
       throw error;
@@ -1274,6 +1293,27 @@ class SftpPlugin extends RemoteFilePlugin with RemoteWriteFiles {
       throw PluginException('notFound', appStrings.errSftpPlay);
     }
     final length = attr.size!;
+    Future<RandomAccessFile> openSource() async => StreamRangeRandomAccessFile(
+      length: length,
+      path: path,
+      openStream: (start, end) async* {
+        final file = await (await _sftp()).open(path);
+        try {
+          // 32 KiB x 64 requests = 2 MiB in flight, the SSH channel window:
+          // ~70 Mbps over a 230 ms Relay path instead of ~36 with the 16 KiB
+          // default. 32 KiB is the read size SFTP servers must support;
+          // dartssh2 does not tolerate short reads before EOF.
+          yield* file.read(
+            offset: start,
+            length: end - start + 1,
+            chunkSize: sftpReadChunk,
+            maxPendingRequests: sftpReadsInFlight,
+          );
+        } finally {
+          await file.close();
+        }
+      },
+    );
     final mtime = attr.modifyTime;
     if (_videoCache.enabled && length > 0 && mtime != null) {
       VideoCacheFile? disk;
@@ -1293,48 +1333,14 @@ class SftpPlugin extends RemoteFilePlugin with RemoteWriteFiles {
           config: config,
           length: length,
           filename: name,
-          openSource: () => Future.value(
-            StreamRangeRandomAccessFile(
-              length: length,
-              path: path,
-              openStream: (start, end) async* {
-                final file = await (await _sftp()).open(path);
-                try {
-                  yield* file.read(
-                    offset: start,
-                    length: end - start + 1,
-                    chunkSize: sftpReadChunk,
-                    maxPendingRequests: sftpReadsInFlight,
-                  );
-                } finally {
-                  await file.close();
-                }
-              },
-            ),
-          ),
+          openSource: openSource,
         );
       }
     }
-    return StreamGateway.ranged(
+    return StreamGateway.randomAccess(
       length: length,
       filename: name,
-      read: (start, end) async* {
-        final file = await (await _sftp()).open(path);
-        try {
-          // 32 KiB x 64 requests = 2 MiB in flight, the SSH channel window:
-          // ~70 Mbps over a 230 ms Relay path instead of ~36 with the 16 KiB
-          // default. 32 KiB is the read size SFTP servers must support;
-          // dartssh2 does not tolerate short reads before EOF.
-          yield* file.read(
-            offset: start,
-            length: end - start + 1,
-            chunkSize: sftpReadChunk,
-            maxPendingRequests: sftpReadsInFlight,
-          );
-        } finally {
-          await file.close();
-        }
-      },
+      open: openSource,
     );
   }
 
