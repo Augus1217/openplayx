@@ -507,7 +507,15 @@ class PlayerController extends ChangeNotifier {
       });
     }
     disc.open(uri);
-    await backend.open(uri);
+    try {
+      await backend.open(uri);
+    } finally {
+      if (epoch == _mediaEpoch) _replacing = false;
+    }
+    if (_heldBack && !_disposed && epoch == _mediaEpoch) {
+      _heldBack = false;
+      onPlayback();
+    }
     if (!_disposed && epoch == _mediaEpoch) {
       _askFile = true;
       _readFileChapters(backend.value);
@@ -845,6 +853,11 @@ class PlayerController extends ChangeNotifier {
   /// Switches to a new media named [name]: saves and forgets the previous
   /// one, clears the error and every per-media state.
   Duration _lastPlayablePosition = Duration.zero;
+
+  /// The media before still plays while the one that goes on at a given
+  /// position opens. What it reports must not use up that position; whether
+  /// something was left out is in [_heldBack].
+  bool _replacing = false, _heldBack = false;
   Duration get lastPlayablePosition => _lastPlayablePosition;
 
   void beginMedia(
@@ -867,6 +880,8 @@ class PlayerController extends ChangeNotifier {
     history.finish();
     _lastPlayablePosition = retryPosition ?? Duration.zero;
     if (retryPosition != null) history.resumeRetryAt(retryPosition);
+    _replacing = retryPosition != null;
+    _heldBack = false;
     _resetFeatures();
     _set(_state.copyWith(name: () => name, error: () => null, remote: false));
   }
@@ -1063,7 +1078,8 @@ class PlayerController extends ChangeNotifier {
     // Resuming history consumes the progress update, not the status change.
     // A paused backend may emit no more events after this seek, so the view
     // and background/boost handling must still see this snapshot.
-    final resuming = history.onPlayback(snapshot);
+    if (_replacing) _heldBack = true;
+    final resuming = _replacing || history.onPlayback(snapshot);
     if (!resuming) {
       if (!history.resuming &&
           snapshot.canSeek &&

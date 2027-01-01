@@ -1443,7 +1443,8 @@ class JellyfinPlugin
         'UserId': config.userId,
         'MediaSourceId': sourceId,
         'EnableDirectPlay': !fallback,
-        'EnableDirectStream': true,
+        // Emby offers the unplayable original once more where it may.
+        'EnableDirectStream': !fallback,
         'EnableTranscoding': true,
         'AllowVideoStreamCopy': true,
         'AllowAudioStreamCopy': true,
@@ -1911,6 +1912,15 @@ class JellyfinPlugin
       http.close();
     }
   }
+}
+
+/// What Plex is told about one item. Streams of it share this while one takes
+/// over from another: "stopped" ends every conversion of the item for this
+/// device, also the one that plays by then.
+class _PlexWatching {
+  int streams = 0;
+  var position = Duration.zero, duration = Duration.zero;
+  bool reported = false;
 }
 
 class PlexPlugin
@@ -2442,6 +2452,9 @@ class PlexPlugin
 
   int _transcodeSeq = 0;
 
+  /// By rating key, while streams of the item are open.
+  final _watching = <String, _PlexWatching>{};
+
   PlayableStream _wrapPlexStream(
     PlayableStream opened, {
     required String ratingKey,
@@ -2455,8 +2468,9 @@ class PlexPlugin
   }) {
     // Plex keeps the resume point from timeline reports and marks the item
     // watched when it is scrobbled.
-    var position = Duration.zero, duration = Duration.zero;
-    var reported = false, scrobbled = false;
+    final watching = _watching[ratingKey] ??= _PlexWatching();
+    watching.streams++;
+    var scrobbled = false;
     Future<void> timeline(String state) => http.request(
       '/:/timeline',
       method: 'GET',
@@ -2464,8 +2478,8 @@ class PlexPlugin
         'ratingKey': ratingKey,
         'key': '/library/metadata/$ratingKey',
         'state': state,
-        'time': '${position.inMilliseconds}',
-        'duration': '${duration.inMilliseconds}',
+        'time': '${watching.position.inMilliseconds}',
+        'duration': '${watching.duration.inMilliseconds}',
       },
     );
     return PlayableStream(
@@ -2484,9 +2498,10 @@ class PlexPlugin
       watchState: file.watchState,
       progress: (at, length, {required paused, required completed}) async {
         if (file.timed) {
-          position = file.before + at;
-          duration = file.total ?? length;
-          reported = true;
+          watching
+            ..position = file.before + at
+            ..duration = file.total ?? length
+            ..reported = true;
           await timeline(paused ? 'paused' : 'playing');
         }
         if (completed && file.last && !scrobbled) {
@@ -2510,7 +2525,8 @@ class PlexPlugin
               await onStop();
             } catch (_) {}
           }
-          if (reported) {
+          if (--watching.streams == 0) _watching.remove(ratingKey);
+          if (watching.reported && watching.streams == 0) {
             try {
               await timeline('stopped');
             } catch (_) {}

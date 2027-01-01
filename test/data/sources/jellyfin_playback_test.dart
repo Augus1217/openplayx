@@ -149,7 +149,11 @@ void main() {
                 'SupportsDirectPlay': body['EnableDirectPlay'],
                 'SupportsTranscoding': transcodingUrl.isNotEmpty,
                 'TranscodingSubProtocol': 'http',
-                if (transcodingUrl.isNotEmpty) 'TranscodingUrl': transcodingUrl,
+                // Emby offers the original once more instead, when it may.
+                if (transcodingUrl.isNotEmpty &&
+                    (body['EnableDirectPlay'] == true ||
+                        body['EnableDirectStream'] == false))
+                  'TranscodingUrl': transcodingUrl,
                 'MediaStreams': [
                   {'Type': 'Audio'},
                 ],

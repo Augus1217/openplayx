@@ -97,6 +97,29 @@ void main() {
     at(50);
     expect(reports, hasLength(2));
   });
+  test('a stream that replaces another goes on where that one was', () async {
+    PlayableStream stream(String name) =>
+        PlayableStream(Uri.parse('http://localhost/$name'));
+    void at(int seconds) => backend.value = PlayerSnapshot(
+      status: PlaybackStatus.playing,
+      position: Duration(seconds: seconds),
+      duration: const Duration(minutes: 1),
+      canSeek: true,
+    );
+    controller.beginMedia('Test');
+    await controller.openSelection(SourceSelection('Test', stream('one')));
+    at(9);
+    controller.beginMedia('Test', retryPosition: const Duration(seconds: 9));
+    // The one before still plays and reports.
+    at(10);
+    expect(backend.seeks, isEmpty);
+    await controller.openSelection(SourceSelection('Test', stream('two')));
+    expect(backend.opened.last.path, '/two');
+    expect(backend.seeks, [const Duration(seconds: 9)]);
+    at(11);
+    expect(backend.seeks, hasLength(1));
+    await controller.releaseStream();
+  });
   test('chapters follow the stream that plays', () async {
     List<MediaChapter> chapters(String name) => [
       MediaChapter(Duration.zero, name),

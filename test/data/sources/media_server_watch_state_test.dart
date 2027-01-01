@@ -357,6 +357,32 @@ void main() {
       await expectLater(server.open(item), gone);
     });
 
+    test('a stream that took over is not stopped with the one before', () async {
+      server.answers[item] = _plexItem(
+        parts: [
+          {'key': '/library/parts/1/1/a.mkv'},
+        ],
+      );
+      server.answers['/video/:/transcode/universal/start.m3u8'] =
+          '#EXTM3U\n#EXTINF:2.0,\n0.ts\n';
+      List<(String?, String?)> told() => [
+        for (final call in server.calls)
+          if (call.$2 == '/:/timeline') (call.$3['state'], call.$3['time']),
+      ];
+      final direct = await server.open(item);
+      await direct.report(const Duration(seconds: 10), _minute);
+      final smaller = await direct.lighter!(720);
+      // Plex would end the conversion of the other one as well.
+      await direct.release();
+      expect(told(), [('playing', '10000')]);
+      await smaller.release();
+      expect(told(), [('playing', '10000'), ('stopped', '10000')]);
+
+      final again = await server.open(item);
+      await again.release();
+      expect(told(), hasLength(2), reason: 'nothing was watched');
+    });
+
     test('chapters survive a conversion', () async {
       server.answers[item] = _plexItem(
         parts: [
