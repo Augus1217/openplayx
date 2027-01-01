@@ -39,6 +39,7 @@ import 'package:openplayx_playback/playback.dart';
 import '../support/fake_sources.dart';
 import 'player/player_page_test.dart' show FakeBackend;
 import '../support/library_test_helpers.dart';
+import '../support/shown_controls.dart';
 
 class ShellSources extends Sources {
   int releases = 0;
@@ -289,9 +290,7 @@ void main() {
     );
   });
 
-  testWidgets('Windows search returns to the Home context', (
-    tester,
-  ) async {
+  testWidgets('Windows search returns to the Home context', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(1024, 600);
@@ -563,7 +562,7 @@ void main() {
       final player = tester.state<PlayerPageState>(
         find.byType(PlayerPage, skipOffstage: false),
       );
-      await player.openFile();
+      await player.openFileShown();
       await tester.pumpAndSettle();
 
       final ai = find.byIcon(AppIcons.assistant);
@@ -680,11 +679,11 @@ void main() {
         final player = tester.state<PlayerPageState>(
           find.byType(PlayerPage, skipOffstage: false),
         );
-        final opening = player.openFile();
+        final opening = player.openFileShown();
         await tester.pump();
         expect(find.byType(HomePage), findsOneWidget);
         expect(find.byTooltip('返回'), findsNothing);
-        await player.openFile();
+        await player.openFileShown();
         await tester.pump();
         expect(pickerCalls, 1);
         selection.complete(
@@ -968,6 +967,8 @@ void main() {
         canSeek: true,
       );
       await tester.pump();
+      tester.state<PlayerPageState>(find.byType(PlayerPage)).showControls();
+      await tester.pumpAndSettle();
       if (systemBack) {
         // Back during a drag of the seek bar only drops the preview.
         final seeks = backend.seeks.length;

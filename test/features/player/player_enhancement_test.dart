@@ -14,11 +14,12 @@ import 'package:openplayx_playback/playback.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import '../../support/player_harness.dart';
+import '../../support/shown_controls.dart';
 
 void main() {
   testWidgets('is off until chosen in the settings', (tester) async {
     final h = await PlayerHarness.open(tester, AppInteraction.desktop);
-    await h.page.playSelection(
+    await h.page.playSelectionShown(
       SourceSelection('film.mkv', PlayableStream(Uri.file('/film.mkv'))),
     );
     await tester.pump(const Duration(milliseconds: 700));
@@ -59,7 +60,7 @@ void main() {
         platform: TargetPlatform.iOS,
         size: size,
       );
-      await h.page.playSelection(
+      await h.page.playSelectionShown(
         SourceSelection('film.mkv', PlayableStream(Uri.file('/film.mkv'))),
       );
       await tester.pump(const Duration(milliseconds: 700));
@@ -147,7 +148,7 @@ void main() {
 
     Future<PlayerHarness> open(WidgetTester tester) async {
       final h = await PlayerHarness.open(tester, AppInteraction.desktop);
-      await h.page.playSelection(
+      await h.page.playSelectionShown(
         SourceSelection('film.mkv', PlayableStream(Uri.file('/film.mkv'))),
       );
       await tester.pump(const Duration(milliseconds: 700));

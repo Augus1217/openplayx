@@ -11,6 +11,7 @@ import 'package:openplayx_playback/playback.dart';
 
 import '../../app_test_host.dart';
 import 'player_page_test.dart' show FakeBackend;
+import '../../support/shown_controls.dart';
 
 class ParityBackend extends FakeBackend {
   ParityBackend({this.optionalFeatures = true});
@@ -70,7 +71,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.state<PlayerPageState>(find.byType(PlayerPage)).openFile();
+    await tester
+        .state<PlayerPageState>(find.byType(PlayerPage))
+        .openFileShown();
     await tester.pumpAndSettle();
     expect(
       tester.getRect(find.byKey(const ValueKey('tv-player-more'))).right,
@@ -304,7 +307,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.state<PlayerPageState>(find.byType(PlayerPage)).openFile();
+      await tester
+          .state<PlayerPageState>(find.byType(PlayerPage))
+          .openFileShown();
       await tester.pumpAndSettle();
       final l = AppLocalizations.of(tester.element(find.byType(PlayerPage)));
       await tester.tap(find.byTooltip(l.plSettingsAndEffects));

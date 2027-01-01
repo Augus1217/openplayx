@@ -15,6 +15,7 @@ import 'package:openplayx_playback/playback.dart';
 
 import '../../support/player_harness.dart';
 import '../../support/series_library.dart';
+import '../../support/shown_controls.dart';
 
 const _enter = LogicalKeyboardKey.enter;
 const _escape = LogicalKeyboardKey.escape;
@@ -615,7 +616,7 @@ void main() {
         return Future.value();
       },
     );
-    await h.page.playSelection(
+    await h.page.playSelectionShown(
       SourceSelection(
         's1e2.mkv',
         PlayableStream(Uri.https('media.example.test', '/e2')),

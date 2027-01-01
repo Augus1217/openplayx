@@ -8,6 +8,7 @@ import 'package:openplayx/presentation/player/player_page.dart';
 import 'package:openplayx_playback/playback.dart';
 
 import 'player_page_test.dart' show FakeBackend;
+import '../../support/shown_controls.dart';
 
 Future<FakeBackend> openPlayer(WidgetTester tester) async {
   final backend = FakeBackend();
@@ -21,7 +22,7 @@ Future<FakeBackend> openPlayer(WidgetTester tester) async {
     ),
   );
   await tester.pumpAndSettle();
-  await tester.state<PlayerPageState>(find.byType(PlayerPage)).openFile();
+  await tester.state<PlayerPageState>(find.byType(PlayerPage)).openFileShown();
   await tester.pumpAndSettle();
   return backend;
 }

@@ -14,6 +14,7 @@ import 'package:openplayx_playback/playback.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../support/player_harness.dart';
+import '../../support/shown_controls.dart';
 
 /// Media with a source, which can be tried again.
 final _failing = SourceSelection(
@@ -475,7 +476,7 @@ void main() {
       testWidgets('the error card (${interaction.name})', (tester) async {
         final h = await _open(tester, interaction);
         h.backend.fail = true;
-        await h.page.playSelection(_failing);
+        await h.page.playSelectionShown(_failing);
         await tester.pumpAndSettle();
         for (final key in ['player-retry', 'player-error-back']) {
           final button = find.byKey(ValueKey(key));

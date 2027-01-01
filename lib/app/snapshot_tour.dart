@@ -44,7 +44,7 @@ import '../presentation/shared/adaptive/snapshot_navigation.dart';
 /// Automatic discovery reports page links and tab switches via
 /// `OPX_SNAPSHOT_TRANSITION` with `from`, `to`, and `kind`.
 /// `holdPlayerOpen` keeps the player in its loading state and
-/// `pinPlayerControls` stops its controls from auto-hiding. `spaceOverride`
+/// `pinPlayerControls` shows its controls and stops them from auto-hiding. `spaceOverride`
 /// substitutes Space display values (see [SpaceModel.debugDisplayOverride]);
 /// `{}` clears them. `tapKeyPrefix` taps the first visible control whose key
 /// starts with the prefix (rows keyed by a server-made id). `prepareMedia`
@@ -65,7 +65,6 @@ abstract final class SnapshotTour {
   static bool get requested => snapshotTourRequested;
 
   static Completer<void>? _openHold;
-  static bool _pinControls = false;
   static bool discovering = false;
 
   /// The player awaits this after it starts opening a title, so the tour can
@@ -77,8 +76,9 @@ abstract final class SnapshotTour {
     return hold.future.timeout(const Duration(minutes: 1), onTimeout: () {});
   }
 
-  /// While set, the player never auto-hides its controls.
-  static bool get pinPlayerControls => _pinControls;
+  /// While set, the player shows its controls and never auto-hides them.
+  static final pinnedControls = ValueNotifier(false);
+  static bool get pinPlayerControls => pinnedControls.value;
 
   static void _releaseOpenHold() {
     _openHold?.complete();
@@ -176,16 +176,16 @@ class _TourRunner {
     }
     if (plan['discover'] == true) {
       SnapshotTour.discovering = true;
-      SnapshotTour._pinControls = true;
+      SnapshotTour.pinnedControls.value = true;
       try {
         await _discoverPages();
       } finally {
         SnapshotTour.discovering = false;
-        SnapshotTour._pinControls = false;
+        SnapshotTour.pinnedControls.value = false;
       }
     }
     SnapshotTour._releaseOpenHold();
-    SnapshotTour._pinControls = false;
+    SnapshotTour.pinnedControls.value = false;
     SpaceModel.debugDisplayOverride.value = const {};
     SnapshotTour._emit('${SnapshotTour.marker}_DONE', {'shots': _seq});
   }
@@ -522,7 +522,7 @@ class _TourRunner {
         SnapshotTour._releaseOpenHold();
       }
     } else if (step['pinPlayerControls'] case final bool pin) {
-      SnapshotTour._pinControls = pin;
+      SnapshotTour.pinnedControls.value = pin;
     } else if (step['prepareMedia'] == true) {
       await _prepareMedia();
     } else if (step['waitMs'] case final num ms) {

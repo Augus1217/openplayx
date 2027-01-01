@@ -12,6 +12,8 @@ import 'package:openplayx/presentation/player/player_page.dart';
 import 'package:openplayx/presentation/player/state/player_prefs.dart';
 import 'package:openplayx_playback/playback.dart';
 
+import '../../support/shown_controls.dart';
+
 class RetrySources extends SourceManager {
   final resolved = <ResourceRef>[];
 
@@ -159,11 +161,15 @@ void main() {
             .onPressed,
         isNull,
       );
-      await tester.state<PlayerPageState>(find.byType(PlayerPage)).openFile();
+      await tester
+          .state<PlayerPageState>(find.byType(PlayerPage))
+          .openFileShown();
       await tester.pumpAndSettle();
       expect(backend.opened, [Uri.file('/demo.mp4')]);
       expect(find.text('demo.mp4'), findsOneWidget);
-      await tester.state<PlayerPageState>(find.byType(PlayerPage)).openFile();
+      await tester
+          .state<PlayerPageState>(find.byType(PlayerPage))
+          .openFileShown();
       await tester.pumpAndSettle();
       expect(backend.opened.length, 1);
       expect(backend.value.status, PlaybackStatus.playing);
@@ -193,7 +199,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.state<PlayerPageState>(find.byType(PlayerPage)).openFile();
+      await tester
+          .state<PlayerPageState>(find.byType(PlayerPage))
+          .openFileShown();
       await tester.pumpAndSettle();
       expect(find.text('播放失败，请重新打开。'), findsOneWidget);
       expect(find.byKey(const Key('player-control-bar')), findsNothing);
@@ -238,7 +246,7 @@ void main() {
     const ref = ResourceRef('nas', '/demo.mp4');
     await tester
         .state<PlayerPageState>(find.byType(PlayerPage))
-        .playSelection(
+        .playSelectionShown(
           SourceSelection(
             'Demo',
             PlayableStream(
@@ -284,7 +292,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.state<PlayerPageState>(find.byType(PlayerPage)).openFile();
+    await tester
+        .state<PlayerPageState>(find.byType(PlayerPage))
+        .openFileShown();
     await tester.pumpAndSettle();
     final gesture = await tester.startGesture(
       tester.getCenter(find.byKey(const Key('playback-progress'))),
@@ -312,7 +322,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.state<PlayerPageState>(find.byType(PlayerPage)).openFile();
+    await tester
+        .state<PlayerPageState>(find.byType(PlayerPage))
+        .openFileShown();
     await tester.pumpAndSettle();
   }
 
@@ -798,7 +810,7 @@ void main() {
     addTearDown(() => RemoteTransport.selectedPaths.remove('remote-src'));
     await tester
         .state<PlayerPageState>(find.byType(PlayerPage))
-        .playSelection(
+        .playSelectionShown(
           SourceSelection(
             'movie.mkv',
             PlayableStream(Uri.parse('http://127.0.0.1:1/movie.mkv')),

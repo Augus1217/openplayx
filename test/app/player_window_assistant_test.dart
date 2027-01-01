@@ -11,6 +11,8 @@ import 'package:openplayx/core/capabilities/source_capability.dart';
 import '../app_test_host.dart';
 import '../features/player/player_page_test.dart' show FakeBackend;
 
+import 'package:openplayx/presentation/player/player_page.dart';
+
 const _native = MethodChannel('mixin.one/desktop_multi_window');
 const _ipc = MethodChannel('mixin.one/desktop_multi_window/channels');
 const _chrome = MethodChannel('openplayx/window_chrome');
@@ -97,6 +99,8 @@ void main() {
         ),
       ),
     );
+    await tester.pumpAndSettle();
+    tester.state<PlayerPageState>(find.byType(PlayerPage)).showControls();
     await tester.pumpAndSettle();
   }
 

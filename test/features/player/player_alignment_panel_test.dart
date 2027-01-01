@@ -6,6 +6,7 @@ import 'package:openplayx/data/files/local_media_picker.dart';
 import 'package:openplayx/presentation/player/player_page.dart';
 
 import 'subtitle_alignment_controller_test.dart' show Backend;
+import '../../support/shown_controls.dart';
 
 void main() {
   for (final layout in [
@@ -34,7 +35,9 @@ void main() {
             ),
           ),
         );
-        await tester.state<PlayerPageState>(find.byType(PlayerPage)).openFile();
+        await tester
+            .state<PlayerPageState>(find.byType(PlayerPage))
+            .openFileShown();
         await tester.pumpAndSettle();
         final mobile = layout.$1 != TargetPlatform.macOS;
         if (mobile) {

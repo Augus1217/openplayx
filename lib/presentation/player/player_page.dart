@@ -561,7 +561,17 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   late final controlsVisibility =
       widget.controlsVisibility ?? ValueNotifier(true);
   bool get _controlsVisible => controlsVisibility.value;
-  set _controlsVisible(bool value) => controlsVisibility.value = value;
+  set _controlsVisible(bool value) {
+    controlsVisibility.value = value;
+    if (value) _openedBare = false;
+  }
+
+  /// The controls were hidden for media that opens, which is not a fade: the
+  /// player would begin with a glimpse of them.
+  bool _openedBare = false;
+  Duration get _controlsFade => _openedBare
+      ? Duration.zero
+      : AppMotion.duration(context, AppMotion.controls);
   bool _pointerDown = false;
 
   /// Desktop: the last press came while another pointer was down.
@@ -1694,8 +1704,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
           }
         }
         _syncAutoEnter();
-        if (mounted) setState(() => _controlsVisible = true);
-        _scheduleHide();
+        _statusControls();
         // Paused and ended media offer their play button, a failure its card.
         if (_television &&
             (_playerFocus.hasPrimaryFocus || _hasPlaybackError)) {
@@ -1730,6 +1739,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       _player.disc,
     ])..addListener(_rebuild);
     _pip.addListener(_pipChanged);
+    SnapshotTour.pinnedControls.addListener(_controlsPinned);
     unawaited(_pip.initialize());
     // tvOS reports as iOS but has no orientation channel; a failed listen is
     // reported as an uncaught FlutterError, not through onError.
@@ -1908,7 +1918,6 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     await _tools.speedCommands;
     if (!mounted) return;
     _hideTimer?.cancel();
-    setState(() => _controlsVisible = true);
     _player.setBusy(true);
     try {
       final media = droppedMedia ?? await widget.pickMedia();
@@ -1928,7 +1937,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     } finally {
       if (mounted) {
         _player.setBusy(false);
-        _scheduleHide();
+        _statusControls();
       }
     }
   }
@@ -1939,6 +1948,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
         : null;
     _player.beginMedia(media.name, retryPosition: retryPosition);
     setState(_resetMediaState);
+    _hideForOpening();
     await _player.openLocal(media);
   }
 
@@ -1997,7 +2007,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
         .whenComplete(() {
           if (mounted) {
             _player.setBusy(false);
-            _scheduleHide();
+            _statusControls();
           }
         });
   }
@@ -2158,12 +2168,13 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
         _displayTitle = null;
         _resetMediaState();
       });
+      _hideForOpening();
       if (SnapshotTour.requested) await SnapshotTour.playerOpenHold();
       await _player.openSelection(selection);
     } finally {
       if (mounted) {
         _player.setBusy(false);
-        _scheduleHide();
+        _statusControls();
       }
     }
   }
@@ -2190,6 +2201,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     _tvJustHidden?.cancel();
     _osd.dispose();
     _pip.removeListener(_pipChanged);
+    SnapshotTour.pinnedControls.removeListener(_controlsPinned);
     _pip.dispose();
     unawaited(_deviceOrientationSubscription?.cancel());
     if (widget.active) _exitImmersive();
@@ -2310,6 +2322,49 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       setState(() => _controlsVisible = false);
       if (_television) _tvControlsTimedOut();
     });
+  }
+
+  void _controlsPinned() =>
+      SnapshotTour.pinPlayerControls ? _showControls() : _scheduleHide();
+
+  /// Shows the controls when playback stops: paused, at its end or with an
+  /// error. Neither its start nor its return after buffering does, so that the
+  /// viewer sees the picture alone until they ask for the controls.
+  void _statusControls() {
+    if (!mounted) return;
+    final stopped = switch (_backend.value.status) {
+      PlaybackStatus.opening || PlaybackStatus.playing => _error != null,
+      // Media that is being opened may report these on its way.
+      _ => !_busy,
+    };
+    if (stopped) setState(() => _controlsVisible = true);
+    _scheduleHide();
+  }
+
+  /// What a tap, the mouse or the remote does.
+  @visibleForTesting
+  void showControls() =>
+      _television ? _tvShowControls(navigating: false) : _showControls();
+
+  /// Media opens without the controls, unless the viewer is using them.
+  void _hideForOpening() {
+    if (!_controlsVisible ||
+        _name == null ||
+        _screenReader ||
+        SnapshotTour.pinPlayerControls ||
+        _hoveringControls ||
+        _desktopChrome.hovered.isNotEmpty ||
+        !_television && _desktopChrome.focused.isNotEmpty ||
+        _openPanels > 0 ||
+        _menuOpen) {
+      return;
+    }
+    _hideTimer?.cancel();
+    setState(() {
+      _controlsVisible = false;
+      _openedBare = true;
+    });
+    if (_television) _tvControlsTimedOut();
   }
 
   void _showControls() {
@@ -2478,7 +2533,7 @@ class PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
             excluding: !_controlsVisible,
             child: AnimatedOpacity(
               opacity: _controlsVisible ? 1 : 0,
-              duration: AppMotion.duration(context, AppMotion.controls),
+              duration: _controlsFade,
               child: layer == ChromeLayer.center ? child : _discBehind(child),
             ),
           ),

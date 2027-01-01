@@ -11,6 +11,7 @@ import 'package:openplayx/presentation/shared/adaptive/app_experience.dart';
 import 'package:openplayx_playback/playback.dart';
 
 import '../../support/player_harness.dart';
+import '../../support/shown_controls.dart';
 
 const _up = Offset(0, -40), _down = Offset(0, 40);
 const _start = Duration(minutes: 2);
@@ -552,7 +553,7 @@ void main() {
       await fingers.moveBy(const Offset(50, 0));
       await tester.pump();
       expect(h.backend.seeks, [_s(123)]);
-      await h.page.playSelection(h.nextSelection());
+      await h.page.playSelectionShown(h.nextSelection());
       await tester.pump(_ms(20));
       await fingers.moveBy(const Offset(100, 0));
       await tester.pump(_ms(20));

@@ -16,6 +16,7 @@ import 'package:sqlite3/sqlite3.dart';
 import '../../app_test_host.dart';
 import '../../support/fake_sources.dart';
 import 'player_page_test.dart' show FakeBackend;
+import '../../support/shown_controls.dart';
 
 class _VideoProbe extends StatefulWidget {
   const _VideoProbe();
@@ -81,7 +82,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.state<PlayerPageState>(find.byType(PlayerPage)).openFile();
+    await tester
+        .state<PlayerPageState>(find.byType(PlayerPage))
+        .openFileShown();
     await tester.pumpAndSettle();
     return backend;
   }
@@ -366,6 +369,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byTooltip('画中画').hitTestable(), findsNothing);
     await tester.tap(find.byKey(const ValueKey('home-open-local-file')));
+    await tester.pumpAndSettle();
+    tester.state<PlayerPageState>(find.byType(PlayerPage)).showControls();
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('画中画'));
     if (leaving) await tester.tap(find.byTooltip('返回'));

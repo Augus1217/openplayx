@@ -368,7 +368,7 @@ extension _DesktopPlayer on PlayerPageState {
           excluding: !visible,
           child: AnimatedOpacity(
             opacity: visible ? 1 : 0,
-            duration: AppMotion.duration(context, AppMotion.controls),
+            duration: _controlsFade,
             child: layer == ChromeLayer.center ? child : _discBehind(child),
           ),
         ),
@@ -387,7 +387,7 @@ extension _DesktopPlayer on PlayerPageState {
       child: ExcludeSemantics(
         child: AnimatedOpacity(
           opacity: _desktopLayers.contains(ChromeLayer.bottom) ? 0 : 1,
-          duration: AppMotion.duration(context, AppMotion.controls),
+          duration: _controlsFade,
           child: ValueListenableBuilder<PlayerSnapshot>(
             valueListenable: _backend,
             builder: (context, value, _) {

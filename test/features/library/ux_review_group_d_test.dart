@@ -29,6 +29,7 @@ import '../../app_test_host.dart';
 import '../../support/fake_sources.dart';
 import '../../support/library_test_helpers.dart';
 import '../player/player_page_test.dart' show FakeBackend;
+import '../../support/shown_controls.dart';
 
 class _TrackBackend extends FakeBackend {
   _TrackBackend({
@@ -560,7 +561,7 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        await tester.state<PlayerPageState>(find.byType(PlayerPage)).openFile();
+        await tester.state<PlayerPageState>(find.byType(PlayerPage)).openFileShown();
         await tester.pumpAndSettle();
 
         final l = AppLocalizations.of(tester.element(find.byType(PlayerPage)));

@@ -21,6 +21,7 @@ import 'package:sqlite3/sqlite3.dart';
 
 import '../../support/player_harness.dart';
 import '../../support/tv_remote_audit.dart';
+import '../../support/shown_controls.dart';
 
 const _left = LogicalKeyboardKey.arrowLeft;
 const _right = LogicalKeyboardKey.arrowRight;
@@ -643,7 +644,7 @@ void main() {
             .save(ref, const [SkipSegment('intro', 100000, 200000, 1)]);
       });
       final h = await _player(tester);
-      await h.page.playSelection(
+      await h.page.playSelectionShown(
         SourceSelection(
           'episode',
           PlayableStream(Uri.https('media.example.test', '/episode')),

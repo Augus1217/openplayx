@@ -8,13 +8,14 @@ import 'package:openplayx/presentation/shared/foundations/icons/app_icons.dart';
 import 'package:openplayx_playback/playback.dart';
 
 import '../../support/player_harness.dart';
+import '../../support/shown_controls.dart';
 
 void main() {
   testWidgets('switches volume leveling live from playback settings menu', (
     tester,
   ) async {
     final h = await PlayerHarness.open(tester, AppInteraction.desktop);
-    await h.page.playSelection(
+    await h.page.playSelectionShown(
       SourceSelection('film.mkv', PlayableStream(Uri.file('/film.mkv'))),
     );
     await tester.pump(const Duration(milliseconds: 700));
@@ -61,7 +62,7 @@ void main() {
   ) async {
     final h = await PlayerHarness.open(tester, AppInteraction.desktop);
     h.backend.volumeLevelingSupported = false;
-    await h.page.playSelection(
+    await h.page.playSelectionShown(
       SourceSelection('film.mkv', PlayableStream(Uri.file('/film.mkv'))),
     );
     await tester.pump(const Duration(milliseconds: 700));

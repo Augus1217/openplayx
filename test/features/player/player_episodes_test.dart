@@ -14,6 +14,7 @@ import 'package:openplayx_playback/playback.dart';
 
 import '../../support/player_harness.dart';
 import '../../support/series_library.dart';
+import '../../support/shown_controls.dart';
 
 const _n = LogicalKeyboardKey.keyN;
 const _p = LogicalKeyboardKey.keyP;
@@ -54,7 +55,7 @@ class _Series {
     );
     series = _Series(h, library);
     addTearDown(library.service.close);
-    await h.page.playSelection(series.selection(episode));
+    await h.page.playSelectionShown(series.selection(episode));
     await series.settle();
     return series;
   }
@@ -253,7 +254,7 @@ void main() {
       await tester.pump();
       final late = s._replies.single;
       if (stop) await s.h.page.stopPlayback();
-      await s.h.page.playSelection(s.selection(1));
+      await s.h.page.playSelectionShown(s.selection(1));
       await s.settle();
       await s.h.press(_n);
       await tester.pump();
@@ -473,15 +474,15 @@ void main() {
       expect(s.requests, hasLength(1));
       await s.reply(2);
       expect(s.opened, '/e2');
-      expect(focused(), startsWith('tv-player-'));
+      // The next episode begins with the picture alone.
+      expect(s.h.page.tvInputMode, TvInputMode.viewing);
       await press(s.h, LogicalKeyboardKey.mediaTrackNext);
       expect(s.requests, hasLength(2));
       await s.reply(3);
       expect(s.opened, '/e3');
-      // Nothing after the last one; the focus stays on a working control.
+      // Nothing after the last one; the remote keeps working.
       await press(s.h, LogicalKeyboardKey.mediaTrackNext);
       expect(s.requests, hasLength(2));
-      expect(focused(), startsWith('tv-player-'));
       await press(s.h, LogicalKeyboardKey.mediaTrackPrevious);
       expect(s.requests.last.$1.id, '/show/s1e2.mkv');
       await s.end();

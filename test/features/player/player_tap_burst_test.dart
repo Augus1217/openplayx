@@ -10,6 +10,7 @@ import 'package:openplayx/presentation/shared/adaptive/app_experience.dart';
 import 'package:openplayx_playback/playback.dart';
 
 import '../../support/player_harness.dart';
+import '../../support/shown_controls.dart';
 
 /// Double tap and further single taps on one side of the phone player
 /// (OPX-09).
@@ -258,7 +259,7 @@ void main() {
       expect(find.byKey(const Key('panel-more')), findsNothing);
     });
     ends('other media', (h) async {
-      await h.page.playSelection(h.nextSelection());
+      await h.page.playSelectionShown(h.nextSelection());
       await h.tester.pump(_ms * 50);
       expect(h.tools.position, _s(120));
     });

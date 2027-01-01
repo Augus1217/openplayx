@@ -25,6 +25,7 @@ import '../app_test_host.dart';
 import '../support/fake_sources.dart';
 import '../support/library_test_helpers.dart';
 import 'player/player_page_test.dart' show FakeBackend;
+import '../support/shown_controls.dart';
 
 class TvPreviewPaths extends PathProviderPlatform {
   TvPreviewPaths(this.directory);
@@ -175,7 +176,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.state<PlayerPageState>(find.byType(PlayerPage)).openFile();
+      await tester
+          .state<PlayerPageState>(find.byType(PlayerPage))
+          .openFileShown();
       await tester.pumpAndSettle();
       void focus(String id) => tester
           .widget<TvAction>(find.byKey(ValueKey('tv-player-$id')))
@@ -427,6 +430,9 @@ void main() {
       await screenshot('tv-detail');
       await key(tester, LogicalKeyboardKey.select);
       expect(backend.opened, [Uri.parse('https://example.test/movie.mp4')]);
+      // The film starts alone; a key shows the controls.
+      expect(find.byKey(const ValueKey('tv-player-play')), findsNothing);
+      await key(tester, LogicalKeyboardKey.arrowDown);
       expect(find.byKey(const ValueKey('tv-player-play')), findsOneWidget);
       await screenshot('tv-player');
       await key(tester, LogicalKeyboardKey.escape);
@@ -439,8 +445,7 @@ void main() {
         2,
         reason: 'return restores detail play focus',
       );
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
+      // Without controls to hide, Back leaves at once.
       expect(find.byKey(const ValueKey('tv-player-play')), findsNothing);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();

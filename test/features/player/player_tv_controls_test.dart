@@ -23,6 +23,7 @@ import '../../support/fake_sources.dart';
 import '../../support/player_harness.dart';
 import '../../support/series_library.dart';
 import 'player_page_test.dart' show FakeBackend;
+import '../../support/shown_controls.dart';
 
 const _left = LogicalKeyboardKey.arrowLeft;
 const _right = LogicalKeyboardKey.arrowRight;
@@ -238,7 +239,7 @@ void main() {
         }) async => null,
         onAssistantPressed: () {},
       );
-      await h.page.playSelection(
+      await h.page.playSelectionShown(
         SourceSelection(
           'A very long episode title that needs all the room it can get.mkv',
           PlayableStream(Uri.https('media.example.test', '/e2')),
@@ -308,7 +309,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester
           .state<PlayerPageState>(find.byType(PlayerPage, skipOffstage: false))
-          .openFile();
+          .openFileShown();
       await tester.pumpAndSettle();
       expect(_assistant, findsOneWidget);
       tester.widget<TvAction>(_assistant).focusNode!.requestFocus();
@@ -395,7 +396,7 @@ void main() {
       expect(find.text('page'), findsOneWidget);
       // The episode ran out and another media failed meanwhile.
       h.backend.fail = true;
-      await player.playSelection(h.nextSelection());
+      await player.playSelectionShown(h.nextSelection());
       await tester.pumpAndSettle();
       Navigator.of(context).pop();
       await tester.pumpAndSettle();

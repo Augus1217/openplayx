@@ -25,6 +25,7 @@ import 'package:openplayx_playback/playback.dart';
 
 import '../app_test_host.dart';
 import '../features/player/player_page_test.dart' show FakeBackend;
+import 'shown_controls.dart';
 
 /// Shared player interaction test kit: [PlayerHarness] drives the real page,
 /// [ControllerHarness] the controllers alone. Both use a [ControlledBackend]
@@ -422,6 +423,10 @@ class ControlledBackend extends FakeBackend {
     videoOutput: value.videoOutput,
   );
 
+  /// Reported while media opens, before it plays once [openGate] is done.
+  List<PlaybackStatus> opening = const [];
+  Future<void>? openGate;
+
   @override
   Future<void> open(Uri uri) async {
     if (this.fail) throw StateError('test failure');
@@ -429,6 +434,10 @@ class ControlledBackend extends FakeBackend {
     session++;
     _displayed = 1;
     _log(InteractionEvent.open);
+    for (final status in opening) {
+      value = PlayerSnapshot(status: status);
+    }
+    await openGate;
     value = PlayerSnapshot(
       status: PlaybackStatus.playing,
       position: startPosition,
@@ -765,6 +774,9 @@ class PlayerHarness extends _Harness {
 
   static const _window = MethodChannel('openplayx/window-harness');
 
+  /// Whether the controls are asked for after media was opened.
+  bool showsControls = true;
+
   /// With [appearance] the player follows its settings instead of [prefs].
   static Future<PlayerHarness> open(
     WidgetTester tester,
@@ -783,6 +795,7 @@ class PlayerHarness extends _Harness {
     LibraryService? library,
     MediaSelector? selectMedia,
     VoidCallback? onAssistantPressed,
+    bool showsControls = true,
   }) async {
     final desktop = interaction == AppInteraction.desktop;
     debugDefaultTargetPlatformOverride =
@@ -805,6 +818,7 @@ class PlayerHarness extends _Harness {
       reportsFrames: reportsFrames,
     );
     final harness = PlayerHarness._(tester, log, backend)
+      ..showsControls = showsControls
       ..previews = previews
       ..chapters = chapters;
     final messenger = tester.binding.defaultBinaryMessenger;
@@ -859,7 +873,9 @@ class PlayerHarness extends _Harness {
 
   /// Switches to another media.
   Future<void> openNext() async {
-    await page.playSelection(nextSelection());
+    showsControls
+        ? await page.playSelectionShown(nextSelection())
+        : await page.playSelection(nextSelection());
     await tester.pumpAndSettle();
   }
 

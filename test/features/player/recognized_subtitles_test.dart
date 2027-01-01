@@ -21,6 +21,7 @@ import '../../app_test_host.dart';
 import '../../support/player_harness.dart';
 import '../../support/series_library.dart';
 import 'player_page_test.dart' show FakeBackend;
+import '../../support/shown_controls.dart';
 
 /// Fake player that accepts external subtitle files like libVLC: the added
 /// file becomes a new selectable track.
@@ -151,7 +152,7 @@ void main() {
         const PlayerSubtitleTrack(id: 1, name: 'SDH', language: 'eng'),
         for (var i = 2; i < 12; i++) PlayerSubtitleTrack(id: i, name: 'S$i'),
       ];
-    await h.page.playSelection(
+    await h.page.playSelectionShown(
       SourceSelection(
         's1e1.mkv',
         PlayableStream(Uri.https('media.example.test', '/e1')),
@@ -239,7 +240,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.state<PlayerPageState>(find.byType(PlayerPage)).openFile();
+      await tester
+          .state<PlayerPageState>(find.byType(PlayerPage))
+          .openFileShown();
       // Tracking resolves the local path with real file IO.
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 100)),
@@ -296,7 +299,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.state<PlayerPageState>(find.byType(PlayerPage)).openFile();
+    await tester
+        .state<PlayerPageState>(find.byType(PlayerPage))
+        .openFileShown();
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 100)),
     );
@@ -329,7 +334,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     final state = tester.state<PlayerPageState>(find.byType(PlayerPage));
-    await state.openFile();
+    await state.openFileShown();
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 100)),
     );
@@ -390,7 +395,7 @@ void main() {
     await tester.pumpAndSettle();
     final state = tester.state<PlayerPageState>(find.byType(PlayerPage));
     Future<void> open() async {
-      await state.openFile();
+      await state.openFileShown();
       // Tracking resolves the local path with real file IO.
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 100)),

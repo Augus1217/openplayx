@@ -11,6 +11,7 @@ import 'package:sqlite3/sqlite3.dart';
 import '../app_test_host.dart';
 import '../features/player/player_page_test.dart' show FakeBackend;
 import '../support/fake_sources.dart';
+import '../support/shown_controls.dart';
 
 void main() {
   for (final platform in [
@@ -53,7 +54,7 @@ void main() {
               .state<PlayerPageState>(
                 find.byType(PlayerPage, skipOffstage: false),
               )
-              .openFile();
+              .openFileShown();
           await tester.pumpAndSettle();
           await tester.tap(find.byTooltip('设置与效果'));
           await tester.pumpAndSettle();
@@ -133,7 +134,7 @@ void main() {
           final player = tester.state<PlayerPageState>(
             find.byType(PlayerPage, skipOffstage: false),
           );
-          await player.openFile();
+          await player.openFileShown();
           await tester.pumpAndSettle();
 
           final more = find.byTooltip('更多播放设置');

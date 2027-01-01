@@ -13,6 +13,7 @@ import 'package:openplayx/platform/window/window_fullscreen.dart';
 import 'package:openplayx_playback/playback.dart';
 
 import 'player_page_test.dart' show FakeBackend;
+import '../../support/shown_controls.dart';
 
 const _windowChannel = MethodChannel('openplayx/window-test');
 
@@ -58,7 +59,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.state<PlayerPageState>(find.byType(PlayerPage)).openFile();
+    await tester
+        .state<PlayerPageState>(find.byType(PlayerPage))
+        .openFileShown();
     await tester.pumpAndSettle();
     return backend;
   }
@@ -362,7 +365,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.state<PlayerPageState>(find.byType(PlayerPage)).openFile();
+    await tester
+        .state<PlayerPageState>(find.byType(PlayerPage))
+        .openFileShown();
     await tester.pumpAndSettle();
     final l = AppLocalizations.of(tester.element(find.byType(PlayerPage)));
     await tester.tap(find.byTooltip(l.plSettingsAndEffects));

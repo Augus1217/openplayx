@@ -33,6 +33,7 @@ import 'package:sqlite3/sqlite3.dart';
 
 import '../support/fake_sources.dart';
 import 'player/player_page_test.dart' show FakeBackend;
+import '../support/shown_controls.dart';
 
 class _NoopModel implements TextModelCapability {
   @override
@@ -279,7 +280,7 @@ void main() {
           ),
         );
         await tester.pump();
-        await playerKey.currentState!.openFile();
+        await playerKey.currentState!.openFileShown();
         await tester.pump(const Duration(milliseconds: 100));
 
         // Top bar tooltips are clear and accurate.
@@ -423,7 +424,7 @@ void main() {
           ),
         );
         await tester.pump();
-        await playerKey.currentState!.openFile();
+        await playerKey.currentState!.openFileShown();
         await tester.pumpAndSettle();
 
         expect(find.text('Network connection failed'), findsOneWidget);

@@ -11,6 +11,7 @@ import 'package:openplayx/presentation/shared/foundations/icons/app_icons.dart';
 import 'package:openplayx_playback/playback.dart';
 
 import '../../support/player_harness.dart';
+import '../../support/shown_controls.dart';
 
 const _menu = PlayerDiscTitle(id: 0, isMenu: true);
 const _film = PlayerDiscTitle(id: 1, duration: Duration(minutes: 10));
@@ -29,7 +30,7 @@ Future<PlayerHarness> _open(
     current: menu ? 0 : 1,
     menuActive: menu,
   );
-  await h.page.playSelection(
+  await h.page.playSelectionShown(
     SourceSelection(name, PlayableStream(Uri.file('/discs/$name'))),
   );
   await _poll(tester);

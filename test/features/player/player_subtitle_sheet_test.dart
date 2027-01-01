@@ -7,6 +7,7 @@ import 'package:openplayx/presentation/player/player_page.dart';
 import 'package:openplayx_playback/playback.dart';
 
 import 'player_page_test.dart' show FakeBackend;
+import '../../support/shown_controls.dart';
 
 class _SubtitleBackend extends FakeBackend {
   final added = <Uri>[];
@@ -60,7 +61,9 @@ void main() {
         ),
       ),
     );
-    await tester.state<PlayerPageState>(find.byType(PlayerPage)).openFile();
+    await tester
+        .state<PlayerPageState>(find.byType(PlayerPage))
+        .openFileShown();
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('More playback settings'));
     await tester.pumpAndSettle();

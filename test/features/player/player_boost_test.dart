@@ -14,6 +14,7 @@ import 'package:openplayx/presentation/shared/adaptive/app_experience.dart';
 import 'package:openplayx_playback/playback.dart';
 
 import '../../support/player_harness.dart';
+import '../../support/shown_controls.dart';
 
 const _ms = Duration(milliseconds: 1);
 const _ok = LogicalKeyboardKey.select;
@@ -337,7 +338,7 @@ void main() {
       final h = await _open(tester, _touch, speed: 1.5);
       h.backend.speedDelay = _ms * 300;
       final press = await h.hold();
-      final opening = h.page.playSelection(h.nextSelection());
+      final opening = h.page.playSelectionShown(h.nextSelection());
       for (var i = 0; i < 6; i++) {
         await tester.pump(_ms * 300);
       }
@@ -351,7 +352,7 @@ void main() {
       tester,
     ) async {
       final h = await _open(tester, _touch, speed: 1.5);
-      await h.page.playSelection(
+      await h.page.playSelectionShown(
         SourceSelection(
           'stream',
           PlayableStream(
@@ -382,7 +383,7 @@ void main() {
       h.backend.speedError = (_) => UnsupportedError('speed');
       await h.backend.stop();
       h.backend.report();
-      await h.page.playSelection(h.nextSelection());
+      await h.page.playSelectionShown(h.nextSelection());
       await tester.pump();
       expect(h.page.controller.state.error, isNull);
       expect(h.status, PlaybackStatus.playing);

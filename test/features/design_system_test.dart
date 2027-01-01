@@ -21,6 +21,7 @@ import 'player/player_page_test.dart' show FakeBackend;
 import 'package:openplayx/capabilities/library/library_service.dart';
 
 import 'sources/source_flow_test.dart' show MemorySources;
+import '../support/shown_controls.dart';
 
 void main() {
   test(
@@ -179,7 +180,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester
           .state<PlayerPageState>(find.byType(PlayerPage, skipOffstage: false))
-          .openFile();
+          .openFileShown();
       await tester.pumpAndSettle();
       final state = tester.state<PlayerPageState>(find.byType(PlayerPage));
       final before = backend.value;
