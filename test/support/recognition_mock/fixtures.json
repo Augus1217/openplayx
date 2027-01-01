@@ -225,8 +225,22 @@
   "[\"hasTitleMatch\",[{\"episodeTitle\":null,\"episodes\":[],\"extra\":false,\"kind\":\"movie\",\"original\":\"重名番.2024.mkv\",\"season\":null,\"tags\":[],\"title\":\"重名番\",\"year\":2024},[{\"fields\":{\"originalTitle\":\"重名番\",\"popularity\":100.0,\"ratings\":{\"bangumi\":{\"max\":10,\"value\":7.5,\"votes\":100}},\"year\":2024},\"title\":\"重名番\"},{\"fields\":{\"originalTitle\":\"重名番\",\"popularity\":95.0,\"ratings\":{\"bangumi\":{\"max\":10,\"value\":7.4,\"votes\":95}},\"year\":2024},\"title\":\"重名番\"}]]]": true,
   "[\"hostFolder\",\"/fixture/Show (2020)/Extras/Making Of.mkv\"]": "/fixture/Show (2020)",
   "[\"hostFolder\",\"/fixture/snapshot-media/Sample Film (2025)/Sample Film (2025).mp4\"]": "/fixture/snapshot-media/Sample Film (2025)",
+  "[\"hostFolder\",\"/fixture/snapshot-media/Sample Film 2 (2025)/Sample Film 2 (2025).mp4\"]": "/fixture/snapshot-media/Sample Film 2 (2025)",
+  "[\"hostFolder\",\"/fixture/snapshot-media/Sample Film 3 (2025)/Sample Film 3 (2025).mp4\"]": "/fixture/snapshot-media/Sample Film 3 (2025)",
+  "[\"hostFolder\",\"/fixture/snapshot-media/Sample Series (2025)/Season 01/Sample Series S01E01.mkv\"]": "/fixture/snapshot-media/Sample Series (2025)",
   "[\"hostFolder\",\"/fixture/snapshot-media/Sample Series (2025)/Season 01/Sample Series S01E01.mp4\"]": "/fixture/snapshot-media/Sample Series (2025)",
+  "[\"hostFolder\",\"/fixture/snapshot-media/Sample Series (2025)/Season 01/Sample Series S01E02.mkv\"]": "/fixture/snapshot-media/Sample Series (2025)",
   "[\"hostFolder\",\"/fixture/snapshot-media/Sample Series (2025)/Season 01/Sample Series S01E02.mp4\"]": "/fixture/snapshot-media/Sample Series (2025)",
+  "[\"hostFolder\",\"/fixture/snapshot-media/Sample Series (2025)/Season 01/Sample Series S01E03.mkv\"]": "/fixture/snapshot-media/Sample Series (2025)",
+  "[\"hostFolder\",\"/fixture/snapshot-media/Sample Series (2025)/Season 01/Sample Series S01E04.mkv\"]": "/fixture/snapshot-media/Sample Series (2025)",
+  "[\"hostFolder\",\"/fixture/snapshot-media/Sample Series (2025)/Season 01/Sample Series S01E05.mkv\"]": "/fixture/snapshot-media/Sample Series (2025)",
+  "[\"hostFolder\",\"/fixture/snapshot-media/Sample Series (2025)/Season 01/Sample Series S01E06.mkv\"]": "/fixture/snapshot-media/Sample Series (2025)",
+  "[\"hostFolder\",\"/fixture/snapshot-media/Sample Series (2025)/Season 01/Sample Series S01E07.mkv\"]": "/fixture/snapshot-media/Sample Series (2025)",
+  "[\"hostFolder\",\"/fixture/snapshot-media/Sample Series (2025)/Season 01/Sample Series S01E08.mkv\"]": "/fixture/snapshot-media/Sample Series (2025)",
+  "[\"hostFolder\",\"/fixture/snapshot-media/Sample Series (2025)/Season 01/Sample Series S01E09.mkv\"]": "/fixture/snapshot-media/Sample Series (2025)",
+  "[\"hostFolder\",\"/fixture/snapshot-media/Sample Series (2025)/Season 01/Sample Series S01E10.mkv\"]": "/fixture/snapshot-media/Sample Series (2025)",
+  "[\"hostFolder\",\"/fixture/snapshot-media/Sample Series (2025)/Season 01/Sample Series S01E11.mkv\"]": "/fixture/snapshot-media/Sample Series (2025)",
+  "[\"hostFolder\",\"/fixture/snapshot-media/Sample Series (2025)/Season 01/Sample Series S01E12.mkv\"]": "/fixture/snapshot-media/Sample Series (2025)",
   "[\"hostFolder\",\"/other/b.mkv\"]": null,
   "[\"hostFolder\",\"/pub/extra/Dune.mkv\"]": "/pub",
   "[\"hostFolder\",\"/torrents/Harbor Lights (2024)/Featurettes/Harbor Lights (2024) - Making Of.mkv\"]": "/torrents/Harbor Lights (2024)",
@@ -420,6 +434,18 @@
     "episodeTitle": null
   },
   "[\"parse\",[\"2.mkv\",null,null,\"/share/AB/2.mkv\"]]": {
+    "original": "2.mkv",
+    "title": "2",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"2.mkv\",null,null,\"/share/B/2.mkv\"]]": {
     "original": "2.mkv",
     "title": "2",
     "kind": "movie",
@@ -2264,6 +2290,54 @@
     "extra": true,
     "episodeTitle": null
   },
+  "[\"parse\",[\"Sample Film 2 (2025).mp4\",null,null,\"/fixture/snapshot-media/Sample Film 2 (2025)/Sample Film 2 (2025).mp4\"]]": {
+    "original": "Sample Film 2 (2025).mp4",
+    "title": "Sample Film 2",
+    "kind": "movie",
+    "year": 2025,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "year:2025",
+      "folder:Sample Film 2 (2025)",
+      "extra"
+    ],
+    "extra": true,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Sample Film 3 (2025).mp4\",null,null,\"/fixture/snapshot-media/Sample Film 3 (2025)/Sample Film 3 (2025).mp4\"]]": {
+    "original": "Sample Film 3 (2025).mp4",
+    "title": "Sample Film 3",
+    "kind": "movie",
+    "year": 2025,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "year:2025",
+      "folder:Sample Film 3 (2025)",
+      "extra"
+    ],
+    "extra": true,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Sample Series S01E01.mkv\",null,null,\"/fixture/snapshot-media/Sample Series (2025)/Season 01/Sample Series S01E01.mkv\"]]": {
+    "original": "Sample Series S01E01.mkv",
+    "title": "Sample",
+    "kind": "movie",
+    "year": 2025,
+    "season": 1,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "S01E01",
+      "folder:Sample Series (2025)",
+      "extra"
+    ],
+    "extra": true,
+    "episodeTitle": null
+  },
   "[\"parse\",[\"Sample Series S01E01.mp4\",null,null,\"/fixture/snapshot-media/Sample Series (2025)/Season 01/Sample Series S01E01.mp4\"]]": {
     "original": "Sample Series S01E01.mp4",
     "title": "Sample",
@@ -2280,6 +2354,22 @@
     "extra": true,
     "episodeTitle": null
   },
+  "[\"parse\",[\"Sample Series S01E02.mkv\",null,null,\"/fixture/snapshot-media/Sample Series (2025)/Season 01/Sample Series S01E02.mkv\"]]": {
+    "original": "Sample Series S01E02.mkv",
+    "title": "Sample",
+    "kind": "movie",
+    "year": 2025,
+    "season": 1,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "S01E02",
+      "folder:Sample Series (2025)",
+      "extra"
+    ],
+    "extra": true,
+    "episodeTitle": null
+  },
   "[\"parse\",[\"Sample Series S01E02.mp4\",null,null,\"/fixture/snapshot-media/Sample Series (2025)/Season 01/Sample Series S01E02.mp4\"]]": {
     "original": "Sample Series S01E02.mp4",
     "title": "Sample",
@@ -2290,6 +2380,166 @@
     "tags": [],
     "evidence": [
       "S01E02",
+      "folder:Sample Series (2025)",
+      "extra"
+    ],
+    "extra": true,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Sample Series S01E03.mkv\",null,null,\"/fixture/snapshot-media/Sample Series (2025)/Season 01/Sample Series S01E03.mkv\"]]": {
+    "original": "Sample Series S01E03.mkv",
+    "title": "Sample",
+    "kind": "movie",
+    "year": 2025,
+    "season": 1,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "S01E03",
+      "folder:Sample Series (2025)",
+      "extra"
+    ],
+    "extra": true,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Sample Series S01E04.mkv\",null,null,\"/fixture/snapshot-media/Sample Series (2025)/Season 01/Sample Series S01E04.mkv\"]]": {
+    "original": "Sample Series S01E04.mkv",
+    "title": "Sample",
+    "kind": "movie",
+    "year": 2025,
+    "season": 1,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "S01E04",
+      "folder:Sample Series (2025)",
+      "extra"
+    ],
+    "extra": true,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Sample Series S01E05.mkv\",null,null,\"/fixture/snapshot-media/Sample Series (2025)/Season 01/Sample Series S01E05.mkv\"]]": {
+    "original": "Sample Series S01E05.mkv",
+    "title": "Sample",
+    "kind": "movie",
+    "year": 2025,
+    "season": 1,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "S01E05",
+      "folder:Sample Series (2025)",
+      "extra"
+    ],
+    "extra": true,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Sample Series S01E06.mkv\",null,null,\"/fixture/snapshot-media/Sample Series (2025)/Season 01/Sample Series S01E06.mkv\"]]": {
+    "original": "Sample Series S01E06.mkv",
+    "title": "Sample",
+    "kind": "movie",
+    "year": 2025,
+    "season": 1,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "S01E06",
+      "folder:Sample Series (2025)",
+      "extra"
+    ],
+    "extra": true,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Sample Series S01E07.mkv\",null,null,\"/fixture/snapshot-media/Sample Series (2025)/Season 01/Sample Series S01E07.mkv\"]]": {
+    "original": "Sample Series S01E07.mkv",
+    "title": "Sample",
+    "kind": "movie",
+    "year": 2025,
+    "season": 1,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "S01E07",
+      "folder:Sample Series (2025)",
+      "extra"
+    ],
+    "extra": true,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Sample Series S01E08.mkv\",null,null,\"/fixture/snapshot-media/Sample Series (2025)/Season 01/Sample Series S01E08.mkv\"]]": {
+    "original": "Sample Series S01E08.mkv",
+    "title": "Sample",
+    "kind": "movie",
+    "year": 2025,
+    "season": 1,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "S01E08",
+      "folder:Sample Series (2025)",
+      "extra"
+    ],
+    "extra": true,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Sample Series S01E09.mkv\",null,null,\"/fixture/snapshot-media/Sample Series (2025)/Season 01/Sample Series S01E09.mkv\"]]": {
+    "original": "Sample Series S01E09.mkv",
+    "title": "Sample",
+    "kind": "movie",
+    "year": 2025,
+    "season": 1,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "S01E09",
+      "folder:Sample Series (2025)",
+      "extra"
+    ],
+    "extra": true,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Sample Series S01E10.mkv\",null,null,\"/fixture/snapshot-media/Sample Series (2025)/Season 01/Sample Series S01E10.mkv\"]]": {
+    "original": "Sample Series S01E10.mkv",
+    "title": "Sample",
+    "kind": "movie",
+    "year": 2025,
+    "season": 1,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "S01E10",
+      "folder:Sample Series (2025)",
+      "extra"
+    ],
+    "extra": true,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Sample Series S01E11.mkv\",null,null,\"/fixture/snapshot-media/Sample Series (2025)/Season 01/Sample Series S01E11.mkv\"]]": {
+    "original": "Sample Series S01E11.mkv",
+    "title": "Sample",
+    "kind": "movie",
+    "year": 2025,
+    "season": 1,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "S01E11",
+      "folder:Sample Series (2025)",
+      "extra"
+    ],
+    "extra": true,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"Sample Series S01E12.mkv\",null,null,\"/fixture/snapshot-media/Sample Series (2025)/Season 01/Sample Series S01E12.mkv\"]]": {
+    "original": "Sample Series S01E12.mkv",
+    "title": "Sample",
+    "kind": "movie",
+    "year": 2025,
+    "season": 1,
+    "episodes": [],
+    "tags": [],
+    "evidence": [
+      "S01E12",
       "folder:Sample Series (2025)",
       "extra"
     ],
@@ -2965,6 +3215,18 @@
   "[\"parse\",[\"Two.mp4\",null,null,\"/b/two.mp4\"]]": {
     "original": "Two.mp4",
     "title": "Two",
+    "kind": "movie",
+    "year": null,
+    "season": null,
+    "episodes": [],
+    "tags": [],
+    "evidence": [],
+    "extra": false,
+    "episodeTitle": null
+  },
+  "[\"parse\",[\"VID_20250101_120000.mp4\",null,null,\"/fixture/snapshot-media/VID_20250101_120000.mp4\"]]": {
+    "original": "VID_20250101_120000.mp4",
+    "title": "VID 20250101 120000",
     "kind": "movie",
     "year": null,
     "season": null,
