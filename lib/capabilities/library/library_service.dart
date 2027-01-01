@@ -1361,6 +1361,9 @@ class LibraryService {
       var requests = 0;
       final opaque = usesOpaqueIds(config);
       final folders = <String, String>{};
+      // What a media server lists in its folder, and the deepest folder of
+      // other listings of a file: "Folders/Show" says more than "All Video".
+      final placed = <String>{}, views = <String, String>{};
       while (true) {
         final work = repository.nextScanNode(fileSource).firstOrNull;
         if (work == null) break;
@@ -1379,11 +1382,22 @@ class LibraryService {
             // Queued by its parent with a path; the scan root, and folders
             // queued by an earlier version, are looked up.
             folder = work['path'] as String? ?? folders[nodeId];
-            folder ??= folders[nodeId] = config.kind.oauth
-                ? (await sources.folderNames(source, node) ?? const [])
-                      .map(pathSegment)
-                      .join('/')
-                : androidFolderPath(nodeId.isEmpty ? config.address : nodeId);
+            folder ??= folders[nodeId] = switch (config.kind) {
+              SourceKind.local => androidFolderPath(
+                nodeId.isEmpty ? config.address : nodeId,
+              ),
+              // Such a server does not tell what is above a folder.
+              SourceKind.dlna =>
+                nodeId == rootNode
+                    ? decodeScopeTrail(b['root_trail'] as String?)
+                          .map((step) => pathSegment(step.name))
+                          .join('/')
+                    : '',
+              _ =>
+                (await sources.folderNames(source, node) ?? const [])
+                    .map(pathSegment)
+                    .join('/'),
+            };
           }
           // A local folder plays a disc as a whole and lists it as one title.
           if (config.isFileSource &&
@@ -1452,6 +1466,22 @@ class LibraryService {
             !repository.fileSourceExists(fileSource)) {
           throw StateError(appStrings.errScanBindingChanged);
         }
+        if (config.kind == SourceKind.dlna && folder != null) {
+          int depth(String path) => '/'.allMatches(path).length;
+          for (final entry in page.entries.where((e) => !e.isFolder)) {
+            final original = entry.sameAs;
+            if (original == null) {
+              placed.add(entry.ref.id);
+              continue;
+            }
+            final path = joinPath(folder, entry.name);
+            // An earlier version may have kept the listing itself.
+            for (final id in [original, entry.ref.id]) {
+              final known = views[id];
+              if (known == null || depth(path) > depth(known)) views[id] = path;
+            }
+          }
+        }
         for (var start = 0; start < page.entries.length; start += 200) {
           if (_closeRequested) throw StateError(appStrings.errLibraryClosing);
           await _waitWhileScansPaused();
@@ -1501,6 +1531,15 @@ class LibraryService {
           next == null ? 1 : 0,
           fileSource,
           nodeId,
+        ));
+      }
+      views.removeWhere((id, _) => placed.contains(id));
+      final viewed = views.entries.map((e) => (e.key, e.value)).toList();
+      for (var start = 0; start < viewed.length; start += 200) {
+        if (_closeRequested) throw StateError(appStrings.errLibraryClosing);
+        await write(_followViews, (
+          source,
+          viewed.sublist(start, min(start + 200, viewed.length)),
         ));
       }
       final executor = repository.workExecutor;
@@ -1560,6 +1599,28 @@ class LibraryService {
     repository.insertScanTask(fileSource, batch, revision);
     repository.insertScanRoot(fileSource, root);
     return batch;
+  }
+
+  /// Files that are only listed in views are where the deepest one shows them.
+  static void _followViews(
+    LibraryWriteScope scope,
+    (String source, List<(String item, String path)> files) a,
+  ) {
+    final library = scope.get<LibraryService>();
+    library.transaction(() {
+      for (final (item, path) in a.$2) {
+        final known = library.repository.scannedResource(a.$1, item);
+        if (known == null) continue;
+        library._followSource(
+          SourceEntry(
+            ResourceRef(a.$1, item),
+            known['name'] as String,
+            isFolder: false,
+          ),
+          path,
+        );
+      }
+    });
   }
 
   static int _ingestScanBatch(
@@ -1681,7 +1742,10 @@ class LibraryService {
           continue;
         }
         count++;
-        final path = folder == null ? null : joinPath(folder, entry.name);
+        // A view such as "All Video" is not where the file is, see [scan].
+        final path = folder == null || listed.sameAs != null
+            ? null
+            : joinPath(folder, entry.name);
         final media = register(
           entry,
           localPath: config.nativeScanPath(entry.ref.id),

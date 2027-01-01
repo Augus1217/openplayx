@@ -11,16 +11,17 @@ bool isAndroidContentUri(String value) => value.trim().startsWith('content://');
 String? _extractDocumentId(String uri) {
   final parsed = Uri.tryParse(uri.trim());
   if (parsed == null || parsed.scheme != 'content') return null;
+  // Already decoded. Once more would fail on a folder named `100% Wolf`.
   final segments = parsed.pathSegments;
   // Standard SAF document URI: /tree/<treeId>/document/<docId>
   final docIdx = segments.lastIndexOf('document');
   if (docIdx >= 0 && docIdx + 1 < segments.length) {
-    return Uri.decodeComponent(segments[docIdx + 1]);
+    return segments[docIdx + 1];
   }
   // Standard SAF tree URI: /tree/<treeId>
   final treeIdx = segments.lastIndexOf('tree');
   if (treeIdx >= 0 && treeIdx + 1 < segments.length) {
-    return Uri.decodeComponent(segments[treeIdx + 1]);
+    return segments[treeIdx + 1];
   }
   return null;
 }

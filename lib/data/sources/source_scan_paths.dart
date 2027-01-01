@@ -57,6 +57,7 @@ String androidFolderPath(String uri) {
 /// folder names itself.
 bool usesOpaqueIds(SourceConfig config) =>
     config.kind.oauth ||
+    config.kind == SourceKind.dlna ||
     config.kind == SourceKind.local && isAndroidContentUri(config.address);
 
 /// Folder and file names an [item] ID holds, `/`-separated; null when it is

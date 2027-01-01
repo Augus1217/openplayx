@@ -4,7 +4,9 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:openplayx/capabilities/library/file_source.dart';
 import 'package:openplayx/capabilities/library/library_service.dart';
+import 'package:openplayx/capabilities/metadata/metadata_service.dart';
 import 'package:openplayx/capabilities/sources/source_manager.dart';
 import 'package:openplayx/core/capabilities/source_capability.dart';
 import 'package:openplayx/data/sources/dlna_source.dart';
@@ -27,7 +29,8 @@ class _Dlna {
   final HttpServer _server;
   String get base => 'http://127.0.0.1:${_server.port}';
 
-  /// Children of a folder: (id, refID, title); without a title, a folder.
+  /// Children of a folder: (id, refID, title); without a title, a folder
+  /// named by its id after the last colon.
   Map<String, List<(String, String?, String?)>> folders = {};
   bool totals = true, ignoresStart = false;
   int browses = 0;
@@ -66,7 +69,8 @@ class _Dlna {
     final didl = [
       for (final (id, ref, title) in page)
         title == null
-            ? '<container id="$id"><dc:title>$id</dc:title></container>'
+            ? '<container id="$id">'
+                  '<dc:title>${id.split(':').last}</dc:title></container>'
             : '<item id="$id"${ref == null ? '' : ' refID="$ref"'}>'
                   '<dc:title>$title</dc:title>'
                   '<res protocolInfo="http-get:*:video/x-matroska:*" '
@@ -282,5 +286,82 @@ void main() {
       expect(library.resourceFor(old)!['id'], resource);
       expect(library.resources(media), isNotEmpty);
     }
+  });
+
+  test('an episode is identified by the folders of the server', () async {
+    server.folders = {
+      '0': [('Video', null, null), ('Folders', null, null)],
+      'Video': [
+        ('All Video', null, null),
+        ('View', null, null),
+        ('Recent', null, null),
+      ],
+      'All Video': [
+        ('all/1', '64-1', 'S01E01'),
+        ('all/2', '64-2', 'Making Of'),
+      ],
+      'Recent': [('new/1', '64-1', 'S01E01'), ('new/2', '64-2', 'Making Of')],
+      'View': [('v:Breaking Bad', null, null)],
+      'v:Breaking Bad': [('v:Season 1', null, null)],
+      'v:Season 1': [('v/1', '64-1', 'S01E01'), ('v:Extras', null, null)],
+      'v:Extras': [('v/2', '64-2', 'Making Of')],
+      'Folders': [('Breaking Bad', null, null)],
+      'Breaking Bad': [('Season 1', null, null)],
+      'Season 1': [('64-1', null, 'S01E01'), ('Extras', null, null)],
+      'Extras': [('64-2', null, 'Making Of')],
+    };
+    Future<void> check(
+      String root,
+      List<ScopeStep> trail,
+      String path, {
+      String? older,
+    }) async {
+      final library = LibraryService(sqlite3.openInMemory(), startSync: false);
+      final sources = _Sources(config, plugin);
+      final service = MetadataService(library, sources);
+      final episode = ResourceRef('tv', older ?? 'i:64-1');
+      const clip = 'i:64-2';
+      if (older != null) {
+        library.register(SourceEntry(episode, 'S01E01', isFolder: false));
+        library.db.execute("UPDATE metadata_queue SET state='unmatched'");
+      }
+      final scope = library.addFileSource('tv', root: root, rootTrail: trail);
+      // The second scan changes nothing.
+      for (var scan = 0; scan < 2; scan++) {
+        await library.scan(scope, sources);
+        final row = library.db.select('SELECT * FROM resources WHERE item=?', [
+          episode.id,
+        ]).single;
+        expect(row['path'], path);
+        final media = row['media_id'] as String;
+        final evidence = service.evidence(media);
+        expect([evidence.title, evidence.season], ['Breaking Bad', 1]);
+        expect(
+          library.db.select(
+            'SELECT state FROM metadata_queue WHERE media_id=?',
+            [media],
+          ).single['state'],
+          'queued',
+        );
+        final extra = library.resourceFor(const ResourceRef('tv', clip))!;
+        expect(service.evidence(extra['media_id'] as String).extra, isTrue);
+      }
+      await service.dispose();
+      await sources.dispose();
+      library.close();
+    }
+
+    const below = 'Breaking Bad/Season 1/S01E01';
+    await check('', const [], 'Folders/$below');
+    await check('', const [], 'Folders/$below', older: 'i:64-1');
+    await check('c:Season 1', const [
+      (id: 'c:Folders', name: 'Folders'),
+      (id: 'c:Breaking Bad', name: 'Breaking Bad'),
+      (id: 'c:Season 1', name: 'Season 1'),
+    ], 'Folders/$below');
+    // Here every file refers to one outside the chosen folder.
+    const video = [(id: 'c:Video', name: 'Video')];
+    await check('c:Video', video, 'Video/View/$below');
+    await check('c:Video', video, 'Video/View/$below', older: 'i:v/1');
   });
 }

@@ -91,6 +91,20 @@ void main() {
       expect(androidSafParentUri(treeUri, treeUri), isNull);
     });
 
+    test('a percent sign in a folder name is kept as it is', () {
+      for (final name in ['100% Wolf', '50%20 Off', 'A+B', '100% 电影']) {
+        final folder =
+            '$treeUri/document/${Uri.encodeComponent('primary:Movies/$name')}';
+        final video =
+            '$treeUri/document/'
+            '${Uri.encodeComponent('primary:Movies/$name/a.mp4')}';
+        expect(androidSafRelativePath(treeUri, video), '$name/a.mp4');
+        expect(androidSafDisplayPath(folder), 'Movies/$name');
+        expect(androidSafDisplayName(folder), name);
+        expect(androidSafParentUri(treeUri, video), folder);
+      }
+    });
+
     test('SourceConfig.validate accepts content:// URIs and formats displayName', () {
       final config = SourceConfig(
         id: 'local-saf-1',
