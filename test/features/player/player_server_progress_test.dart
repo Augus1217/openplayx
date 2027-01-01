@@ -26,6 +26,7 @@ Future<({List<Duration> seeks, List<int> reports, int? saved})> _play(
   int? local,
   bool startFromBeginning = false,
   Object? seekError,
+  int? jump,
 }) async {
   final LibraryService service = SeriesLibrary.season(1).service;
   addTearDown(service.close);
@@ -65,6 +66,11 @@ Future<({List<Duration> seeks, List<int> reports, int? saved})> _play(
   );
   await settle();
   await h.playFor(_s(2));
+  if (jump != null) {
+    await h.backend.seek(_s(jump));
+    h.backend.report(position: _s(jump));
+    await h.playFor(_s(2));
+  }
   expect(await h.page.stopPlayback(), isTrue);
   await settle();
   final seeks = [...h.backend.seeks];
@@ -110,6 +116,15 @@ void main() {
       server: _at(300, ago: const Duration(minutes: -5)),
     );
     expect(newer.seeks, [_s(300)]);
+  });
+
+  testWidgets('the last position reaches the server when playback stops', (
+    tester,
+  ) async {
+    // Soon after the report at the start, so that no other one is due.
+    final p = await _play(tester, server: _at(300), jump: 400);
+    expect(p.reports.first, 300);
+    expect(p.reports.last, inInclusiveRange(401, 410));
   });
 
   testWidgets('from the beginning is the choice of the viewer', (tester) async {

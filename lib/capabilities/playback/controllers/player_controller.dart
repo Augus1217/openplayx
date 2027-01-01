@@ -985,8 +985,9 @@ class PlayerController extends ChangeNotifier {
     _recordLifecycle('stop_started');
     _mediaEpoch++;
     previews.open(null);
+    // The player has no position left once it stopped, so [finish] is too late.
     history
-      ..checkpoint(force: true)
+      ..checkpoint(force: true, event: 'exit')
       ..leave();
     tools.clearSeek();
     _presentationTimer?.cancel();
