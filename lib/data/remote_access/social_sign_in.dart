@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
@@ -70,17 +71,30 @@ abstract final class SocialSignIn {
   /// values are public build-time settings and must be set to enable Google
   /// sign-in there. The API must also list the client ID in
   /// GOOGLE_OAUTH_CLIENT_IDS.
-  static const googleDesktopClientId = String.fromEnvironment(
-    'GOOGLE_DESKTOP_CLIENT_ID',
-  );
-  static const googleDesktopClientSecret = String.fromEnvironment(
-    'GOOGLE_DESKTOP_CLIENT_SECRET',
+  static const _googleDesktopBuild = (
+    id: String.fromEnvironment('GOOGLE_DESKTOP_CLIENT_ID'),
+    secret: String.fromEnvironment('GOOGLE_DESKTOP_CLIENT_SECRET'),
   );
 
-  static bool get _googleDesktop => Platform.isWindows || Platform.isLinux;
+  /// Makes this device behave like a Windows or Linux one with this client.
+  @visibleForTesting
+  static ({String id, String secret})? debugGoogleDesktopClient;
+
+  /// Stands in for the browser of the Google sign-in.
+  @visibleForTesting
+  static Future<String> Function(Uri login, String callback)? debugBrowser;
+
+  static ({String id, String secret}) get _googleDesktopClient =>
+      debugGoogleDesktopClient ?? _googleDesktopBuild;
+
+  static bool get _googleDesktop =>
+      debugGoogleDesktopClient != null ||
+      Platform.isWindows ||
+      Platform.isLinux;
 
   static bool get googleAvailable => _googleDesktop
-      ? googleDesktopClientId.isNotEmpty && googleDesktopClientSecret.isNotEmpty
+      ? _googleDesktopClient.id.isNotEmpty &&
+            _googleDesktopClient.secret.isNotEmpty
       : googleClientId.isNotEmpty &&
             (Platform.isIOS || Platform.isMacOS || Platform.isAndroid);
 
@@ -240,8 +254,8 @@ abstract final class SocialSignIn {
 
   static Future<SocialCredential?> _google() async {
     final desktop = _googleDesktop;
-    final clientId = desktop ? googleDesktopClientId : googleClientId;
-    if (clientId.isEmpty || (desktop && googleDesktopClientSecret.isEmpty)) {
+    final clientId = desktop ? _googleDesktopClient.id : googleClientId;
+    if (clientId.isEmpty || (desktop && _googleDesktopClient.secret.isEmpty)) {
       throw const SocialSignInException('oauth_not_configured');
     }
     final Uri redirect;
@@ -274,16 +288,17 @@ abstract final class SocialSignIn {
     });
     final String callback;
     try {
-      callback = await FlutterWebAuth2.authenticate(
-        url: login.toString(),
-        callbackUrlScheme: desktop
-            ? 'http://127.0.0.1:${redirect.port}'
-            : redirect.scheme,
-        options: const FlutterWebAuth2Options(
-          preferEphemeral: true,
-          useWebview: false,
-        ),
-      );
+      final answerTo = desktop ? redirect.origin : redirect.scheme;
+      callback =
+          await (debugBrowser?.call(login, answerTo) ??
+              FlutterWebAuth2.authenticate(
+                url: login.toString(),
+                callbackUrlScheme: answerTo,
+                options: const FlutterWebAuth2Options(
+                  preferEphemeral: true,
+                  useWebview: false,
+                ),
+              ));
     } on PlatformException catch (e) {
       if (e.code == 'CANCELED' || e.code == 'cancelled') return null;
       throw const SocialSignInException('oauth_failed');
@@ -305,7 +320,7 @@ abstract final class SocialSignIn {
       'code': code,
       'code_verifier': verifier,
       'redirect_uri': redirect.toString(),
-      if (desktop) 'client_secret': googleDesktopClientSecret,
+      if (desktop) 'client_secret': _googleDesktopClient.secret,
     });
     return SocialCredential(SocialProvider.google, idToken, nonce: nonce);
   }
