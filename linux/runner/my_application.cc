@@ -1,6 +1,7 @@
 #include "my_application.h"
 
 #include <epoxy/egl.h>
+#include <epoxy/gl.h>
 #include <flutter_linux/flutter_linux.h>
 #ifdef GDK_WINDOWING_X11
 #include <gdk/gdkx.h>
@@ -186,6 +187,147 @@ static void configure_window_fullscreen(GtkWindow* window, FlView* view) {
   g_signal_connect_swapped(window, "destroy",
                            G_CALLBACK(window_fullscreen_release), bridge);
   g_object_set_data_full(G_OBJECT(window), kWindowFullscreenKey, bridge, g_free);
+}
+
+// On X11, entering full screen or maximizing takes the window through a size
+// that still includes its shadow. NVIDIA's driver may keep the buffers of that
+// size, and since OpenGL counts from the bottom, the picture then sits too low
+// by the height of the shadow until the window leaves that state (OPENP-464).
+// Another change of size makes the driver allocate them again.
+typedef struct {
+  GtkWindow* window;
+  gulong state_handler;
+  gulong configure_handler;
+  guint timer;
+  GdkWindow* filtered;
+  // The X requests that changed the size and restored it.
+  gulong first_request, last_request;
+} WindowBufferBridge;
+
+// How long the window has to keep its size before it counts as final.
+static const guint kWindowSettledMilliseconds = 100;
+
+#ifdef GDK_WINDOWING_X11
+// Keeps GTK from laying out the window for the size it only has in between.
+static GdkFilterReturn window_buffer_filter(GdkXEvent* xevent, GdkEvent*,
+                                            gpointer data) {
+  const auto* bridge = static_cast<WindowBufferBridge*>(data);
+  const auto* event = static_cast<XEvent*>(xevent);
+  return event->type == ConfigureNotify && !event->xconfigure.send_event &&
+                 event->xconfigure.serial >= bridge->first_request &&
+                 event->xconfigure.serial <= bridge->last_request
+             ? GDK_FILTER_REMOVE
+             : GDK_FILTER_CONTINUE;
+}
+#endif
+
+static void renew_window_buffers(WindowBufferBridge* bridge) {
+#ifdef GDK_WINDOWING_X11
+  GdkWindow* native = gtk_widget_get_window(GTK_WIDGET(bridge->window));
+  if (native == nullptr || !GDK_IS_X11_WINDOW(native)) return;
+  // GTK leaves the context it drew with current. Without one, the driver is
+  // unknown, and resizing does no harm with others.
+  if (gdk_gl_context_get_current() != nullptr) {
+    const auto* vendor =
+        reinterpret_cast<const gchar*>(glGetString(GL_VENDOR));
+    if (vendor != nullptr && strstr(vendor, "NVIDIA") == nullptr) return;
+  }
+  if (bridge->filtered != native) {
+    gdk_window_add_filter(native, window_buffer_filter, bridge);
+    bridge->filtered = native;
+  }
+  GdkDisplay* display = gdk_window_get_display(native);
+  Display* xdisplay = gdk_x11_display_get_xdisplay(display);
+  const Window xwindow = gdk_x11_window_get_xid(native);
+  gdk_x11_display_error_trap_push(display);
+  // No one else may resize the window between reading and restoring its size.
+  gdk_x11_display_grab(display);
+  Window root;
+  int x, y;
+  unsigned int width, height, border, depth;
+  if (XGetGeometry(xdisplay, xwindow, &root, &x, &y, &width, &height, &border,
+                   &depth)) {
+    // The window manager would refuse another size in this state, so it must not
+    // get to see the request.
+    XSetWindowAttributes attributes;
+    attributes.override_redirect = True;
+    XChangeWindowAttributes(xdisplay, xwindow, CWOverrideRedirect, &attributes);
+    bridge->first_request = NextRequest(xdisplay);
+    XResizeWindow(xdisplay, xwindow, width, height + 1);
+    bridge->last_request = NextRequest(xdisplay);
+    XResizeWindow(xdisplay, xwindow, width, height);
+    attributes.override_redirect = False;
+    XChangeWindowAttributes(xdisplay, xwindow, CWOverrideRedirect, &attributes);
+  }
+  gdk_x11_display_ungrab(display);
+  gdk_x11_display_error_trap_pop_ignored(display);
+  // A paused video draws no new frame by itself.
+  gtk_widget_queue_draw(GTK_WIDGET(bridge->window));
+#endif
+}
+
+static gboolean window_settled_cb(gpointer data) {
+  auto* bridge = static_cast<WindowBufferBridge*>(data);
+  bridge->timer = 0;
+  renew_window_buffers(bridge);
+  return G_SOURCE_REMOVE;
+}
+
+static void window_buffer_wait(WindowBufferBridge* bridge) {
+  if (bridge->timer != 0) g_source_remove(bridge->timer);
+  bridge->timer =
+      g_timeout_add(kWindowSettledMilliseconds, window_settled_cb, bridge);
+}
+
+static gboolean window_buffer_state_cb(GtkWidget*, GdkEventWindowState* event,
+                                       gpointer data) {
+  // The states in which GTK draws no shadow.
+  const int entered = event->changed_mask & event->new_window_state;
+  if (entered & (GDK_WINDOW_STATE_FULLSCREEN | GDK_WINDOW_STATE_MAXIMIZED |
+                 GDK_WINDOW_STATE_TILED)) {
+    window_buffer_wait(static_cast<WindowBufferBridge*>(data));
+  }
+  return FALSE;
+}
+
+static gboolean window_buffer_configure_cb(GtkWidget*, GdkEventConfigure*,
+                                           gpointer data) {
+  auto* bridge = static_cast<WindowBufferBridge*>(data);
+  if (bridge->timer != 0) window_buffer_wait(bridge);
+  return FALSE;
+}
+
+static void window_buffer_release(WindowBufferBridge* bridge) {
+  g_clear_signal_handler(&bridge->state_handler, bridge->window);
+  g_clear_signal_handler(&bridge->configure_handler, bridge->window);
+  g_clear_handle_id(&bridge->timer, g_source_remove);
+#ifdef GDK_WINDOWING_X11
+  if (bridge->filtered != nullptr &&
+      bridge->filtered == gtk_widget_get_window(GTK_WIDGET(bridge->window))) {
+    gdk_window_remove_filter(bridge->filtered, window_buffer_filter, bridge);
+  }
+#endif
+  bridge->filtered = nullptr;
+}
+
+static void configure_window_buffers(GtkWindow* window) {
+#ifdef GDK_WINDOWING_X11
+  if (!GDK_IS_X11_DISPLAY(gtk_widget_get_display(GTK_WIDGET(window)))) return;
+#else
+  return;
+#endif
+  auto* bridge = g_new0(WindowBufferBridge, 1);
+  bridge->window = window;
+  bridge->state_handler =
+      g_signal_connect(window, "window-state-event",
+                       G_CALLBACK(window_buffer_state_cb), bridge);
+  bridge->configure_handler =
+      g_signal_connect(window, "configure-event",
+                       G_CALLBACK(window_buffer_configure_cb), bridge);
+  g_signal_connect_swapped(window, "destroy", G_CALLBACK(window_buffer_release),
+                           bridge);
+  g_object_set_data_full(G_OBJECT(window), "openplayx-window-buffers", bridge,
+                         g_free);
 }
 
 // Videos dropped on the main window (`openplayx/file_drop`).
@@ -393,6 +535,7 @@ static void configure_player_window(FlPluginRegistry* registry) {
   g_signal_connect(window, "delete-event",
                    G_CALLBACK(player_window_delete_cb), bridge);
   configure_window_fullscreen(GTK_WINDOW(window), FL_VIEW(registry));
+  configure_window_buffers(GTK_WINDOW(window));
 }
 
 // Player windows have an engine of their own and come and go while the main
@@ -618,6 +761,7 @@ static void my_application_activate(GApplication* application) {
   gtk_container_add(GTK_CONTAINER(window), GTK_WIDGET(view));
   configure_window_chrome(window, view);
   configure_window_fullscreen(window, view);
+  configure_window_buffers(window);
   configure_file_drop(window, view);
 
   // Show the window when Flutter renders.
