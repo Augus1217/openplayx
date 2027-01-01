@@ -151,6 +151,35 @@ void main() {
         });
       });
 
+      test('a scan learns when the viewer watched', () async {
+        // Emby leaves the date out of a list that does not ask for it.
+        final item = server.answers['/Users/user/Items/m']! as Map;
+        server.answers['/Users/user/Items'] = {
+          'Items': [item],
+        };
+        Future<List<String>> asked({required bool scan}) async {
+          server.calls.clear();
+          await server.manager.browse(
+            'server',
+            BrowseRequest(
+              node: const ResourceRef('server', 'folder'),
+              forLibraryScan: scan,
+            ),
+          );
+          return server.calls
+              .singleWhere((c) => c.$3['ParentId'] == 'folder')
+              .$3['Fields']!
+              .split(',');
+        }
+
+        const date = 'UserDataLastPlayedDate';
+        expect(
+          await asked(scan: true),
+          kind == SourceKind.emby ? contains(date) : isNot(contains(date)),
+        );
+        expect(await asked(scan: false), isNot(contains(date)));
+      });
+
       test('a look without a report changes nothing on the server', () async {
         await (await server.open('m')).release();
         expect(server.paths.where((p) => p.contains('Playing')), isEmpty);

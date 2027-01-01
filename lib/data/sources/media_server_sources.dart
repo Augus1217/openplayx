@@ -1726,9 +1726,15 @@ class JellyfinPlugin
         'EnableTotalRecordCount': 'false',
         'EnableUserData': '${request.forLibraryScan}',
         'ImageTypeLimit': '1',
-        'Fields': request.forLibraryScan && _isJellyfinOrEmby
-            ? '$_fields,SpecialFeatureCount,PartCount'
-            : _fields,
+        'Fields': [
+          _fields,
+          if (request.forLibraryScan && _isJellyfinOrEmby)
+            'SpecialFeatureCount,PartCount',
+          // Emby leaves the date out of a list unless asked. Without it a
+          // newer position on the server cannot be told from an older one.
+          if (request.forLibraryScan && config.kind == SourceKind.emby)
+            'UserDataLastPlayedDate',
+        ].join(','),
         'SortBy': 'SortName',
         'SortOrder': 'Ascending',
       },
