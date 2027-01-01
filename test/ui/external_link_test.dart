@@ -73,6 +73,18 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Help'), findsOneWidget);
       expectCode('$uri');
+      // Without a text style, Flutter draws huge underlined letters.
+      final label = tester
+          .widget<RichText>(
+            find.descendant(
+              of: find.byKey(const ValueKey('tv-notice-close')),
+              matching: find.byType(RichText),
+            ),
+          )
+          .text
+          .style!;
+      expect(label.decoration, isNot(TextDecoration.underline));
+      expect(label.fontSize, lessThan(30));
       await close();
       await tester.pumpAndSettle();
       expect(code, findsNothing);

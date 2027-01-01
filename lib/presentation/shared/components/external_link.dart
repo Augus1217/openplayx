@@ -67,11 +67,15 @@ Future<void> showTvNotice(
     title: Text(title),
     closeIcon: const SizedBox.shrink(),
     actions: [
-      TvAction(
-        key: const ValueKey('tv-notice-close'),
-        autofocus: true,
-        onPressed: () => Navigator.of(context).pop(),
-        child: Text(AppLocalizations.of(context).close),
+      // The dialog has no text style for its actions, and TvAction sets none.
+      Material(
+        type: MaterialType.transparency,
+        child: TvAction(
+          key: const ValueKey('tv-notice-close'),
+          autofocus: true,
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(AppLocalizations.of(context).close),
+        ),
       ),
     ],
     child: Padding(
