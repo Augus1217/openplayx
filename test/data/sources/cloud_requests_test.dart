@@ -350,6 +350,52 @@ void main() {
         );
       });
 
+      test('the NFO of a show is read once for all its episodes', () async {
+        final drive = shows()
+          ..add('nfo', 'tvshow.nfo', 'show')
+          ..add('own', 'Show S01E01.nfo', 's1');
+        var title = 'Show';
+        drive.intercept = (request) {
+          if (request.uri.host != 'cdn.example' &&
+              request.uri.queryParameters['alt'] != 'media') {
+            return null;
+          }
+          drive.reads.add(request.uri);
+          return Response(200, ascii.encode(title), raw: true);
+        };
+        final source = drive.open();
+        final show = BrowseRequest(node: ref(drive.ref('show')));
+        Future<String> read(String id, {int maxBytes = 1000}) async =>
+            ascii.decode(
+              await source.readAttachment(
+                ref(drive.ref(id)),
+                context,
+                maxBytes: maxBytes,
+              ),
+            );
+        await source.browse(show, context);
+        for (var episode = 1; episode <= 4; episode++) {
+          expect(await read('nfo'), 'Show');
+        }
+        expect(drive.reads, hasLength(1));
+        await expectLater(read('nfo', maxBytes: 10), fails('quotaExceeded'));
+
+        // Scanning or opening its folder again also reads it again.
+        title = 'Renamed';
+        await source.browse(show, context);
+        expect(await read('nfo'), 'Renamed');
+        expect(drive.reads, hasLength(2));
+
+        // Nothing is kept for long, nor of a file that belongs to one video.
+        source.reuseTime = Duration.zero;
+        await read('nfo');
+        expect(drive.reads, hasLength(3));
+        source.reuseTime = const Duration(minutes: 1);
+        await read('own');
+        await read('own');
+        expect(drive.reads, hasLength(5));
+      });
+
       test('no API page is read twice while paging', () async {
         final drive = _Drive(kind);
         for (var i = 1; i <= 450; i++) {

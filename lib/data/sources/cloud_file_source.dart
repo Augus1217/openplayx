@@ -126,6 +126,10 @@ abstract class CloudFileSource
   final _items = <String, (DateTime, Future<CloudFile>)>{};
   final _links = <String, (DateTime, Future<Uri>)>{};
   final _listings = <String, _Listing>{};
+
+  /// What the NFO files of shows and seasons say: each of their episodes asks.
+  final _showFiles = <String, (DateTime, Future<List<int>>)>{};
+  static const _showFileNames = {'tvshow.nfo', 'season.nfo'};
   String? _rootId;
 
   @protected
@@ -456,6 +460,7 @@ abstract class CloudFileSource
             path: file.path,
           );
           rememberItem(found);
+          _showFiles.remove(file.id);
           part.add(
             SourceEntry(
               ResourceRef(config.id, file.id),
@@ -747,11 +752,23 @@ abstract class CloudFileSource
     if (file.folder || (file.size != null && file.size! > maxBytes)) {
       throw PluginException('quotaExceeded', appStrings.errAttachmentTooLarge);
     }
-    final response = await content('GET', file.id);
-    if (response.statusCode != 200) {
-      throw failure(response.statusCode, await _errorBody(response));
+    Future<List<int>> read() async {
+      final response = await content('GET', file.id);
+      if (response.statusCode != 200) {
+        throw failure(response.statusCode, await _errorBody(response));
+      }
+      return readCapped(response.timeout(timeout), maxBytes);
     }
-    return readCapped(response.timeout(timeout), maxBytes);
+
+    if (!_showFileNames.contains(file.name.toLowerCase())) return read();
+    final known = _showFiles[file.id];
+    final bytes = await (known != null && within(known.$1, reuseTime)
+        ? known.$2
+        : _remember(_showFiles, file.id, read(), 16));
+    if (bytes.length > maxBytes) {
+      throw PluginException('quotaExceeded', appStrings.errAttachmentTooLarge);
+    }
+    return bytes;
   }
 
   @override
@@ -764,5 +781,6 @@ abstract class CloudFileSource
     _items.clear();
     _links.clear();
     _listings.clear();
+    _showFiles.clear();
   }
 }
