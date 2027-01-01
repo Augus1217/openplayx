@@ -38,6 +38,14 @@ void main() {
     );
   });
 
+  test('the driver does not free kept contexts when the App ends', () {
+    expect(
+      body('release_and_destroy_egl_context'),
+      contains('on_exit(exit_without_driver,'),
+    );
+    expect(body('exit_without_driver'), contains('_exit(status);'));
+  });
+
   test('a new window finds no OpenGL context of GTK', () {
     final activate = body('my_application_activate');
     final added = activate.indexOf(
@@ -65,5 +73,26 @@ void main() {
     final release = body('release_gl_context');
     expect(release, contains('gdk_gl_context_clear_current'));
     expect(release, contains('eglMakeCurrent'));
+  });
+
+  // Flutter's timer could fire after its engine was gone, which also ended the
+  // App when a player window closed.
+  test('a closed engine leaves no timer behind', () {
+    final activate = body('my_application_activate');
+    final engine = activate.indexOf('fl_view_new(');
+    expect(engine, isNonNegative);
+    // The type only exists once there is an engine.
+    expect(activate.indexOf('correct_task_runner();'), greaterThan(engine));
+    final correct = body('correct_task_runner');
+    expect(correct, contains('g_type_from_name("FlTaskRunner")'));
+    expect(correct, contains('object_class->dispose = dispose_task_runner;'));
+    final dispose = body('dispose_task_runner');
+    final later = dispose.indexOf('g_idle_add(free_task_runner,');
+    final freed = dispose.indexOf('flutter_dispose_task_runner(runner);');
+    final timers = dispose.indexOf('g_main_context_find_source_by_user_data(');
+    expect(later, isNonNegative);
+    expect(freed, greaterThan(later));
+    expect(timers, greaterThan(freed));
+    expect(dispose, contains('g_source_destroy(timer)'));
   });
 }

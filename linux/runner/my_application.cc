@@ -3,6 +3,9 @@
 #include <epoxy/egl.h>
 #include <epoxy/gl.h>
 #include <flutter_linux/flutter_linux.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
 #ifdef GDK_WINDOWING_X11
 #include <gdk/gdkx.h>
 #endif
@@ -540,8 +543,8 @@ static void configure_player_window(FlPluginRegistry* registry) {
 
 // Player windows have an engine of their own and come and go while the main
 // window keeps drawing. Until Flutter's stable release has the fixes for
-// flutter/flutter#194399 and #196709, the runner makes up for what closing one
-// does to the others. All of this can go once it does.
+// flutter/flutter#193742, #194399 and #196709, the runner makes up for what
+// closing one does to the others. All of this can go once it does.
 
 // Leaves no OpenGL context current on the GTK thread. On X11, GTK draws with GLX
 // and Flutter sets up and frees its compositor with EGL. While a context of one
@@ -565,7 +568,7 @@ static EGLBoolean keep_egl_display(EGLDisplay) { return EGL_TRUE; }
 
 // It also destroys contexts that are still current, and on X11 NVIDIA's driver
 // crashes when the last context of an engine goes, current or not. There they
-// are kept, which costs about 30 MB of video memory per closed player window.
+// are kept, which costs about 85 MB of video memory per closed player window.
 static gboolean must_keep_egl_contexts(EGLDisplay display) {
 #ifdef GDK_WINDOWING_X11
   return GDK_IS_X11_DISPLAY(gdk_display_get_default()) &&
@@ -573,6 +576,13 @@ static gboolean must_keep_egl_contexts(EGLDisplay display) {
 #else
   return FALSE;
 #endif
+}
+
+// When the App ends, the driver would still destroy the contexts kept, and crash
+// then. Exit handlers run last to first, so this one comes before the driver's.
+static void exit_without_driver(int status, void*) {
+  fflush(nullptr);
+  _exit(status);
 }
 
 static EGLBoolean release_and_destroy_egl_context(EGLDisplay display,
@@ -583,7 +593,12 @@ static EGLBoolean release_and_destroy_egl_context(EGLDisplay display,
   if (context != EGL_NO_CONTEXT && context == eglGetCurrentContext()) {
     eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
   }
-  if (destroy == nullptr || must_keep_egl_contexts(display)) return EGL_TRUE;
+  if (destroy == nullptr) return EGL_TRUE;
+  if (must_keep_egl_contexts(display)) {
+    static const int registered = on_exit(exit_without_driver, nullptr);
+    (void)registered;
+    return EGL_TRUE;
+  }
   return destroy(display, context);
 }
 
@@ -619,6 +634,44 @@ static void configure_gl_release(FlPluginRegistry* registry) {
   // Freeing the compositor needs EGL.
   g_signal_connect(gtk_widget_get_toplevel(GTK_WIDGET(view)), "destroy",
                    G_CALLBACK(release_gl_context), nullptr);
+}
+
+// Flutter's task runner runs an engine's tasks on the GTK thread, from a timer.
+// When another thread posts a task just as that timer fires, the runner loses
+// track of the new timer, which then fires after the engine and its runner are
+// gone and crashes the App (#193742). The runner can also be freed while its own
+// timer is still using it.
+static void (*flutter_dispose_task_runner)(GObject*) = nullptr;
+static GObject* task_runner_to_free = nullptr;
+
+static gboolean free_task_runner(gpointer runner) {
+  task_runner_to_free = G_OBJECT(runner);
+  g_object_unref(runner);
+  task_runner_to_free = nullptr;
+  return G_SOURCE_REMOVE;
+}
+
+static void dispose_task_runner(GObject* runner) {
+  // Wait until the GTK thread is idle, when none of its timers is running. Any
+  // that fires before finds the engine gone and does nothing.
+  if (runner != task_runner_to_free) {
+    g_idle_add(free_task_runner, g_object_ref(runner));
+    return;
+  }
+  flutter_dispose_task_runner(runner);
+  while (GSource* timer =
+             g_main_context_find_source_by_user_data(nullptr, runner)) {
+    g_source_destroy(timer);
+  }
+}
+
+// Flutter registers the type with its first engine.
+static void correct_task_runner() {
+  const GType type = g_type_from_name("FlTaskRunner");
+  if (type == 0 || flutter_dispose_task_runner != nullptr) return;
+  auto* object_class = G_OBJECT_CLASS(g_type_class_ref(type));
+  flutter_dispose_task_runner = object_class->dispose;
+  object_class->dispose = dispose_task_runner;
 }
 
 struct WindowChromeBridge {
@@ -752,6 +805,7 @@ static void my_application_activate(GApplication* application) {
       project, self->dart_entrypoint_arguments);
 
   FlView* view = fl_view_new(project);
+  correct_task_runner();
   GdkRGBA background_color;
   // Background defaults to black, override it here if necessary, e.g. #00000000
   // for transparent.
