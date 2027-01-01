@@ -7,8 +7,8 @@
           "size": 71672588
         },
         "libvlc.tar.gz": {
-          "sha256": "2ff0988a73887ed8cbe5c1cf984fd89f789d88fe19bfb5b1b55900814de12572",
-          "size": 109754506
+          "sha256": "f9f2208710a3a93a01fbb39bc1e45581a0f95d820ac0290921b3162991347c08",
+          "size": 109752186
         },
         "mpv.tar.gz": {
           "sha256": "c7db459b2a50ffd9f48d89fe80fab9c84483be1f2300648145f9325e5d7b4876",
@@ -19,23 +19,23 @@
           "size": 18444337
         }
       },
-      "build_id": "a6ccb2411f6a0b7405fed61cbf98cb2a032d15c82c85d021ddeb8c8ab5f7587d",
+      "build_id": "580c5eb52652e3266c772cb856d8177aaaf8aeb4fe94d0c6fd069e7429d1b468",
       "identity": {
         "component_inputs": {
           "ffmpeg": {
-            "build_id": "f8685de75e4b1d4aa0072ef99e92284d8103879ef6d5d530d65bf7ec8b125c8f",
+            "build_id": "a6ccb2411f6a0b7405fed61cbf98cb2a032d15c82c85d021ddeb8c8ab5f7587d",
             "sha256": "f2916c68d369d5dd4c8497e322fdd97112834d34ebad9126558ad501e5b31fb4"
           },
           "libvlc": {
-            "build_id": "8df294bfe9c8ab4661d3caebb5aed77f2e0cd770e00d6b444fadfb09b60bb2d5",
-            "sha256": "2ff0988a73887ed8cbe5c1cf984fd89f789d88fe19bfb5b1b55900814de12572"
+            "build_id": "7afdbe378ebc01dff64cc06dee09e1889ae537e6cc23ab563faf5371845c5c80",
+            "sha256": "f9f2208710a3a93a01fbb39bc1e45581a0f95d820ac0290921b3162991347c08"
           },
           "mpv": {
-            "build_id": "cc06225c09ca8707aaf6f0e44e935d001a7e0ffb95aba2a6d4f4a9984ee0ed7c",
+            "build_id": "a6ccb2411f6a0b7405fed61cbf98cb2a032d15c82c85d021ddeb8c8ab5f7587d",
             "sha256": "c7db459b2a50ffd9f48d89fe80fab9c84483be1f2300648145f9325e5d7b4876"
           },
           "whisper": {
-            "build_id": "0f2c8b73612378e88420e0728a76af6e6c0cbd4382beb32913e7f386eec0dac8",
+            "build_id": "a6ccb2411f6a0b7405fed61cbf98cb2a032d15c82c85d021ddeb8c8ab5f7587d",
             "sha256": "f7fe90ef04cc6444172531201bf6c1d7f3bd912704d7b34e09681723cbcab7bc"
           }
         },
@@ -52,10 +52,10 @@
           "libvlc": {
             "tool/build_fingerprint.sh": "fdff6af6979446dcb9a876e48f070ae45ec7ae28e70691329443f911b5913128",
             "tool/ensure_android_cpufeatures.py": "7a3045a5ee1633145db0c6697d5b2f5270e66733d10032bf234691350277fee3",
-            "tool/ensure_libvlc_android.sh": "6b5f198ba6ef083b95bf107d498986fac73ca52cc267b2230d8ae0d3e8c5b5f1",
+            "tool/ensure_libvlc_android.sh": "287cd22ea0376ffd75e0c96570dada36d949bcaeae02da629f6aae3d0dc9a99c",
             "tool/native_common.sh": "ff823d93734a8814588ff360bf51cdec43a581413a999964c5b2394e428bbf91",
             "tool/native_sdk_guard.sh": "4547b11c409b0dd6c756599a7dfde8154dcc39e70784b43a08ca873590414f38",
-            "tool/prepare_libvlc_android.sh": "9a41065a913ce2373844a10099033dc954c4bf69b71c174bed62a958452ef6cd",
+            "tool/prepare_libvlc_android.sh": "f809f08bf72b0a989b6bef7c4e6f8e40f749da528d7d7eeab0d8dceaf857f0aa",
             "tool/verify_libvlc.py": "d95372e33233debf5e965e318ee03b62669819a0e7d977d5ca86bfce6f89ff37",
             "tool/vlc-sources.env": "833ef5e01ecc3c64dd0c0e77edf32e6112154395b6a805c8830f097efd4383ba"
           },
@@ -97,10 +97,10 @@
           "vulkan-sdk": ""
         }
       },
-      "manifest_sha256": "ac21de2bfa81ed01aa02e48bf05ade13adb7744f8400a836a2c269cb532c5c25",
+      "manifest_sha256": "48337412917347abb211964a4ac67aaf9cee4cbb4c5fc51e3c2d945e456c44fe",
       "platform": "android-arm64-v8a",
       "repository": "openplayx/native-sdks",
-      "tag": "native-sdk-v1-android-arm64-v8a-a6ccb2411f6a0b7405fed61cbf98cb2a032d15c82c85d021ddeb8c8ab5f7587d"
+      "tag": "native-sdk-v1-android-arm64-v8a-580c5eb52652e3266c772cb856d8177aaaf8aeb4fe94d0c6fd069e7429d1b468"
     },
     "android-armeabi-v7a": {
       "assets": {
@@ -109,8 +109,8 @@
           "size": 69164397
         },
         "libvlc.tar.gz": {
-          "sha256": "3d17684cc72cb7e5a4163e26e72106a711b07ee671972ab2b48f34251b24fd4c",
-          "size": 104020862
+          "sha256": "f2ac48e1aa628a545509e3692ccd3aa9102ade4cacc8267769860a5859184f08",
+          "size": 104020542
         },
         "mpv.tar.gz": {
           "sha256": "b1b540fdf548a7bd7827dd3d538c2d9102ff0221c4c8e43f28d4fc39528d953b",
@@ -121,23 +121,23 @@
           "size": 5363184
         }
       },
-      "build_id": "29e783839ec74bd90e82e5672a3910c545b71095fed0e8b4d97694faf5ec276d",
+      "build_id": "3f5276fb56434bff0ad511af6232e56ed872c3d31470080841554a5c2faa6aa8",
       "identity": {
         "component_inputs": {
           "ffmpeg": {
-            "build_id": "5e4f038e325ee069596f55ad4e322e3940d4475fe80c5040d370d716a68d747c",
+            "build_id": "29e783839ec74bd90e82e5672a3910c545b71095fed0e8b4d97694faf5ec276d",
             "sha256": "38dc6245430a8c919174bd2c0f23be0da9e5b01ef54983345a5c046bd033451a"
           },
           "libvlc": {
-            "build_id": "78d59788fc508530d985c48b0a027722071525cb36964498dc8ce25094728474",
-            "sha256": "3d17684cc72cb7e5a4163e26e72106a711b07ee671972ab2b48f34251b24fd4c"
+            "build_id": "7b31d7f9ec2b72881e6bbb6ba571ffa0d3b97a7013375334d395e268e6df122d",
+            "sha256": "f2ac48e1aa628a545509e3692ccd3aa9102ade4cacc8267769860a5859184f08"
           },
           "mpv": {
-            "build_id": "719787669f02dbb6392216b73d2425b14524894309b8e0f531f288e3859ae8c1",
+            "build_id": "29e783839ec74bd90e82e5672a3910c545b71095fed0e8b4d97694faf5ec276d",
             "sha256": "b1b540fdf548a7bd7827dd3d538c2d9102ff0221c4c8e43f28d4fc39528d953b"
           },
           "whisper": {
-            "build_id": "b8a8cb149b56fc7a7e8d7f8108bc62116c9ae7352ebd3f14b294b5bc89298360",
+            "build_id": "29e783839ec74bd90e82e5672a3910c545b71095fed0e8b4d97694faf5ec276d",
             "sha256": "bb6a509886567345ce556bae9ed791c62b4bae3e2a024ff9c3c83244b7f2e8c9"
           }
         },
@@ -154,10 +154,10 @@
           "libvlc": {
             "tool/build_fingerprint.sh": "fdff6af6979446dcb9a876e48f070ae45ec7ae28e70691329443f911b5913128",
             "tool/ensure_android_cpufeatures.py": "7a3045a5ee1633145db0c6697d5b2f5270e66733d10032bf234691350277fee3",
-            "tool/ensure_libvlc_android.sh": "6b5f198ba6ef083b95bf107d498986fac73ca52cc267b2230d8ae0d3e8c5b5f1",
+            "tool/ensure_libvlc_android.sh": "287cd22ea0376ffd75e0c96570dada36d949bcaeae02da629f6aae3d0dc9a99c",
             "tool/native_common.sh": "ff823d93734a8814588ff360bf51cdec43a581413a999964c5b2394e428bbf91",
             "tool/native_sdk_guard.sh": "4547b11c409b0dd6c756599a7dfde8154dcc39e70784b43a08ca873590414f38",
-            "tool/prepare_libvlc_android.sh": "9a41065a913ce2373844a10099033dc954c4bf69b71c174bed62a958452ef6cd",
+            "tool/prepare_libvlc_android.sh": "f809f08bf72b0a989b6bef7c4e6f8e40f749da528d7d7eeab0d8dceaf857f0aa",
             "tool/verify_libvlc.py": "d95372e33233debf5e965e318ee03b62669819a0e7d977d5ca86bfce6f89ff37",
             "tool/vlc-sources.env": "833ef5e01ecc3c64dd0c0e77edf32e6112154395b6a805c8830f097efd4383ba"
           },
@@ -199,10 +199,10 @@
           "vulkan-sdk": ""
         }
       },
-      "manifest_sha256": "a0a5885721039ceb86d236c07732f5d8bc46c4be08c0203859ccfaa41c1b3f59",
+      "manifest_sha256": "b044187aa08d0a4d90c394b85651c8c3c93646d912de4538ab3f8788998696ce",
       "platform": "android-armeabi-v7a",
       "repository": "openplayx/native-sdks",
-      "tag": "native-sdk-v1-android-armeabi-v7a-29e783839ec74bd90e82e5672a3910c545b71095fed0e8b4d97694faf5ec276d"
+      "tag": "native-sdk-v1-android-armeabi-v7a-3f5276fb56434bff0ad511af6232e56ed872c3d31470080841554a5c2faa6aa8"
     },
     "android-x86_64": {
       "assets": {
@@ -211,8 +211,8 @@
           "size": 72656934
         },
         "libvlc.tar.gz": {
-          "sha256": "158cdbe80371fc5defaf8e3d49131dc3fe3d0a63dee0b6846fa155cc66d3d391",
-          "size": 109012582
+          "sha256": "a826cdbff9163d707c6b1529fb3d08dce1b4c7f10d5bd5c5d4de4245872da3fd",
+          "size": 109009212
         },
         "mpv.tar.gz": {
           "sha256": "1c0eda03241365354d28f2640fe53e28d50547858ed20d9df79924e84522f36d",
@@ -223,23 +223,23 @@
           "size": 17948644
         }
       },
-      "build_id": "b8073b5671a0cd8e355d214790eb664f8573afa7e435726b4fd10f2dc27c23f3",
+      "build_id": "43960796f5e5ef365a74e0c30d2b103baead07f778bea71b2163320c554b90dd",
       "identity": {
         "component_inputs": {
           "ffmpeg": {
-            "build_id": "5788aca73b47a0272ea055ff035c065465899086d8a082fc5b303d90e594afb0",
+            "build_id": "b8073b5671a0cd8e355d214790eb664f8573afa7e435726b4fd10f2dc27c23f3",
             "sha256": "ae80371640d1acc02074bd26ecdae8420acab10aade5ef222590a5137076246a"
           },
           "libvlc": {
-            "build_id": "416840c669e49ec645bd208450dcc1635e16a309488c2fd338dab11eb43a3936",
-            "sha256": "158cdbe80371fc5defaf8e3d49131dc3fe3d0a63dee0b6846fa155cc66d3d391"
+            "build_id": "71857d929c41c97578c5827577b73e93cec7a93b9ce8b1303faee351d8064a2c",
+            "sha256": "a826cdbff9163d707c6b1529fb3d08dce1b4c7f10d5bd5c5d4de4245872da3fd"
           },
           "mpv": {
-            "build_id": "5b3fb29b2a5ca17d11ba4a9effc71d50bc82258e39d262d20a5a884aa9a99973",
+            "build_id": "b8073b5671a0cd8e355d214790eb664f8573afa7e435726b4fd10f2dc27c23f3",
             "sha256": "1c0eda03241365354d28f2640fe53e28d50547858ed20d9df79924e84522f36d"
           },
           "whisper": {
-            "build_id": "1406fde8093b3224b60749fcaede986631caddd5a1fbc2b35a6b07cb6bd6ada6",
+            "build_id": "b8073b5671a0cd8e355d214790eb664f8573afa7e435726b4fd10f2dc27c23f3",
             "sha256": "4b8f4a4f55adf77a8532eb1be8c1e12a419793d81586c217742d27b329fa48c5"
           }
         },
@@ -256,10 +256,10 @@
           "libvlc": {
             "tool/build_fingerprint.sh": "fdff6af6979446dcb9a876e48f070ae45ec7ae28e70691329443f911b5913128",
             "tool/ensure_android_cpufeatures.py": "7a3045a5ee1633145db0c6697d5b2f5270e66733d10032bf234691350277fee3",
-            "tool/ensure_libvlc_android.sh": "6b5f198ba6ef083b95bf107d498986fac73ca52cc267b2230d8ae0d3e8c5b5f1",
+            "tool/ensure_libvlc_android.sh": "287cd22ea0376ffd75e0c96570dada36d949bcaeae02da629f6aae3d0dc9a99c",
             "tool/native_common.sh": "ff823d93734a8814588ff360bf51cdec43a581413a999964c5b2394e428bbf91",
             "tool/native_sdk_guard.sh": "4547b11c409b0dd6c756599a7dfde8154dcc39e70784b43a08ca873590414f38",
-            "tool/prepare_libvlc_android.sh": "9a41065a913ce2373844a10099033dc954c4bf69b71c174bed62a958452ef6cd",
+            "tool/prepare_libvlc_android.sh": "f809f08bf72b0a989b6bef7c4e6f8e40f749da528d7d7eeab0d8dceaf857f0aa",
             "tool/verify_libvlc.py": "d95372e33233debf5e965e318ee03b62669819a0e7d977d5ca86bfce6f89ff37",
             "tool/vlc-sources.env": "833ef5e01ecc3c64dd0c0e77edf32e6112154395b6a805c8830f097efd4383ba"
           },
@@ -301,10 +301,10 @@
           "vulkan-sdk": ""
         }
       },
-      "manifest_sha256": "5be647c7b8c02a68eeff90f7ec8266cfc7682b1233f4660271a42b07683ca3f6",
+      "manifest_sha256": "2b07d194f2ed6928e91c3716bd0f37e771c5e9526198feb82009ab583a4b2782",
       "platform": "android-x86_64",
       "repository": "openplayx/native-sdks",
-      "tag": "native-sdk-v1-android-x86_64-b8073b5671a0cd8e355d214790eb664f8573afa7e435726b4fd10f2dc27c23f3"
+      "tag": "native-sdk-v1-android-x86_64-43960796f5e5ef365a74e0c30d2b103baead07f778bea71b2163320c554b90dd"
     },
     "ios": {
       "assets": {
