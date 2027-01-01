@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -299,6 +300,54 @@ void main() {
           BrowseRequest(node: ref(drive.ref('s1'))),
         );
         expect(page.entries, hasLength(5));
+      });
+
+      test('the subtitles beside a film are listed and read', () async {
+        final drive = _Drive(kind)
+          ..add('films', 'Films', 'root', folder: true)
+          ..add('film', 'Film.mkv', 'films')
+          ..add('exact', 'Film.srt', 'films')
+          ..add('chinese', 'Film.zh.srt', 'films')
+          ..add('other', 'Other.srt', 'films')
+          ..add('subs', 'Subs', 'films', folder: true)
+          ..add('french', 'French.srt', 'subs');
+        // Every file of the drive has 100 bytes.
+        drive.intercept = (request) {
+          final name = request.uri.pathSegments.last;
+          if (request.uri.host != 'cdn.example' &&
+              request.uri.queryParameters['alt'] != 'media') {
+            return null;
+          }
+          final part = request.headers.value('Range') != null;
+          return Response(
+            part ? 206 : 200,
+            ascii.encode(name.padRight(100)),
+            raw: true,
+            headers: {
+              if (part) 'content-range': 'bytes 0-99/100',
+              'content-length': '100',
+            },
+          );
+        };
+        final manager = await manage(drive);
+        final stream = await manager.resolve(ref(drive.ref('film')));
+        addTearDown(stream.release);
+        drive.reset();
+        final never = Completer<void>().future;
+        final found = await stream.subtitles!(never);
+        expect(
+          [for (final s in found) (s.name, s.language, s.matchesTitle)],
+          [
+            ('Film.srt', null, true),
+            ('Film.zh.srt', 'zh', false),
+            ('French.srt', 'fr', false),
+          ],
+        );
+        expect(drive.lists.toSet(), {'films@0', 'subs@0'});
+        expect(
+          [for (final s in found) ascii.decode(await s.read!(never)).trim()],
+          ['exact', 'chinese', 'french'],
+        );
       });
 
       test('no API page is read twice while paging', () async {
