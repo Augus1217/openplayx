@@ -10,9 +10,10 @@ from pathlib import Path
 
 # SOURCE_HOST: the machine running compose.yaml, as clients reach it.
 HOST = os.environ.get('SOURCE_HOST', '127.0.0.1')
-JELLYFIN = f'http://{HOST}:18096'
-PLEX = f'http://{HOST}:13240'
-EMBY = f'http://{HOST}:18097/emby'
+# The ports and the output differ for scripts that start their own servers.
+JELLYFIN = f"http://{HOST}:{os.environ.get('JELLYFIN_PORT', '18096')}"
+PLEX = f"http://{HOST}:{os.environ.get('PLEX_PORT', '13240')}"
+EMBY = f"http://{HOST}:{os.environ.get('EMBY_PORT', '18097')}/emby"
 AUTH = 'MediaBrowser Client="OpenPlayX Test", Device="Integration", DeviceId="openplayx-test", Version="1"'
 
 
@@ -21,7 +22,7 @@ def call(base, path, method='GET', body=None, headers=None):
     req = urllib.request.Request(base + path, data=data, method=method,
         headers={'Content-Type': 'application/json', **(headers or {})})
     try:
-        response = urllib.request.urlopen(req, timeout=10)
+        response = urllib.request.urlopen(req, timeout=60)
     except urllib.error.HTTPError as error:
         detail = error.read().decode(errors='replace')
         raise RuntimeError(f'{method} {path.split("?")[0]}: HTTP {error.code}: {detail[:1000]}') from None
@@ -32,12 +33,16 @@ def call(base, path, method='GET', body=None, headers=None):
         return json.loads(payload)
 
 
-def wait(base, path):
+def wait(base, path, key=None):
     for _ in range(60):
         try:
-            return call(base, path)
-        except (OSError, ValueError):
-            time.sleep(1)
+            result = call(base, path)
+            # Jellyfin answers without its state while it starts.
+            if key is None or key in result:
+                return result
+        except (OSError, ValueError, RuntimeError):
+            pass
+        time.sleep(1)
     raise RuntimeError(f'Service did not become ready: {base}')
 
 
@@ -80,7 +85,7 @@ def setup_emby():
 
 
 def main():
-    info = wait(JELLYFIN, '/System/Info/Public')
+    info = wait(JELLYFIN, '/System/Info/Public', 'StartupWizardCompleted')
     if not info['StartupWizardCompleted']:
         call(JELLYFIN, '/Startup/Configuration', 'POST',
             {'UICulture': 'en-US', 'MetadataCountryCode': 'US', 'PreferredMetadataLanguage': 'en'})
@@ -120,7 +125,15 @@ def main():
         query = urllib.parse.urlencode({'name': 'Test Videos', 'type': 'movie',
             'agent': 'com.plexapp.agents.none', 'scanner': 'Plex Video Files Scanner',
             'language': 'xn', 'location': '/media'})
-        call(PLEX, '/library/sections?' + query, 'POST', headers={'Accept': 'application/json'})
+        for attempt in range(60):
+            try:
+                call(PLEX, '/library/sections?' + query, 'POST', headers={'Accept': 'application/json'})
+                break
+            except RuntimeError as error:
+                # Plex lists its sections before it can add one.
+                if 'still starting up' not in str(error) or attempt == 59:
+                    raise
+                time.sleep(1)
     sections = call(PLEX, '/library/sections', headers={'Accept': 'application/json'})
     section = sections['MediaContainer']['Directory'][0]['key']
     # refresh returns no JSON (usually HTTP 200 with an empty body).
@@ -136,7 +149,8 @@ def main():
     defines = {'SOURCE_SERVICES': True, 'SOURCE_HOST': HOST,
                'JELLYFIN_USER_ID': auth['User']['Id'], 'JELLYFIN_TOKEN': token,
                'EMBY_USER_ID': emby_user, 'EMBY_TOKEN': emby_token}
-    output = Path(__file__).with_name('defines.local.json')
+    output = Path(os.environ.get('SOURCE_DEFINES')
+                  or Path(__file__).with_name('defines.local.json'))
     output.write_text(json.dumps(defines))
     output.chmod(0o600)
     print('Disposable source services are ready. Test defines written to ' + str(output))

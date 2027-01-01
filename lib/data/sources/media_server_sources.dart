@@ -275,7 +275,7 @@ class SourceHttp {
         },
       );
       final type = response.headers.contentType?.mimeType;
-      if (subtitle && (response.statusCode != 200 || type == 'text/html')) {
+      if (subtitle && response.statusCode != 200) {
         await response.listen(null).cancel();
         throw PluginException(
           response.statusCode == 401 ? 'authRequired' : 'notFound',
@@ -310,12 +310,22 @@ class SourceHttp {
         bytes.addAll(chunk);
       }
       completed = true;
+      // Plex sends every subtitle as `text/html`, so only the content tells a
+      // page of the server or of a proxy before it.
+      if (subtitle && _isWebPage(bytes)) {
+        throw PluginException('notFound', appStrings.errAttachmentNotFound);
+      }
       return bytes;
     } finally {
       if (!completed) opened?.abort();
       connection.close();
     }
   }
+
+  static bool _isWebPage(List<int> bytes) => RegExp(
+    r'^\W*(!doctype\s+html|html[\s>])',
+    caseSensitive: false,
+  ).hasMatch(latin1.decode(bytes.take(256).toList()));
 
   /// A subtitle that the server keeps beside the media.
   Future<List<int>> subtitle(String path, Future<void> cancelled) => attachment(

@@ -73,6 +73,14 @@ tool/source_services/special_paths.sh
 tool/source_services/restricted_folders.sh
 ```
 
+## 视频旁的字幕
+
+`sidecar_subtitles.sh` 检查来源能否列出并读取视频旁的字幕文件。它同样使用临时容器和单独的端口，覆盖 SMB、WebDAV、FTP、SFTP、S3、Jellyfin、Emby、Plex 和 DLNA：
+
+```sh
+tool/source_services/sidecar_subtitles.sh
+```
+
 ## SMB 自动封面诊断
 
 `cover_probe_test.dart` 验证 SMB 视频探测与自动封面生成，需要真实 SMB 服务及本机 FFmpeg 动态库。

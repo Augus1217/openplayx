@@ -49,7 +49,7 @@ SourceSubtitle _mediaBrowserSubtitle(
     'vtt' || 'webvtt' => 'vtt',
     _ => 'srt',
   };
-  final language = _text(stream['Language']);
+  final language = _language(stream['Language']);
   return SourceSubtitle(
     id: '$sourceId:$index',
     name: _name(
@@ -60,6 +60,12 @@ SourceSubtitle _mediaBrowserSubtitle(
     language: language,
     isDefault: stream['IsDefault'] == true,
     isForced: stream['IsForced'] == true,
+    // The server lists files named after the media; what else the name says
+    // would be the language or the title.
+    matchesTitle:
+        stream['IsExternal'] == true &&
+        language == null &&
+        _text(stream['Title']) == null,
     read: (cancelled) => read(
       'Videos/$itemId/${Uri.encodeComponent(sourceId)}'
       '/Subtitles/$index/Stream.$suffix',
@@ -83,22 +89,20 @@ List<SourceSubtitle> plexSubtitles(
   final part = at(media is Map ? media['Part'] : null, partIndex);
   final streams = part is Map ? part['Stream'] : null;
   final result = <SourceSubtitle>[];
-  for (final stream
-      in streams is List
-          ? streams.whereType<Map<dynamic, dynamic>>()
-          : const <Map<dynamic, dynamic>>[]) {
-    final key = stream['key'];
-    // Tracks inside the file have no address of their own.
-    if (stream['streamType'] != 3 ||
-        key is! String ||
-        !RegExp(r'^/library/streams/\d+$').hasMatch(key)) {
-      continue;
-    }
+  final texts = [
+    if (streams is List)
+      for (final stream in streams.whereType<Map<dynamic, dynamic>>())
+        if (_isPlexText(stream)) stream,
+  ];
+  String? languageOf(Map<dynamic, dynamic> stream) =>
+      _language(stream['languageTag']) ?? _language(stream['languageCode']);
+  // Plex lists every file of the folder, without its name.
+  final unnamed = texts.where((s) => languageOf(s) == null).length;
+  for (final stream in texts) {
+    final key = stream['key'] as String;
     final codec = '${stream['codec'] ?? stream['format']}'.toLowerCase();
-    if (_pictures.contains(codec)) continue;
     final suffix = sourceSubtitleSuffixes.contains(codec) ? codec : 'srt';
-    final language =
-        _text(stream['languageTag']) ?? _text(stream['languageCode']);
+    final language = languageOf(stream);
     result.add(
       SourceSubtitle(
         id: key.split('/').last,
@@ -112,11 +116,32 @@ List<SourceSubtitle> plexSubtitles(
         language: language,
         isDefault: stream['default'] == true || stream['default'] == 1,
         isForced: stream['forced'] == true || stream['forced'] == 1,
+        matchesTitle: language == null && unnamed == 1,
         read: (cancelled) => read(key, cancelled),
       ),
     );
   }
   return result;
+}
+
+/// Whether [stream] is a text subtitle of its own. Tracks inside the file have
+/// no address.
+bool _isPlexText(Map<dynamic, dynamic> stream) {
+  final key = stream['key'];
+  return stream['streamType'] == 3 &&
+      key is String &&
+      RegExp(r'^/library/streams/\d+$').hasMatch(key) &&
+      !_pictures.contains(
+        '${stream['codec'] ?? stream['format']}'.toLowerCase(),
+      );
+}
+
+/// Null for the codes that say the language is unknown; Plex uses `xx`.
+String? _language(Object? value) {
+  final code = _text(value);
+  return const {'xx', 'xn', 'und', 'unk', 'zxx', 'mis'}.contains(code)
+      ? null
+      : code;
 }
 
 String? _text(Object? value) =>

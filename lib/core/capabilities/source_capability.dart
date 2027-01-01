@@ -276,8 +276,12 @@ class PlayableStream {
   }
 
   /// This stream with another way to end it, which must end this one too. For
-  /// owners of more resources: every other field is kept.
-  PlayableStream withRelease(Future<void> Function() release) => PlayableStream(
+  /// owners of more resources: every other field is kept, except that
+  /// [subtitles] replaces an absent list.
+  PlayableStream withRelease(
+    Future<void> Function() release, {
+    SourceSubtitleList? subtitles,
+  }) => PlayableStream(
     uri,
     release: release,
     fallback: fallback,
@@ -289,7 +293,7 @@ class PlayableStream {
     previews: previews,
     chapters: chapters,
     watchState: watchState,
-    subtitles: subtitles,
+    subtitles: this.subtitles ?? subtitles,
   );
 
   /// Passes the position to [progress]. A failed report never affects

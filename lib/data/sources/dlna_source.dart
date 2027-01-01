@@ -5,6 +5,8 @@ import 'dart:io';
 import 'package:xml/xml.dart';
 
 import '../../core/capabilities/source_capability.dart';
+import '../../core/capabilities/source_subtitle.dart';
+import 'dlna_subtitles.dart';
 import 'file_sources.dart';
 import 'lan_service_discovery.dart';
 import 'network_file_sources.dart';
@@ -281,7 +283,7 @@ class DlnaPlugin implements Plugin, SourceCapability {
         if (!videoOnly) audioFallback ??= candidate;
         continue;
       }
-      if (info.contains(':image/')) continue;
+      if (info.contains(':image/') || dlnaSubtitleSuffix(res) != null) continue;
       genericFallback ??= candidate;
     }
     return audioFallback ?? genericFallback;
@@ -396,11 +398,63 @@ class DlnaPlugin implements Plugin, SourceCapability {
     if (resource == null) {
       throw PluginException('notFound', appStrings.errNoPlayableAddress);
     }
+    final stream = await _open(item!, id, resource, request);
+    final subtitles = dlnaSubtitles(
+      item,
+      host: _location.host,
+      read: _readSubtitle,
+    );
+    return subtitles.isEmpty
+        ? stream
+        : stream.withRelease(stream.release, subtitles: (_) async => subtitles);
+  }
+
+  Future<List<int>> _readSubtitle(Uri uri, Future<void> cancelled) async {
+    var stopped = false;
+    // ignore: close_sinks — it is the request below.
+    HttpClientRequest? opened;
+    unawaited(
+      cancelled.then((_) {
+        stopped = true;
+        opened?.abort();
+      }),
+    );
+    final request = opened = await _client.getUrl(uri);
+    // A redirect may lead to another host.
+    request.followRedirects = false;
+    if (stopped) request.abort();
+    var completed = false;
+    try {
+      final response = await request.close().timeout(_timeout);
+      if (response.statusCode != HttpStatus.ok) {
+        throw PluginException(
+          'networkUnavailable',
+          appStrings.errDlnaHttp(response.statusCode),
+          retryable: true,
+        );
+      }
+      final bytes = await readCapped(
+        response.timeout(_timeout),
+        maxSourceSubtitleBytes,
+      );
+      completed = true;
+      return bytes;
+    } finally {
+      if (!completed) request.abort();
+    }
+  }
+
+  Future<PlayableStream> _open(
+    XmlElement item,
+    String id,
+    ({Uri uri, int? size, String protocolInfo}) resource,
+    ResolveRequest request,
+  ) async {
     final probe = await _probe(resource.uri, resource.size);
     final media = probe.uri;
     final filename =
         media.pathSegments.where((s) => s.isNotEmpty).lastOrNull ??
-        xmlText(item!, 'title');
+        xmlText(item, 'title');
     final length = probe.length;
     if (length == null) {
       // Live, converted on the fly or without ranges: passed on as it comes.
