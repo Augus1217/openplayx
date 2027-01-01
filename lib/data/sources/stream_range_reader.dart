@@ -47,6 +47,11 @@ class StreamRangeRandomAccessFile implements RandomAccessFile, ExactRangeReads {
   /// asks for nothing, so its pause never counts.
   final Duration readTimeout;
 
+  /// Silence in the middle of a transfer is given up after this time at the
+  /// latest. A server that has just been sending is not slow to start, and
+  /// libmpv gives up itself after 30 seconds, as long as most sources wait.
+  static const longestSilence = Duration(seconds: 10);
+
   /// A jump forward up to this many bytes reads on instead of opening another
   /// transfer.
   final int skipAhead;
@@ -181,7 +186,11 @@ class StreamRangeRandomAccessFile implements RandomAccessFile, ExactRangeReads {
       final bool more;
       try {
         more = await it.moveNext().timeout(
-          _flowing ? readTimeout : readTimeout * 2,
+          !_flowing
+              ? readTimeout * 2
+              : readTimeout < longestSilence
+              ? readTimeout
+              : longestSilence,
         );
       } catch (error) {
         await _dropStream();

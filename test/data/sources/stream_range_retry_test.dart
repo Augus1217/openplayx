@@ -11,6 +11,10 @@ import 'package:openplayx/data/sources/video_cache_pool.dart';
 final _data = List.generate(600 * 1024, (i) => i % 251);
 
 void main() {
+  // The binding blocks HTTP by default.
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() => HttpOverrides.global = null);
+
   /// [serve] gets the number of the request, from 0, and its first byte.
   Future<HttpServer> start(
     Future<void> Function(int n, int start, HttpResponse response) serve,
@@ -67,6 +71,46 @@ void main() {
       _data,
     );
     expect(starts, [0, 100 * 1024]);
+  });
+
+  testWidgets('silence is given up before the player loses patience', (
+    tester,
+  ) async {
+    // The usual limit of a source is as long as the patience of libmpv.
+    final starts = <int>[];
+    final file = StreamRangeRandomAccessFile(
+      length: 20,
+      path: 'film.mkv',
+      openStream: (start, end) async* {
+        starts.add(start);
+        // A disk may have to start first, which takes longer.
+        if (start == 0) {
+          await Future<void>.delayed(const Duration(seconds: 25));
+          yield List.filled(10, 1);
+          await Completer<void>().future;
+        }
+        yield List.filled(10, 2);
+      },
+    );
+    List<int>? bytes;
+    unawaited(file.read(10).then((value) => bytes = value));
+    await tester.pump(const Duration(seconds: 24));
+    expect(bytes, isNull);
+    await tester.pump(const Duration(seconds: 1));
+    expect(bytes, List.filled(10, 1));
+
+    bytes = null;
+    unawaited(file.read(10).then((value) => bytes = value));
+    await tester.pump(const Duration(seconds: 9));
+    expect(starts, [0]);
+    // The silence, the dead connection that does not confirm its end, and the
+    // wait before the next attempt.
+    for (var i = 0; i < 3; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+    expect(starts, [0, 10]);
+    expect(bytes, List.filled(10, 2));
+    await file.close();
   });
 
   group('a slow connection', () {
