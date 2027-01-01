@@ -153,16 +153,17 @@ void main() {
   for (final (channel, url, television, storeOpens, launches) in [
     ('tvos', appStore, true, false, <String>[]),
     ('tizen', download, true, false, <String>[]),
-    ('google-play-tv', play, true, false, ['market']),
-    ('google-play-tv', play, true, true, ['market']),
-    ('google-play', play, false, false, ['market', 'https']),
-    ('google-play', play, false, true, ['market']),
+    ('google-play-tv', play, true, false, ['https', 'market']),
+    ('google-play-tv', play, true, true, ['https']),
+    ('google-play', play, false, false, ['https', 'market', 'https']),
+    ('google-play', play, false, true, ['https']),
     ('ios-app-store', appStore, false, false, ['https']),
   ]) {
     testWidgets('View update on $channel, store opens: $storeOpens', (
       tester,
     ) async {
       final launched = recordLaunchedLinks(
+        appOpens: storeOpens,
         accept: (link) => storeOpens || !link.startsWith('market:'),
       );
       final updates = await policyService(tester, channel, url, 'none');
@@ -229,7 +230,7 @@ void main() {
       if (button) {
         await tester.tap(focused);
         await tester.pump();
-        expect(launched.single, startsWith('market://details?id='));
+        expect(launched, [url]);
       }
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());

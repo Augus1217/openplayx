@@ -34,15 +34,22 @@ Future<void> _openRelease(BuildContext context, AppRelease release) async {
 
 Future<bool> _openPlayStore(AppRelease release) async {
   if (release.url.host != 'play.google.com') return false;
-  try {
-    return await launchUrl(
+  // Other stores claim market: links too, so a phone with one of them asks
+  // which to open. Only Google Play opens its own web address.
+  for (final (link, mode) in [
+    (release.url, LaunchMode.externalNonBrowserApplication),
+    (
       Uri(scheme: 'market', host: 'details', query: release.url.query),
-      mode: LaunchMode.externalApplication,
-    );
-  } catch (_) {
-    // The Play web listing still works when the store is unavailable.
-    return false;
+      LaunchMode.externalApplication,
+    ),
+  ]) {
+    try {
+      if (await launchUrl(link, mode: mode)) return true;
+    } catch (_) {
+      // The Play web listing still works when the store is unavailable.
+    }
   }
+  return false;
 }
 
 class AppUpdateReminder extends StatefulWidget {
